@@ -9,7 +9,8 @@ type Client = { query: (text: string, params?: unknown[]) => Promise<Row[]>; exe
 const g = globalThis as unknown as { __db?: Promise<Client> };
 
 async function connect(): Promise<Client> {
-  const url = process.env.DATABASE_URL || 'pglite:./.data/db';
+  const url = process.env.DATABASE_URL || (process.env.VERCEL ? '' : 'pglite:./.data/db');
+  if (!url) throw new Error('DATABASE_URL mungon. Vendose te Vercel → Environment Variables dhe bëj Redeploy.');
   if (url.startsWith('pglite:')) {
     // Databazë lokale (PostgreSQL në WASM) — për zhvillim dhe testim, pa server.
     const { PGlite } = await import('@electric-sql/pglite');
@@ -37,7 +38,7 @@ async function init(): Promise<Client> {
 }
 
 export function db(): Promise<Client> {
-  if (!g.__db) g.__db = init();
+  if (!g.__db) g.__db = init().catch((e) => { g.__db = undefined; throw e; });
   return g.__db;
 }
 
