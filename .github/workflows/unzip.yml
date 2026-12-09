@@ -1,0 +1,25 @@
+name: Hap zip-in
+on:
+  push:
+    paths: ['**.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hap zip-in dhe vendos skedaret
+        run: |
+          set -e
+          Z=$(ls *.zip | head -n1)
+          unzip -oq "$Z" -d /tmp/x
+          SRC=/tmp/x; [ -d /tmp/x/1pct-albania ] && SRC=/tmp/x/1pct-albania
+          cp -a "$SRC"/. .
+          rm -f "$Z"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Hap zip-in" || echo "Asgje per te ndryshuar"
+          git push
