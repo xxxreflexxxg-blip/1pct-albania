@@ -5,12 +5,13 @@ import { one, q } from '@/lib/db';
 import { dt, money } from '@/lib/format';
 import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
+import { NETWORK_INFO, type Network } from '@/lib/settings';
 import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '../../actions';
 
 const EV: Record<string, string> = {
   CREATED: 'Porosia u krijua', PAID: 'Pagesa u konfirmua', PAYMENT_PENDING: 'Pagesa u kthye në pritje', PAYMENT_CANCELLED: 'Porosia u anulua',
   PAYMENT_REFUNDED: 'Pagesa u rimbursua', INSTALL_STARTED: 'Instalimi nisi', INSTALLED: 'Roboti u instalua', INSTALL_RESET: 'Instalimi u kthye në pritje',
-  ASSIGNED: 'Caktim supporti', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
+  ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
 export default async function OrderPage({ params }: { params: { id: string } }) {
@@ -29,7 +30,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
         <div>
           <Link href="/admin/orders" className="small">← Porositë</Link>
           <h1 style={{ marginTop: 6 }}>#GG-{o.number} · {o.robot_name}</h1>
-          <div className="row" style={{ marginTop: 8 }}><PayBadge s={o.payment_status} m={o.payment_method} /><InstallBadge s={o.install_status} /><MethodBadge m={o.payment_method} />{o.is_sample && <span className="b b-gray">SHEMBULL</span>}</div>
+          <div className="row" style={{ marginTop: 8 }}><PayBadge s={o.payment_status} m={o.payment_method} /><InstallBadge s={o.install_status} /><MethodBadge m={o.payment_method} n={o.crypto_network} />{o.is_sample && <span className="b b-gray">SHEMBULL</span>}</div>
         </div>
         <div className="row">
           {o.payment_status !== 'PAID' && <form action={setPayment}>{H('id', o.id)}{H('status', 'PAID')}<button className="btn btn-red">{o.payment_method === 'FREE' ? 'Verifiko llogarinë FP' : 'Shëno paguar'}</button></form>}
@@ -46,6 +47,11 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
               <dt>Roboti</dt><dd>{o.robot_name}</dd>
               <dt>Shuma</dt><dd className="mono">{money(o.amount_cents, o.currency)}</dd>
               <dt>Pagesa</dt><dd>{o.payment_method === 'FREE' ? 'Falas, me llogari FP Trading' : o.payment_method}{o.payment_ref ? ` · ref ${o.payment_ref}` : ''}</dd>
+              {o.crypto_network && (<>
+                <dt>USDT</dt><dd><strong className="mono">{Number(o.crypto_amount)} USDT</strong> · {NETWORK_INFO[o.crypto_network as Network]?.label}</dd>
+                <dt>Adresa jonë</dt><dd className="mono small"><a href={NETWORK_INFO[o.crypto_network as Network]?.addr(o.crypto_address || '')} target="_blank" rel="noopener">{o.crypto_address}</a></dd>
+                <dt>TXID</dt><dd className="mono small">{o.tx_hash ? <a href={NETWORK_INFO[o.crypto_network as Network]?.tx(o.tx_hash)} target="_blank" rel="noopener">{o.tx_hash} ↗</a> : <span className="small">Klienti ende s'e ka dërguar</span>}</dd>
+              </>)}
               <dt>Paguar më</dt><dd>{dt(o.paid_at)}</dd>
               <dt>Instaluar më</dt><dd>{dt(o.installed_at)}</dd>
               <dt>Krijuar</dt><dd>{dt(o.created_at)} · {o.source === 'MANUAL' ? 'me dorë' : 'nga faqja'}</dd>

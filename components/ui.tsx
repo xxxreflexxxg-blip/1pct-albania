@@ -9,8 +9,8 @@ export function InstallBadge({ s }: { s: string }) {
   const c = s === 'DONE' ? 'b-green' : s === 'IN_PROGRESS' ? 'b-blue' : 'b-gold';
   return <span className={'b ' + c}>{INSTALL_LABEL[s] || s}</span>;
 }
-export function MethodBadge({ m }: { m: string }) {
-  return <span className="b b-gray">{METHOD_LABEL[m] || m}</span>;
+export function MethodBadge({ m, n }: { m: string; n?: string | null }) {
+  return <span className="b b-gray">{m === 'CRYPTO' && n ? 'USDT ' + n : METHOD_LABEL[m] || m}</span>;
 }
 export function Tg({ v, linked }: { v: string; linked?: boolean }) {
   const u = v.startsWith('@') ? v.slice(1) : null;

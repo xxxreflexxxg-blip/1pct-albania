@@ -83,3 +83,14 @@ CREATE TABLE IF NOT EXISTS results (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (robot_id, period, source)
 );
+
+-- v2: cilësimet (adresat e portofoleve, kursi) dhe pagesat USDT sipas rrjetit
+CREATE TABLE IF NOT EXISTS settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_network TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_amount NUMERIC(12,2);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_address TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tx_hash TEXT;

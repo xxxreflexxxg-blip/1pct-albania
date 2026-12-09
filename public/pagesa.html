@@ -85,8 +85,12 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div><label for="f-tg">Telegram</label><input id="f-tg" type="text" placeholder="@përdoruesi" :value="V.tg" @input="V.setTg($event)"></div>
 <div><label>Mënyra e pagesës</label>
 <div role="group" aria-label="Mënyra e pagesës" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<button type="button" @click="V.setPok($event)" :aria-pressed="V.pokOn" :style="`min-height: 56px; border-radius: 16px; cursor: pointer; font: 600 15px Inter, sans-serif; ${V.pokStyle}`">Kartë bankare (POK)</button>
-<button type="button" @click="V.setCrypto($event)" :aria-pressed="V.cryptoOn" :style="`min-height: 56px; border-radius: 16px; cursor: pointer; font: 600 15px Inter, sans-serif; ${V.cryptoStyle}`">Kripto (USDT)</button>
+<template v-for="m in V.methods">
+<button type="button" @click="m.pick($event)" :aria-pressed="m.on" :style="`min-height: 60px; padding: 8px 12px; border-radius: 16px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; font: 600 15px Inter, sans-serif; ${m.style}`">
+<span :style="`flex-shrink: 0; display: inline-flex; width: 30px; height: 30px; border-radius: 99px; align-items: center; justify-content: center; font: 700 12px Inter, sans-serif; color: #fff; background: ${m.color}`">{{ m.icon }}</span>
+<span style="display: flex; flex-direction: column; line-height: 1.25"><span>{{ m.label }}</span><span style="font: 500 12px Inter, sans-serif; color: #8E97A3">{{ m.sub }}</span></span>
+</button>
+</template>
 </div></div>
 <p v-if="V.showErr" role="alert" class="slide" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.errMsg }}</p>
 <button type="button" class="btn btn-red" @click="V.toPay($event)" :disabled="V.busy" style="width: 100%; margin-top: 8px">{{ V.busy ? 'Duke regjistruar…' : 'Vazhdo te pagesa' }} <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
@@ -97,17 +101,43 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div v-if="V.isPay" class="slide">
 <p class="mono" style="margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; color: #7FE0A8">POROSIA #{{ V.order }} U REGJISTRUA</p>
 <h1 class="disp" style="margin: 0 0 8px; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Kalo te pagesa</h1>
-<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. Pasi të konfirmohet pagesa, supporti të shkruan në Telegram për instalimin.</p>
+<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. {{ V.crypto ? "Dërgo USDT te adresa më poshtë, pastaj ngjit TXID-në." : "Pasi të konfirmohet pagesa, supporti të shkruan në Telegram për instalimin." }}</p>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px">
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">POROSIA</p><p style="margin: 0; font-weight: 600; font-size: 14px">#{{ V.order }}</p></div>
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">TELEGRAM</p><p style="margin: 0; font-weight: 600; font-size: 14px; overflow-wrap: anywhere">{{ V.tg }}</p></div>
-<div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">SHUMA</p><p class="disp" style="margin: 0; font-weight: 700; font-size: 16px">{{ V.cur.price }}</p></div>
+<div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">SHUMA</p><p class="disp" style="margin: 0; font-weight: 700; font-size: 16px">{{ V.crypto ? V.crypto.amount + " USDT" : V.cur.price }}</p></div>
+</div>
+<div v-if="V.crypto" style="display: grid; gap: 16px; margin-bottom: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 20px; border-radius: 22px; background: #06080C; border: 1px solid #1A212B">
+<div v-html="V.qr" aria-label="Kodi QR i adresës" role="img" style="width: 168px; height: 168px; padding: 10px; border-radius: 16px; background: #FFFFFF; flex-shrink: 0"></div>
+<div style="flex: 1 1 260px; min-width: 0; display: grid; gap: 12px">
+<div><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">DËRGO SAKTËSISHT</p>
+<p class="disp" style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1">{{ V.crypto.amount }} <span style="font-size: 20px; color: #26A17B">USDT</span></p>
+<span class="mono" :style="`display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: 1px; padding: 5px 10px; border-radius: 99px; color: #fff; background: ${V.netColor}`">RRJETI {{ V.crypto.network }} · {{ V.crypto.chain }}</span></div>
+<div><p class="mono" style="margin: 0 0 6px; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">TE ADRESA</p>
+<div style="display: flex; gap: 8px; align-items: stretch">
+<code class="mono" style="flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; background: #0B0F15; border: 1px solid #232B37; font-size: 13px; overflow-wrap: anywhere; color: #F4F3F0">{{ V.crypto.address }}</code>
+<button type="button" class="btn btn-ghost" @click="V.copyAddr($event)" style="min-height: auto; padding: 0 16px; font-size: 14px">{{ V.copyLabel }}</button>
+</div></div>
+</div>
+</div>
+<ul style="margin: 0; padding: 14px 18px 14px 34px; border-radius: 16px; background: #241C0B; border: 1px solid #5A4718; color: #F2C766; font-size: 13.5px; display: grid; gap: 4px">
+<li>Dërgo vetëm <strong>USDT</strong> dhe vetëm në rrjetin <strong>{{ V.crypto.network }}</strong>. Një rrjet tjetër = paratë humbasin.</li>
+<li>Shuma që arrin duhet të jetë <strong>{{ V.crypto.amount }} USDT</strong>. Tarifën e rrjetit e paguan dërguesi.</li>
+<li v-if="V.crypto.network === 'ERC20'">Në ERC20 tarifat janë më të larta. TRC20 ose BEP20 janë më të lira.</li>
+</ul>
+<div style="display: grid; gap: 8px">
+<label for="f-tx">TXID / Hash i transaksionit</label>
+<input id="f-tx" type="text" placeholder="Ngjite pasi ta dërgosh pagesën" :value="V.tx" @input="V.setTx($event)" style="font-family: 'JetBrains Mono', monospace; font-size: 14px">
+<p v-if="V.txErr" role="alert" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.txErr }}</p>
+<button type="button" class="btn btn-red" @click="V.sendTx($event)" :disabled="V.busy">{{ V.busy ? 'Duke dërguar…' : 'Dërgova pagesën' }}</button>
+</div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <a v-if="V.payUrl" class="btn btn-red" :href="V.payUrl" target="_blank" rel="noopener" @click="V.paid($event)">Paguaj {{ V.cur.price }}</a>
-<p v-if="!V.payUrl" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: #241C0B; border: 1px solid #5A4718; color: #F2C766; font-size: 14px">Linku i pagesës për këtë mënyrë do të të dërgohet nga supporti në Telegram.</p>
+<p v-if="!V.payUrl && !V.crypto" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: #241C0B; border: 1px solid #5A4718; color: #F2C766; font-size: 14px">Linku i pagesës për këtë mënyrë do të të dërgohet nga supporti në Telegram.</p>
 <a v-if="V.tgUrl" class="btn btn-ghost" :href="V.tgUrl" target="_blank" rel="noopener">Hap Telegramin</a>
-<button type="button" class="btn btn-ghost" @click="V.paid($event)">E pagova</button>
+<button v-if="!V.crypto" type="button" class="btn btn-ghost" @click="V.paid($event)">E pagova</button>
 </div>
 </div>
 <div v-if="V.isDone" class="slide" style="display: flex; flex-direction: column; align-items: center; text-align: center">
@@ -116,7 +146,7 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" style="position: relative"><circle cx="48" cy="48" r="46" fill="#0E2A1D" stroke="#22573C" stroke-width="2"></circle><path class="draw" pathLength="1" d="M30 49l12 12 24-26" fill="none" stroke="#7FE0A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </div>
 <h1 class="disp" style="margin: 0 0 10px; font-size: 38px; font-weight: 800; letter-spacing: -0.03em">Faleminderit, {{ V.name }}!</h1>
-<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">Porosia jote u regjistrua. Sapo të konfirmojmë pagesën, supporti të shkruan në Telegram ({{ V.tg }}) për instalimin. Hape botin tonë që të lidhemi menjëherë.</p>
+<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.crypto ? "E morëm TXID-në. Po e verifikojmë transaksionin në blockchain, dhe sapo të konfirmohet supporti të shkruan në Telegram (" + V.tg + ") për instalimin." : "Porosia jote u regjistrua. Sapo të konfirmojmë pagesën, supporti të shkruan në Telegram (" + V.tg + ") për instalimin." }} Hape botin tonë që të lidhemi menjëherë.</p>
 <div class="mono" style="display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: 16px; background: #06080C; border: 1px dashed #2A323E; margin-bottom: 28px; font-size: 14px; letter-spacing: 1px">NR. I POROSISË <strong class="disp" style="font-size: 20px; letter-spacing: 0">#{{ V.order }}</strong></div>
 <a class="btn btn-red" :href="V.tgUrl || V.tgLink" target="_blank" rel="noopener">Hap Telegramin për instalim</a>
 </div>
@@ -144,13 +174,15 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </div>
 </div>
 <script src="js/petite-vue.iife.js"></script>
+<script src="js/qrcode.js"></script>
 <script src="js/dc-shim.js"></script>
 <script>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', method: 'POK', err: '', shake: 0, busy: false, order: '', payUrl: null, tgUrl: null, prices: {} }; }
+constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', method: 'POK', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, tx: '', txErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
 componentDidMount() {
   fetch('/api/public/results').then((r) => r.ok ? r.json() : null).then((d) => {
-    if (!d) return; const prices = {}; d.robots.forEach((r) => { prices[r.slug] = r.price_cents; }); this.setState({ prices });
+    if (!d) return; const prices = {}; d.robots.forEach((r) => { prices[r.slug] = r.price_cents; });
+    this.setState({ prices, networks: Array.isArray(d.networks) ? d.networks : this.state.networks });
   }).catch(() => {});
 }
 async submit() {
@@ -159,14 +191,28 @@ async submit() {
   if (!valid) return this.setState({ err: 'Plotëso emrin, një email të saktë dhe Telegramin.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method }) });
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method };
+    if (st.method === 'CRYPTO') body.network = st.net;
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Gabim');
-    this.setState({ busy: false, step: 2, order: d.order, payUrl: d.payUrl, tgUrl: d.telegramUrl });
+    let qr = '';
+    if (d.crypto && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(d.crypto.address); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+    this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, crypto: d.crypto, qr });
   } catch (e) {
-    this.setState({ busy: false, err: 'Porosia nuk u regjistrua: ' + e.message + '. Provo përsëri ose na shkruaj në Telegram.', shake: st.shake + 1 });
+    this.setState({ busy: false, err: 'Porosia nuk u regjistrua: ' + e.message, shake: st.shake + 1 });
   }
+}
+async sendTx() {
+  const st = this.state;
+  if (st.tx.trim().length < 10) return this.setState({ txErr: 'Ngjit TXID-në (hash-in) e transaksionit nga portofoli yt.' });
+  this.setState({ busy: true, txErr: '' });
+  try {
+    const r = await fetch('/api/orders/tx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: st.key, tx: st.tx.trim() }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gabim');
+    this.setState({ busy: false, step: 3 });
+  } catch (e) { this.setState({ busy: false, txErr: e.message }); }
 }
 P() {
   const pr = this.state.prices;
@@ -186,28 +232,33 @@ renderVals() {
     pick: () => { if (st.step === 1) this.setState({ sel: i - 1 }); } }));
   const gallery = P.slice(1).map((p, i) => ({ img: p.img, alt: i === st.sel ? 'Roboti ' + p.name : '', style: i === st.sel ? 'opacity: 1; position: relative' : 'opacity: 0; position: absolute; inset: 0' }));
   const labels = ['Të dhënat', 'Pagesa', 'Konfirmimi'];
-  const stepNo = st.step;
   const steps = labels.map((label, i) => {
-    const done = stepNo > i + 1, on = stepNo >= i + 1;
+    const done = st.step > i + 1, on = st.step >= i + 1;
     return { n: done ? '✓' : String(i + 1), label, color: on ? 'color: #F4F3F0' : 'color: #6F7883',
       dot: done ? 'background: #0E2A1D; color: #7FE0A8; border: 1px solid #22573C' : on ? 'background: #D9262F; color: #FFFFFF; border: 1px solid #D9262F' : 'background: transparent; color: #6F7883; border: 1px solid #232B37' };
   });
   const on = 'background: #0E131A; color: #FFFFFF; border: 1px solid #FF4A53', off = 'background: #06080C; color: #C6CBD2; border: 1px solid #232B37';
+  const NET = { TRC20: { sub: 'Rrjeti Tron · tarifë e ulët', color: '#EB0029' }, ERC20: { sub: 'Rrjeti Ethereum', color: '#627EEA' }, BEP20: { sub: 'Rrjeti BNB Smart Chain', color: '#F0B90B' } };
+  const isOn = (m, n) => st.method === m && (m !== 'CRYPTO' || st.net === n);
+  const methods = [{ label: 'Kartë bankare', sub: 'Pagesë me POK', icon: '€', color: '#D9262F', m: 'POK' }]
+    .concat(st.networks.map((n) => ({ label: 'USDT ' + n, sub: NET[n].sub, icon: '₮', color: NET[n].color, m: 'CRYPTO', n })))
+    .map((x) => ({ ...x, on: isOn(x.m, x.n) ? 'true' : 'false', style: isOn(x.m, x.n) ? on : off, pick: () => this.setState(x.m === 'CRYPTO' ? { method: 'CRYPTO', net: x.n } : { method: 'POK' }) }));
   return {
-    products, cur, gallery, steps,
+    products, cur, gallery, steps, methods,
     progress: ({ 1: '18%', 2: '60%', 3: '100%' })[st.step],
     isForm: st.step === 1, isPay: st.step === 2, isDone: st.step === 3,
     name: st.name, email: st.email, tg: st.tg, showErr: !!st.err, errMsg: st.err, busy: st.busy,
     shakeCls: st.err ? (st.shake % 2 ? 'shake' : 'shake2') : '',
-    pokOn: st.method === 'POK' ? 'true' : 'false', cryptoOn: st.method === 'CRYPTO' ? 'true' : 'false',
-    pokStyle: st.method === 'POK' ? on : off, cryptoStyle: st.method === 'CRYPTO' ? on : off,
-    setPok: () => this.setState({ method: 'POK' }), setCrypto: () => this.setState({ method: 'CRYPTO' }),
-    methodLabel: st.method === 'POK' ? 'kartë bankare (POK)' : 'kripto',
+    methodLabel: st.method === 'POK' ? 'kartë bankare (POK)' : 'USDT ' + st.net,
     setName: (e) => this.setState({ name: e.target.value }),
     setEmail: (e) => this.setState({ email: e.target.value }),
     setTg: (e) => this.setState({ tg: e.target.value }),
     toPay: () => { if (!st.busy) this.submit(); },
     paid: () => this.setState({ step: 3 }),
+    crypto: st.crypto, qr: st.qr || '', netColor: st.crypto ? NET[st.crypto.network].color : '#333',
+    copyLabel: st.copied ? 'U kopjua ✓' : 'Kopjo',
+    copyAddr: () => { try { navigator.clipboard.writeText(st.crypto.address); } catch (e) {} this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1800); },
+    tx: st.tx, txErr: st.txErr, setTx: (e) => this.setState({ tx: e.target.value }), sendTx: () => { if (!st.busy) this.sendTx(); },
     order: st.order, payUrl: st.payUrl, tgUrl: st.tgUrl, tgLink: pr.telegramLink ?? '#'
   };
 }

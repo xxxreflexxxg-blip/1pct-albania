@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { q } from '@/lib/db';
 import { corsHeaders } from '@/lib/cors';
+import { NETWORKS, getSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,5 +12,7 @@ export async function GET(req: Request) {
   const results = await q(`SELECT r.slug, x.period, x.source, x.return_pct::float AS return_pct, x.max_dd_pct::float AS max_dd_pct, x.trades, x.win_pct::float AS win_pct,
                                   x.lot, x.from_date, x.to_date, x.verify_url, x.updated_at
                            FROM results x JOIN robots r ON r.id = x.robot_id WHERE r.active`);
-  return NextResponse.json({ robots, results }, { headers: { ...corsHeaders(req.headers.get('origin')), 'Cache-Control': 's-maxage=60, stale-while-revalidate=300' } });
+  const st = await getSettings();
+  const networks = NETWORKS.filter((n) => (st[`wallet_${n}`] || '').trim());
+  return NextResponse.json({ robots, results, networks }, { headers: { ...corsHeaders(req.headers.get('origin')), 'Cache-Control': 's-maxage=60, stale-while-revalidate=300' } });
 }

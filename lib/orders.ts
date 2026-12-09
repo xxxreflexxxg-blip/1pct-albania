@@ -8,6 +8,7 @@ export type OrderRow = {
   amount_cents: number; currency: string; payment_method: string; payment_status: string; payment_ref: string | null;
   paid_at: string | null; install_status: string; installed_at: string | null;
   telegram_token: string; telegram_chat_id: string | null; telegram_topic_id: string | null;
+  crypto_network: string | null; crypto_amount: string | null; crypto_address: string | null; tx_hash: string | null;
   assigned_to: number | null; assigned_name: string | null; notes: string | null; source: string; is_sample: boolean;
   created_at: string; updated_at: string;
 };
@@ -23,6 +24,7 @@ export async function logEvent(orderId: number, type: string, message: string | 
 export async function createOrder(input: {
   robotId?: number; robotSlug?: string; name: string; email: string; telegram: string; mt5Id?: string | null;
   method: 'POK' | 'CRYPTO' | 'FREE' | 'MANUAL'; source?: 'WEB' | 'MANUAL' | 'TELEGRAM'; userId?: number | null; notes?: string | null;
+  crypto?: { network: string; amount: number; address: string } | null;
 }) {
   const robot = input.robotId
     ? await one<{ id: number; price_cents: number; currency: string; active: boolean }>('SELECT id, price_cents, currency, active FROM robots WHERE id = $1', [input.robotId])
@@ -31,13 +33,16 @@ export async function createOrder(input: {
   const method = robot.price_cents === 0 ? 'FREE' : input.method;
   const token = crypto.randomBytes(12).toString('hex');
   const o = await one<{ id: number; number: number }>(
-    `INSERT INTO orders (robot_id, customer_name, customer_email, customer_telegram, mt5_id, amount_cents, currency, payment_method, telegram_token, source, notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id, number`,
+    `INSERT INTO orders (robot_id, customer_name, customer_email, customer_telegram, mt5_id, amount_cents, currency, payment_method, telegram_token, source, notes,
+       crypto_network, crypto_amount, crypto_address)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id, number`,
     [robot.id, input.name.trim(), input.email.trim().toLowerCase(), normTelegram(input.telegram), input.mt5Id || null,
-     robot.price_cents, robot.currency, method, token, input.source || 'WEB', input.notes || null]
+     robot.price_cents, robot.currency, method, token, input.source || 'WEB', input.notes || null,
+     method === 'CRYPTO' && input.crypto ? input.crypto.network : null, method === 'CRYPTO' && input.crypto ? input.crypto.amount : null,
+     method === 'CRYPTO' && input.crypto ? input.crypto.address : null]
   );
   await logEvent(o!.id, 'CREATED', input.source === 'MANUAL' ? 'Shtuar me dorë nga paneli' : 'Porosi nga faqja', input.userId);
-  return { ...o!, token, method };
+  return { ...o!, token, method, price_cents: robot.price_cents };
 }
 
 export function normTelegram(t: string) {

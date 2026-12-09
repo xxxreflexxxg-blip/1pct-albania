@@ -165,3 +165,19 @@ export async function resetPassword(fd: FormData) {
   await q('UPDATE users SET password_hash = $2 WHERE id = $1', [uid, await bcrypt.hash(p, 12)]);
   redirect('/admin/team?ok=pw');
 }
+
+// ---------- Cilësimet (vetëm owner) ----------
+export async function saveSettings(fd: FormData) {
+  await requireOwner();
+  const { NETWORKS, NETWORK_INFO, setSetting } = await import('@/lib/settings');
+  for (const n of NETWORKS) {
+    const v = String(fd.get(`wallet_${n}`) || '').trim();
+    if (v && !NETWORK_INFO[n].addrRe.test(v)) redirect(`/admin/settings?err=${n}`);
+    await setSetting(`wallet_${n}`, v || null);
+  }
+  const rate = Number(String(fd.get('usdt_rate') || '1').replace(',', '.'));
+  if (!(rate > 0.5 && rate < 2)) redirect('/admin/settings?err=rate');
+  await setSetting('usdt_rate', String(rate));
+  revalidatePath('/admin/settings');
+  redirect('/admin/settings?ok=1');
+}

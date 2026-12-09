@@ -33,6 +33,7 @@ Faqja publike ndodhet te dosja `public/`.
   - porosi me dorë (p.sh. kur paguan direkt në POK).
 - **Robotët** (owner): emri, entry, çifti, çmimi, linku POK, linku kripto, foto, aktiv ose jo, dhe shtimi i robotëve të rinj.
 - **Rezultatet** (owner): 30 ditë / 90 ditë / viti, të shënuara si Real, Demo ose Backtest, me datat dhe linkun e verifikimit.
+- **Cilësimet** (owner): adresat e portofoleve USDT (TRC20 / ERC20 / BEP20) dhe kursi EUR → USDT. Rrjetet pa adresë nuk shfaqen te faqja e pagesës.
 - **Ekipi** (owner): shton llogari supporti, i çaktivizon dhe u ndryshon fjalëkalimin.
 - **API për faqen publike:**
   - `POST /api/orders` krijon porosinë kur klienti shtyp "Vazhdo te pagesa". Kthen numrin e porosisë dhe linkun e pagesës.
