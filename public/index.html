@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1% Albania — Robotë tregtimi për arin</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#04060A}a{color:#FF6B72}a:hover{color:#FF959A}*{box-sizing:border-box}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer;border:0;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,background .35s,border-color .35s}
+.btn-red{background:#D9262F;color:#FFF;box-shadow:0 12px 34px -10px #D9262FAA,inset 0 1px 0 #FF8A90}.btn-red:hover{background:#E8343D;color:#FFF;transform:translateY(-3px);box-shadow:0 22px 48px -12px #E8343DDD,inset 0 1px 0 #FF8A90}
+.btn-red::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#FFFFFF55 50%,transparent 70%);transform:translateX(-120%);transition:transform .9s}.btn-red:hover::after{transform:translateX(120%)}
+.btn-ghost{background:#0B0F15;border:1px solid #232B37;color:#F4F3F0}.btn-ghost:hover{border-color:#FF4A53;color:#FFF;transform:translateY(-3px)}
+.mono{font-family:'JetBrains Mono',monospace}.disp{font-family:Sora,sans-serif}
+.panel{background:linear-gradient(180deg,#0C1017,#080B10);border:1px solid #1A212B;border-radius:32px;transition:border-color .5s,transform .6s cubic-bezier(.2,.7,.2,1)}.panel:hover{border-color:#3A1E22}
+.reveal{opacity:0;transform:translateY(48px);transition:opacity 1.1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1)}.reveal.in{opacity:1;transform:none}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}.w>span{display:inline-block;animation:wup 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wup{from{transform:translateY(110%)}to{transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}.rise{animation:up 1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes bob{50%{transform:translateY(-14px)}}.bob{animation:bob 6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.spin{animation:spin 6s linear infinite}
+@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(3);opacity:0}}.ping{transform-box:fill-box;transform-origin:center;animation:ping 2s ease-out infinite}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.draw{stroke-dasharray:1;stroke-dashoffset:1}.in .draw{animation:draw 2.4s cubic-bezier(.6,.1,.2,1) .3s forwards}
+@keyframes fadein{to{opacity:1}}.late{opacity:0}.in .late{animation:fadein 1s ease 2s forwards}
+@keyframes marquee{to{transform:translateX(-50%)}}.marquee{display:flex;width:max-content;animation:marquee 40s linear infinite}
+@keyframes xfade{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}.xfade{animation:xfade .8s cubic-bezier(.2,.7,.2,1) both}
+.tab{min-height:48px;padding:0 18px;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;transition:all .35s}
+.outline{color:transparent;-webkit-text-stroke:1px #1F2732}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.draw{stroke-dashoffset:0}.late{opacity:1}}
+</style>
+<style>[v-cloak]{opacity:0}</style>
+</head>
+<body>
+<div id="app" v-cloak>
+<div style="background: #04060A; color: #F4F3F0; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6; min-height: 100vh; overflow-x: hidden">
+
+<!-- FLOATING NAV -->
+<header style="position: sticky; top: 14px; z-index: 30; padding: 0 16px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: #0A0D13CC; backdrop-filter: blur(18px) saturate(140%); border: 1px solid #1E2631; box-shadow: 0 20px 60px -30px #000">
+<a href="index.html" aria-label="1% Albania, kreu" style="display: flex; align-items: center; gap: 11px; text-decoration: none; color: #F4F3F0">
+<span class="disp" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(145deg, #F0434C, #B3161F); box-shadow: inset 0 1px 0 #FF9AA0, 0 8px 22px -8px #D9262FCC; color: #FFFFFF; font-weight: 800; font-size: 16px; letter-spacing: -0.5px">1%<span style="position: absolute; top: 7px; right: 7px; width: 5px; height: 5px; border-radius: 99px; background: #E9B949"></span></span>
+<span style="display: flex; flex-direction: column; line-height: 1.1"><span class="disp" style="font-weight: 700; font-size: 15px; letter-spacing: 4px">ALBANIA</span><span class="mono" style="font-size: 9.5px; color: #8E97A3; letter-spacing: 2.5px">TRADING ROBOTS</span></span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px">
+<a href="#koleksioni" style="color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px">Robotët</a>
+<a href="rezultatet.html" style="color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px">Rezultatet</a>
+<a href="#pse" style="color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px">Pse 1%</a>
+<a class="btn btn-red" href="#koleksioni" style="min-height: 44px; padding: 0 20px; font-size: 14px; margin-left: 6px">Bli robotin</a>
+</nav>
+</div>
+</header>
+
+<!-- HERO -->
+<section @mousemove="V.onMove($event)" :style="`position: relative; overflow: hidden; margin-top: -70px; padding-top: 70px; background: radial-gradient(700px circle at ${V.mx}% ${V.my}%, #D9262F1F, transparent 60%), #04060A`">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: linear-gradient(#0F141B 1px, transparent 1px), linear-gradient(90deg, #0F141B 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 80%)"></div>
+<div class="wrap" style="position: relative; padding-top: 96px; padding-bottom: 110px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+<div style="flex: 1 1 560px; min-width: 0">
+<p class="rise mono" style="margin: 0 0 30px; display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 1.8px; padding: 8px 16px 8px 12px; border-radius: 999px; background: #0B0F15; border: 1px solid #232B37; color: #D5D9DF">
+<span style="position: relative; display: inline-flex; width: 8px; height: 8px"><span class="ping" style="position: absolute; inset: 0; border-radius: 99px; background: #FF4A53"></span><span style="position: relative; width: 8px; height: 8px; border-radius: 99px; background: #FF4A53"></span></span>
+EXPERT ADVISOR · METATRADER 5 · XAUUSD</p>
+<h1 class="disp" style="margin: 0 0 28px; font-size: clamp(48px, 7.4vw, 104px); line-height: 0.95; font-weight: 800; letter-spacing: -0.045em">
+<span class="w"><span style="animation-delay: .05s">Ari</span></span> <span class="w"><span style="animation-delay: .12s">tregton</span></span><br>
+<span class="w"><span style="animation-delay: .19s">çdo</span></span> <span class="w"><span style="animation-delay: .26s">ditë.</span></span><br>
+<span class="w"><span style="animation-delay: .33s; background: linear-gradient(100deg, #FF4A53 10%, #FF8A60 55%, #E9B949 100%); -webkit-background-clip: text; background-clip: text; color: transparent">Roboti</span></span> <span class="w"><span style="animation-delay: .40s; background: linear-gradient(100deg, #FF8A60, #E9B949); -webkit-background-clip: text; background-clip: text; color: transparent">ynë</span></span> <span class="w"><span style="animation-delay: .47s">gjithashtu.</span></span>
+</h1>
+<p class="rise" style="margin: 0 0 40px; font-size: 19px; color: #9AA3AE; max-width: 520px; animation-delay: .55s">SL dhe TP në çdo urdhër, hedge për rikuperim. Ti zgjedh vetëm lot-in. Pjesën tjetër e bën roboti.</p>
+<div class="rise" style="display: flex; flex-wrap: wrap; gap: 12px; animation-delay: .65s">
+<a class="btn btn-red" href="#koleksioni">Zgjidh robotin <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<a class="btn btn-ghost" href="rezultatet.html">Shiko rezultatet</a>
+</div>
+<div class="rise" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 64px; max-width: 560px; background: #1A212B; border: 1px solid #1A212B; border-radius: 22px; overflow: hidden; animation-delay: .8s">
+<div style="background: #080B10; padding: 18px 20px"><p class="disp" style="margin: 0; font-weight: 700; font-size: 26px; letter-spacing: -0.03em; color: #E9B949">{{ V.cNet }}</p><p style="margin: 0; font-size: 12px; color: #8E97A3">fitim neto</p></div>
+<div style="background: #080B10; padding: 18px 20px"><p class="disp" style="margin: 0; font-weight: 700; font-size: 26px; letter-spacing: -0.03em">{{ V.cWin }}</p><p style="margin: 0; font-size: 12px; color: #8E97A3">tregtime fituese</p></div>
+<div style="background: #080B10; padding: 18px 20px"><p class="disp" style="margin: 0; font-weight: 700; font-size: 26px; letter-spacing: -0.03em">{{ V.cTr }}</p><p style="margin: 0; font-size: 12px; color: #8E97A3">tregtime</p></div>
+</div>
+<p class="rise mono" style="margin: 12px 0 0; font-size: 11px; letter-spacing: .5px; color: #6F7883; animation-delay: .9s">BACKTEST · GG SCALPER AL · 2026 · $1,000 · 0.02 LOT · 99% REAL TICKS</p>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0; display: flex; justify-content: center; perspective: 1200px">
+<div class="rise" style="position: relative; width: 100%; max-width: 480px; animation-delay: .3s">
+<div :style="`transform: rotateY(${V.ry}deg) rotateX(${V.rx}deg); transform-style: preserve-3d; transition: transform .25s ease-out`">
+<div class="bob">
+<div style="position: relative; border-radius: 42px; padding: 2px; overflow: hidden; box-shadow: 0 80px 140px -50px #D9262F80">
+<div class="spin" aria-hidden="true" style="position: absolute; inset: -40%; background: conic-gradient(from 0deg, transparent 0deg, #FF4A53 60deg, transparent 120deg, transparent 200deg, #E9B949 250deg, transparent 300deg)"></div>
+<img src="img/robot-gg-scalper-al.svg" alt="Roboti GG SCALPER AL me logon 1% Albania në gjoks" style="position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 40px; background: #05070A">
+</div>
+</div>
+</div>
+<div :style="`position: absolute; left: -10%; bottom: 18%; transform: translate(${V.px}px, ${V.py}px); transition: transform .3s ease-out`">
+<div class="rise" style="background: #0B0F15D9; backdrop-filter: blur(14px); border: 1px solid #262E3A; border-radius: 20px; padding: 14px 18px; box-shadow: 0 24px 60px -24px #000; animation-delay: 1s">
+<p class="mono" style="margin: 0 0 2px; font-size: 10.5px; color: #8E97A3; letter-spacing: 1.2px">BALANCA · 2026</p>
+<p class="disp" style="margin: 0; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: #E9B949">$1,000 → $15,381</p>
+</div>
+</div>
+<div :style="`position: absolute; right: -8%; top: 9%; transform: translate(${V.nx}px, ${V.ny}px); transition: transform .3s ease-out`">
+<div class="rise" style="background: #0B0F15D9; backdrop-filter: blur(14px); border: 1px solid #262E3A; border-radius: 20px; padding: 14px 18px; box-shadow: 0 24px 60px -24px #000; animation-delay: 1.15s">
+<p class="mono" style="margin: 0 0 6px; font-size: 10.5px; color: #8E97A3; letter-spacing: 1.2px">MUAJ POZITIVË</p>
+<div style="display: flex; gap: 3px; align-items: flex-end; height: 26px">
+<template v-for="(b, $index) in V.bars"><span :style="`width: 6px; border-radius: 2px; background: #E9B949; height: ${b}`"></span></template>
+</div>
+<p class="disp" style="margin: 6px 0 0; font-weight: 700; font-size: 18px">11 / 11</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- MARQUEE -->
+<div aria-hidden="true" style="border-top: 1px solid #10151C; border-bottom: 1px solid #10151C; background: #06080C; overflow: hidden; padding: 20px 0">
+<div class="marquee">
+<template v-for="(t, $index) in V.ticker">
+<span class="mono" style="display: inline-flex; align-items: center; gap: 16px; padding: 0 30px; font-size: 12.5px; letter-spacing: 2px; color: #6F7883; white-space: nowrap"><span style="width: 6px; height: 6px; background: #D9262F; transform: rotate(45deg)"></span>{{ t }}</span>
+</template>
+</div>
+</div>
+
+<!-- SHOWCASE / CONFIGURATOR -->
+<section id="koleksioni" class="wrap" style="padding-top: 140px; padding-bottom: 140px">
+<div data-dcref="refA" :class="`reveal ${V.vA}`">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 56px">
+<div>
+<p class="mono" style="margin: 0 0 16px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">01 / KOLEKSIONI</p>
+<h2 class="disp" style="margin: 0; font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98">Një motor.<br><span style="color: #4A5361">Katër robotë.</span></h2>
+</div>
+<div role="tablist" aria-label="Zgjidh robotin" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; background: #0B0F15; border: 1px solid #1A212B">
+<template v-for="(t, $index) in V.tabs">
+<button type="button" role="tab" class="tab" :aria-selected="t.sel" @click="t.pick($event)" :style="`cursor: pointer; ${t.style}`">{{ t.label }}</button>
+</template>
+</div>
+</div>
+
+<div class="panel" style="display: flex; flex-wrap: wrap; overflow: hidden; border-radius: 40px">
+<div style="flex: 1 1 460px; min-width: 0; position: relative; background: #05070A; aspect-ratio: 4 / 5; max-height: 720px">
+<template v-for="(p, $index) in V.gallery">
+<img :src="p.img" :alt="p.alt" :style="`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform 1.2s cubic-bezier(.2,.7,.2,1); ${p.style}`">
+</template>
+<span class="mono" style="position: absolute; left: 22px; top: 22px; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 12px; border-radius: 999px; background: #0B0F15CC; backdrop-filter: blur(8px); border: 1px solid #262E3A; color: #D5D9DF">{{ V.cur.entries }}</span>
+</div>
+<div style="flex: 1 1 440px; min-width: 0; padding: 48px; display: flex; flex-direction: column; gap: 28px; justify-content: center">
+<div>
+<p class="mono" :style="`margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; color: ${V.cur.accent}`">{{ V.cur.tag }}</p>
+<h3 class="disp" style="margin: 0 0 14px; font-size: clamp(34px, 4vw, 52px); font-weight: 800; letter-spacing: -0.035em; line-height: 1">{{ V.cur.name }}</h3>
+<p style="margin: 0; color: #9AA3AE; font-size: 17px; max-width: 460px">{{ V.cur.desc }}</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: #1A212B; border: 1px solid #1A212B; border-radius: 20px; overflow: hidden">
+<div style="background: #080B10; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">ENTRY</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">{{ V.cur.n }}</p></div>
+<div style="background: #080B10; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">ÇIFTI</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">XAUUSD</p></div>
+<div style="background: #080B10; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">PLATFORMA</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">MT5</p></div>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #C6CBD2">
+<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FF4A53" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>SL dhe TP në çdo urdhër, hedge për rikuperim</li>
+<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FF4A53" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lot fiks ose % e balancës</li>
+<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#FF4A53" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ndihmë për instalim në Telegram</li>
+</ul>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding-top: 24px; border-top: 1px solid #1A212B">
+<p class="disp" style="margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; flex-grow: 1">{{ V.cur.price }}</p>
+<a class="btn btn-ghost" href="robot.html">Shiko rezultatet</a>
+<a class="btn btn-red" :href="V.cur.href">{{ V.cur.buy }}</a>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px">
+<template v-for="(t, $index) in V.thumbs">
+<button type="button" @click="t.pick($event)" :aria-label="t.name" :style="`display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; border-radius: 22px; cursor: pointer; text-align: left; font: inherit; color: #F4F3F0; transition: all .35s; ${t.style}`">
+<img :src="t.img" alt="" style="width: 56px; height: 70px; object-fit: cover; border-radius: 14px">
+<span style="display: flex; flex-direction: column"><span class="disp" style="font-weight: 700; font-size: 15px">{{ t.name }}</span><span class="mono" style="font-size: 12px; color: #8E97A3">{{ t.price }}</span></span>
+</button>
+</template>
+</div>
+</div>
+</section>
+
+<!-- BENTO -->
+<section id="pse" style="background: #06080C; border-top: 1px solid #10151C; border-bottom: 1px solid #10151C">
+<div class="wrap" style="padding-top: 140px; padding-bottom: 140px">
+<div data-dcref="refB" :class="`reveal ${V.vB}`">
+<p class="mono" style="margin: 0 0 16px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">02 / PSE 1% ALBANIA</p>
+<h2 class="disp" style="margin: 0 0 64px; font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; max-width: 900px">Ndërtuar për disiplinë.<br><span style="color: #4A5361">Jo për premtime.</span></h2>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+
+<!-- big chart -->
+<div class="panel" style="grid-column: 1 / -1; padding: 36px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
+<div style="flex: 1 1 280px; min-width: 0">
+<span class="mono" style="display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 999px; background: #241C0B; color: #F2C766; border: 1px solid #5A4718; margin-bottom: 20px">BACKTEST · 02.12.2026</span>
+<h3 class="disp" style="margin: 0 0 12px; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">Shifra me burim.</h3>
+<p style="margin: 0 0 24px; color: #9AA3AE">Çdo rezultat tregon nëse vjen nga llogari reale, demo apo backtest, me datën e përditësimit.</p>
+<div style="display: flex; gap: 28px; flex-wrap: wrap">
+<div><p class="disp" style="margin: 0; font-size: 26px; font-weight: 700">1.68</p><p style="margin: 0; font-size: 13px; color: #8E97A3">profit factor</p></div>
+<div><p class="disp" style="margin: 0; font-size: 26px; font-weight: 700">7.77%</p><p style="margin: 0; font-size: 13px; color: #8E97A3">rënia maks.</p></div>
+</div>
+</div>
+<div style="flex: 2 1 480px; min-width: 0">
+<svg role="img" aria-label="Balanca e GG SCALPER AL rritet nga $1,000 në $15,381 gjatë 2026" viewBox="0 0 600 250" style="display: block; width: 100%; height: auto; overflow: visible">
+<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B949" stop-opacity=".28"></stop><stop offset="1" stop-color="#E9B949" stop-opacity="0"></stop></linearGradient></defs>
+<line x1="0" y1="40" x2="600" y2="40" stroke="#121821"></line><line x1="0" y1="110" x2="600" y2="110" stroke="#121821"></line><line x1="0" y1="180" x2="600" y2="180" stroke="#121821"></line><line x1="0" y1="250" x2="600" y2="250" stroke="#232B37"></line>
+<text x="0" y="33" font-family="JetBrains Mono, monospace" font-size="11" fill="#6F7883">$16k</text><text x="0" y="103" font-family="JetBrains Mono, monospace" font-size="11" fill="#6F7883">$10k</text><text x="0" y="173" font-family="JetBrains Mono, monospace" font-size="11" fill="#6F7883">$5k</text>
+<polygon class="late" :points="V.area" fill="url(#ga)"></polygon>
+<polyline class="draw" pathLength="1" :points="V.line" fill="none" stroke="#E9B949" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle class="late" cx="600" :cy="V.lastY" r="5" fill="#E9B949"></circle>
+</svg>
+<div class="mono" style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: #6F7883"><span>JAN</span><span>MAR</span><span>MAJ</span><span>KOR</span><span>SHT</span><span>NËN</span><span>DHJ</span></div>
+</div>
+</div>
+
+<!-- breakout diagram -->
+<div class="panel" style="padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<svg role="img" aria-label="Skemë: çmimi lëviz brenda range-it dhe del mbi të, ku hapet urdhri me SL dhe TP" viewBox="0 0 320 170" style="display: block; width: 100%; height: auto">
+<rect x="20" y="62" width="150" height="56" rx="6" fill="#FF4A5310" stroke="#FF4A53" stroke-opacity=".5" stroke-dasharray="4 4"></rect>
+<text x="26" y="56" font-family="JetBrains Mono, monospace" font-size="10" fill="#8E97A3">RANGE</text>
+<line x1="170" y1="62" x2="310" y2="62" stroke="#E9B949" stroke-dasharray="3 4"></line><text x="250" y="56" font-family="JetBrains Mono, monospace" font-size="10" fill="#E9B949">BUY STOP</text>
+<line x1="170" y1="22" x2="310" y2="22" stroke="#4FD1A5" stroke-opacity=".7"></line><text x="286" y="16" font-family="JetBrains Mono, monospace" font-size="10" fill="#4FD1A5">TP</text>
+<line x1="170" y1="150" x2="310" y2="150" stroke="#FF4A53" stroke-opacity=".7"></line><text x="286" y="164" font-family="JetBrains Mono, monospace" font-size="10" fill="#FF4A53">SL</text>
+<polyline class="draw" pathLength="1" points="20,95 40,80 58,104 78,72 98,110 118,84 138,100 158,76 175,88 192,58 212,46 236,34 262,26 285,22" fill="none" stroke="#F4F3F0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle class="late" cx="190" cy="62" r="5" fill="#E9B949"></circle>
+</svg>
+<div><h3 class="disp" style="margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Tregeti me rregulla</h3><p style="margin: 0; color: #9AA3AE; font-size: 15px">Çdo urdhër ka SL dhe TP.</p></div>
+</div>
+
+<!-- telegram -->
+<div class="panel" style="padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div aria-hidden="true" style="display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div style="align-self: flex-end; max-width: 82%; background: #D9262F; color: #FFFFFF; padding: 10px 14px; border-radius: 18px 18px 4px 18px">Përshëndetje, porosia ime është #GG-1042</div>
+<div style="align-self: flex-start; max-width: 86%; background: #121821; border: 1px solid #1E2631; padding: 10px 14px; border-radius: 18px 18px 18px 4px">Faleminderit! Hap MT5 dhe të udhëzojmë hap pas hapi për instalimin.</div>
+<div style="align-self: flex-start; display: inline-flex; gap: 4px; padding: 12px 14px; border-radius: 18px; background: #121821; border: 1px solid #1E2631"><span class="ping" style="width: 6px; height: 6px; border-radius: 99px; background: #8E97A3"></span><span style="width: 6px; height: 6px; border-radius: 99px; background: #8E97A3"></span><span style="width: 6px; height: 6px; border-radius: 99px; background: #8E97A3"></span></div>
+</div>
+<div><h3 class="disp" style="margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Instalim në Telegram</h3><p style="margin: 0; color: #9AA3AE; font-size: 15px">Pas pagesës merr email me numrin e porosisë dhe linkun për ndihmë direkte.</p></div>
+</div>
+
+<!-- lot toggle -->
+<div class="panel" style="padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div role="group" aria-label="Mënyra e lot-it" style="display: inline-flex; align-self: flex-start; padding: 5px; border-radius: 999px; background: #080B10; border: 1px solid #1A212B">
+<button type="button" class="tab" @click="V.setFixed($event)" :aria-pressed="V.fixedOn" :style="`min-height: 40px; ${V.fixedStyle}`">Lot fiks</button>
+<button type="button" class="tab" @click="V.setRisk($event)" :aria-pressed="V.riskOn" :style="`min-height: 40px; ${V.riskStyle}`">% rreziku</button>
+</div>
+<div style="padding: 18px 20px; border-radius: 18px; background: #080B10; border: 1px solid #1A212B">
+<p class="mono" style="margin: 0 0 4px; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">{{ V.lotLabel }}</p>
+<p class="disp" style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.03em">{{ V.lotValue }}</p>
+</div>
+</div>
+<div><h3 class="disp" style="margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Një cilësim i vetëm</h3><p style="margin: 0; color: #9AA3AE; font-size: 15px">Zgjedh lot fiks ose % të balancës. Oraret, SL, TP dhe hedge janë të rregulluara në kod.</p></div>
+</div>
+
+</div>
+</div>
+</div>
+</section>
+
+<!-- PROCESS -->
+<section class="wrap" style="padding-top: 140px; padding-bottom: 140px">
+<div data-dcref="refC" :class="`reveal ${V.vC}`">
+<p class="mono" style="margin: 0 0 16px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">03 / SI FUNKSIONON</p>
+<h2 class="disp" style="margin: 0 0 72px; font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98">Tre hapa.<br><span style="color: #4A5361">Pa komplikime.</span></h2>
+<div style="position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px">
+<div style="border-top: 1px solid #232B37; padding-top: 28px"><p class="disp" style="margin: 0 0 18px; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.04em"><span class="outline">01</span></p><h3 class="disp" style="margin: 0 0 8px; font-size: 22px; font-weight: 700">Zgjidh</h3><p style="margin: 0; color: #9AA3AE">Krahaso rezultatet dhe zgjidh sa entry të duhen.</p></div>
+<div style="border-top: 1px solid #232B37; padding-top: 28px"><p class="disp" style="margin: 0 0 18px; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.04em"><span class="outline">02</span></p><h3 class="disp" style="margin: 0 0 8px; font-size: 22px; font-weight: 700">Paguaj</h3><p style="margin: 0; color: #9AA3AE">Emri, email-i dhe Telegrami, pastaj pagesa e sigurt.</p></div>
+<div style="border-top: 1px solid #FF4A53; padding-top: 28px"><p class="disp" style="margin: 0 0 18px; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: #FF4A53">03</p><h3 class="disp" style="margin: 0 0 8px; font-size: 22px; font-weight: 700">Tregto</h3><p style="margin: 0; color: #9AA3AE">Instalo me ndihmën tonë në Telegram dhe lëre robotin të punojë.</p></div>
+</div>
+</div>
+</section>
+
+<!-- CTA -->
+<section class="wrap" style="padding-bottom: 140px">
+<div data-dcref="refD" :class="`reveal ${V.vD}`" style="position: relative; overflow: hidden; border-radius: 44px; padding: 2px">
+<div class="spin" aria-hidden="true" style="position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent, #FF4A53 50deg, transparent 110deg, transparent 220deg, #E9B949 270deg, transparent 320deg); animation-duration: 9s"></div>
+<div style="position: relative; border-radius: 42px; background: radial-gradient(800px circle at 80% 0%, #D9262F30, transparent 55%), #080B10; padding: 72px 56px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between">
+<div style="flex: 1 1 480px; min-width: 0">
+<h2 class="disp" style="margin: 0 0 16px; font-size: clamp(36px, 5vw, 64px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98">Fillo sot.<br>Falas.</h2>
+<p style="margin: 0 0 32px; color: #B3BAC3; font-size: 18px; max-width: 480px">Testo GG BOT FREE në llogarinë tënde demo. Kur je gati, kalo te versioni i plotë me 20 entry.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><a class="btn btn-red" href="falas.html">Merre falas</a><a class="btn btn-ghost" href="robot.html">GG SCALPER AL · €800</a></div>
+</div>
+<div style="display: flex; gap: 14px">
+<img class="bob" src="img/robot-gg-bot-free.svg" alt="" style="width: 150px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 26px; border: 1px solid #262E3A">
+<img class="bob" src="img/robot-gg-scalper-al.svg" alt="" style="width: 150px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 26px; border: 1px solid #4A1C20; margin-top: 40px; animation-delay: -3s">
+</div>
+</div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer style="border-top: 1px solid #10151C; background: #06080C; overflow: hidden">
+<div class="wrap" style="padding-top: 56px; padding-bottom: 24px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; align-items: center">
+<nav style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 14px"><a href="#koleksioni" style="color: #9AA3AE; text-decoration: none">Robotët</a><a href="rezultatet.html" style="color: #9AA3AE; text-decoration: none">Rezultatet</a><a href="#" style="color: #9AA3AE; text-decoration: none">Telegram</a><a href="#" style="color: #9AA3AE; text-decoration: none">Kushtet</a></nav>
+<p class="mono" style="margin: 0; font-size: 12px; color: #6F7883">© 2026 1% ALBANIA</p>
+</div>
+<p style="margin: 0; color: #6F7883; font-size: 13px; max-width: 920px">Paralajmërim rreziku: tregtimi i arit dhe produkteve me levë ka rrezik të lartë dhe mund të çojë në humbjen e të gjithë kapitalit. Rezultatet e kaluara, sidomos ato të backtest-it, nuk garantojnë rezultate në të ardhmen. Asgjë në këtë faqe nuk është këshillë financiare.</p>
+<p class="disp" aria-hidden="true" style="margin: 16px 0 -0.18em; font-size: clamp(80px, 17vw, 250px); font-weight: 800; letter-spacing: -0.06em; line-height: 0.85; white-space: nowrap"><span class="outline" style="-webkit-text-stroke: 1px #1E2631">1% ALBANIA</span></p>
+</div>
+</footer>
+
+</div>
+</div>
+<script src="js/petite-vue.iife.js"></script>
+<script src="js/dc-shim.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(props) {
+  super(props);
+  this.state = { k: 1, sel: 3, mx: 70, my: 30, rx: 0, ry: 0, lot: 'fixed', seen: { A: true, B: true, C: true, D: true } };
+  this.els = {};
+  this.refA = (el) => this.track('A', el); this.refB = (el) => this.track('B', el);
+  this.refC = (el) => this.track('C', el); this.refD = (el) => this.track('D', el);
+  this.onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (this.mv) return;
+    this.mv = requestAnimationFrame(() => { this.mv = null; this.setState({ mx: Math.round(x * 100), my: Math.round(y * 100), ry: ((x - 0.5) * 14).toFixed(2), rx: ((0.5 - y) * 10).toFixed(2) }); });
+  };
+}
+track(id, el) { if (el) this.els[id] = el; }
+componentDidMount() {
+  const w = typeof window !== 'undefined' ? window : null;
+  const reduce = w && w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !w) return;
+  if ('IntersectionObserver' in w) {
+    const seen = { A: false, B: false, C: false, D: false };
+    const vh = w.innerHeight || 800;
+    Object.keys(this.els).forEach((id) => { const r = this.els[id].getBoundingClientRect(); if (r.top < vh * 0.9) seen[id] = true; });
+    this.setState({ seen });
+    this.io = new IntersectionObserver((ents) => {
+      ents.forEach((en) => { if (en.isIntersecting) { const id = Object.keys(this.els).find((k) => this.els[k] === en.target); if (id && !this.state.seen[id]) this.setState({ seen: { ...this.state.seen, [id]: true } }); } });
+    }, { threshold: 0.12 });
+    Object.values(this.els).forEach((el) => this.io.observe(el));
+  }
+  this.setState({ k: 0 });
+  const t0 = performance.now(), dur = 2000;
+  const step = (t) => { const p = Math.min(1, (t - t0) / dur); this.setState({ k: 1 - Math.pow(1 - p, 3) }); if (p < 1) this.raf = requestAnimationFrame(step); };
+  this.raf = requestAnimationFrame(step);
+}
+componentWillUnmount() { if (this.raf) cancelAnimationFrame(this.raf); if (this.mv) cancelAnimationFrame(this.mv); if (this.io) this.io.disconnect(); }
+renderVals() {
+  const st = this.state, k = st.k;
+  const bal = [1000, 2405, 3974, 5272, 6897, 7691, 9021, 10635, 11850, 12599, 14026, 15415, 15381];
+  const y = (v) => (250 - v / 16000 * 210).toFixed(1);
+  const pts = bal.map((v, i) => (i * 50) + ',' + y(v));
+  const monthly = [1405, 1569, 1298, 1625, 794, 1330, 1614, 1215, 749, 1427, 1389];
+  const words = ['METATRADER 5', 'XAUUSD', 'BREAKOUT NË DRITARE KOHORE', 'SL & TP NË ÇDO URDHËR', 'HEDGE PËR RIKUPERIM', 'LOT FIKS OSE % RREZIKU', 'REZULTATE ME BURIM', 'INSTALIM NË TELEGRAM'];
+  const P = [
+    { name: 'GG BOT FREE', n: '1', entries: '1 ENTRY', tag: 'FALAS · PËR TESTIM', price: 'Falas', buy: 'Merre falas', href: 'falas.html', accent: '#8FB4E0', img: 'img/robot-gg-bot-free.svg', desc: 'Një dritare tregtimi. Mënyra më e mirë për ta provuar motorin në llogarinë tënde demo.' },
+    { name: 'GG BOT 4', n: '4', entries: '4 ENTRY', tag: 'FILLESTAR', price: '€400', buy: 'Bli robotin', href: 'pagesa.html', accent: '#2FD3A0', img: 'img/robot-gg-bot-4.svg', desc: 'Katër dritare tregtimi gjatë ditës, secila me SL, TP dhe hedge të vetin.' },
+    { name: 'GG BOT 10', n: '10', entries: '10 ENTRY', tag: 'I AVANCUAR', price: '€550', buy: 'Bli robotin', href: 'pagesa.html', accent: '#E9B949', img: 'img/robot-gg-bot-10.svg', desc: 'Dhjetë dritare tregtimi për më shumë mundësi çdo ditë në ar.' },
+    { name: 'GG SCALPER AL', n: '20', entries: '20 ENTRY', tag: 'VERSIONI I PLOTË', price: '€800', buy: 'Bli robotin', href: 'pagesa.html', accent: '#FF4A53', img: 'img/robot-gg-scalper-al.svg', desc: 'Të 20 dritaret e tregtimit. Ky është versioni i testuar në backtest-in e 2026.' }
+  ];
+  const cur = P[st.sel];
+  const tabs = P.map((p, i) => ({ label: p.name.replace('GG ', ''), sel: i === st.sel ? 'true' : 'false', pick: () => this.setState({ sel: i }),
+    style: i === st.sel ? 'background: #F4F3F0; color: #04060A; border: 0' : 'background: transparent; color: #C6CBD2; border: 0' }));
+  const thumbs = P.map((p, i) => ({ name: p.name, price: p.price, img: p.img, pick: () => this.setState({ sel: i }),
+    style: i === st.sel ? 'background: #0E131A; border: 1px solid ' + p.accent : 'background: #080B10; border: 1px solid #1A212B' }));
+  const on = 'background: #D9262F; color: #FFFFFF; border: 0', off = 'background: transparent; color: #C6CBD2; border: 0';
+  const v = (id) => (st.seen[id] ? 'in' : '');
+  return {
+    cNet: '+$' + Math.round(14381 * k).toLocaleString('en-US'),
+    cWin: (87.3 * k).toFixed(1) + '%',
+    cTr: Math.round(4608 * k).toLocaleString('en-US'),
+    bars: monthly.map((m) => Math.round(m / 1625 * 26) + 'px'),
+    ticker: words.concat(words),
+    line: pts.join(' '), area: '0,250 ' + pts.join(' ') + ' 600,250', lastY: y(15381),
+    mx: st.mx, my: st.my, rx: st.rx, ry: st.ry,
+    px: (st.ry * -1.2).toFixed(1), py: (st.rx * 1.2).toFixed(1), nx: (st.ry * 1.6).toFixed(1), ny: (st.rx * -1.6).toFixed(1),
+    onMove: this.onMove,
+    tabs, thumbs, cur, gallery: P.map((p, i) => ({ img: p.img, alt: i === st.sel ? 'Roboti ' + p.name + ' me logon 1% Albania' : '', style: i === st.sel ? 'opacity: 1; transform: scale(1)' : 'opacity: 0; transform: scale(1.06)' })),
+    fixedOn: st.lot === 'fixed' ? 'true' : 'false', riskOn: st.lot === 'risk' ? 'true' : 'false',
+    fixedStyle: st.lot === 'fixed' ? on : off, riskStyle: st.lot === 'risk' ? on : off,
+    setFixed: () => this.setState({ lot: 'fixed' }), setRisk: () => this.setState({ lot: 'risk' }),
+    lotLabel: st.lot === 'fixed' ? 'LOT FIKS' : 'RREZIKU PËR TREGTIM', lotValue: st.lot === 'fixed' ? '0.20 lot' : '1.0 %',
+    refA: this.refA, refB: this.refB, refC: this.refC, refD: this.refD,
+    vA: v('A'), vB: v('B'), vC: v('C'), vD: v('D')
+  };
+}
+}
+mountDC(Component, {});
+</script>
+</body>
+</html>

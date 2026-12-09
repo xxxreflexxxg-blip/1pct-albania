@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GG BOT FREE — Merre falas</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#04060A}a{color:#FF6B72}a:hover{color:#FF959A}*{box-sizing:border-box}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer;border:0;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,background .35s,border-color .35s}
+.btn-red{background:#D9262F;color:#FFF;box-shadow:0 12px 34px -10px #D9262FAA,inset 0 1px 0 #FF8A90}.btn-red:hover{background:#E8343D;color:#FFF;transform:translateY(-3px)}
+.btn-red::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#FFFFFF55 50%,transparent 70%);transform:translateX(-120%);transition:transform .9s}.btn-red:hover::after{transform:translateX(120%)}
+.btn-tg{background:#229ED9;color:#FFF;box-shadow:0 12px 34px -12px #229ED9AA}.btn-tg:hover{background:#2AABE8;color:#FFF;transform:translateY(-3px)}
+.btn-ghost{background:#0B0F15;border:1px solid #232B37;color:#F4F3F0}.btn-ghost:hover{border-color:#FF4A53;color:#FFF}
+.mono{font-family:'JetBrains Mono',monospace}.disp{font-family:Sora,sans-serif}
+.panel{background:linear-gradient(180deg,#0C1017,#080B10);border:1px solid #1A212B;border-radius:32px;transition:border-color .5s}.panel:hover{border-color:#2A323E}
+input{width:100%;min-height:56px;padding:0 18px;border-radius:16px;border:1px solid #232B37;background:#06080C;color:#F4F3F0;font:500 18px 'JetBrains Mono',monospace;letter-spacing:1px;transition:border-color .3s,box-shadow .3s}input:focus{outline:none;border-color:#229ED9;box-shadow:0 0 0 4px #229ED926}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}.w>span{display:inline-block;animation:wup 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes wup{from{transform:translateY(110%)}to{transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}.rise{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes bob{50%{transform:translateY(-12px)}}.bob{animation:bob 6s ease-in-out infinite}
+@keyframes ping{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}.ping{animation:ping 2s ease-out infinite}
+@keyframes flow{from{background-position:0 0}to{background-position:0 40px}}.flow{background-image:linear-gradient(#FF4A53 50%,transparent 50%);background-size:2px 20px;animation:flow 1.2s linear infinite}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}@keyframes shake2{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.shake{animation:shake .45s}.shake2{animation:shake2 .45s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>[v-cloak]{opacity:0}</style>
+</head>
+<body>
+<div id="app" v-cloak>
+<div style="background: #04060A; color: #F4F3F0; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.6; min-height: 100vh; overflow-x: hidden">
+
+<header style="position: sticky; top: 14px; z-index: 30; padding: 0 16px">
+<div style="max-width: 1152px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; background: #0A0D13CC; backdrop-filter: blur(18px); border: 1px solid #1E2631">
+<a href="index.html" aria-label="1% Albania, kreu" style="display: flex; align-items: center; gap: 11px; text-decoration: none; color: #F4F3F0">
+<span class="disp" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(145deg, #F0434C, #B3161F); box-shadow: inset 0 1px 0 #FF9AA0; color: #FFFFFF; font-weight: 800; font-size: 16px">1%<span style="position: absolute; top: 7px; right: 7px; width: 5px; height: 5px; border-radius: 99px; background: #E9B949"></span></span>
+<span class="disp" style="font-weight: 700; font-size: 15px; letter-spacing: 4px">ALBANIA</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px">
+<a href="index.html#koleksioni" style="color: #C6CBD2; text-decoration: none; padding: 10px 14px">Robotët</a>
+<a href="rezultatet.html" style="color: #C6CBD2; text-decoration: none; padding: 10px 14px">Rezultatet</a>
+<a class="btn btn-red" href="#hapi-1" style="min-height: 44px; padding: 0 20px; font-size: 14px; margin-left: 6px">Fillo falas</a>
+</nav>
+</div>
+</header>
+
+<!-- HERO -->
+<section style="position: relative; margin-top: -70px; padding-top: 70px; background: radial-gradient(800px circle at 80% 10%, #8FB4E01F, transparent 60%), radial-gradient(700px circle at 10% 90%, #D9262F14, transparent 60%), #04060A">
+<div class="wrap" style="padding-top: 88px; padding-bottom: 80px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+<div style="flex: 1 1 540px; min-width: 0">
+<p class="rise mono" style="margin: 0 0 26px; display: inline-flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 1.8px; padding: 8px 16px 8px 12px; border-radius: 999px; background: #0E2A1D; border: 1px solid #22573C; color: #7FE0A8">
+<span style="position: relative; display: inline-flex; width: 8px; height: 8px"><span class="ping" style="position: absolute; inset: 0; border-radius: 99px; background: #7FE0A8"></span><span style="position: relative; width: 8px; height: 8px; border-radius: 99px; background: #7FE0A8"></span></span>
+GG BOT FREE · €0</p>
+<h1 class="disp" style="margin: 0 0 24px; font-size: clamp(46px, 6.8vw, 92px); line-height: 0.95; font-weight: 800; letter-spacing: -0.045em">
+<span class="w"><span style="animation-delay: .05s">Roboti</span></span> <span class="w"><span style="animation-delay: .12s">yt</span></span><br><span class="w"><span style="animation-delay: .2s; background: linear-gradient(100deg, #8FB4E0, #7FE0A8); -webkit-background-clip: text; background-clip: text; color: transparent">falas,</span></span> <span class="w"><span style="animation-delay: .28s">në 3 hapa.</span></span>
+</h1>
+<p class="rise" style="margin: 0 0 36px; font-size: 19px; color: #9AA3AE; max-width: 540px; animation-delay: .4s">Hap një llogari MT5 te partneri ynë <strong style="color: #F4F3F0">FP Trading</strong>, na dërgo MT5 ID në Telegram dhe merr GG BOT FREE pa paguar asgjë.</p>
+<div class="rise" style="display: flex; flex-wrap: wrap; gap: 12px; animation-delay: .5s">
+<a class="btn btn-red" href="#hapi-1">Fillo tani <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<a class="btn btn-ghost" href="rezultatet.html">Shiko rezultatet</a>
+</div>
+</div>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; justify-content: center">
+<div class="rise" style="position: relative; width: 100%; max-width: 380px; animation-delay: .25s">
+<div class="bob" style="border-radius: 36px; padding: 1px; background: linear-gradient(160deg, #8FB4E0, #1A212B 45%, #7FE0A866); box-shadow: 0 60px 120px -50px #8FB4E066">
+<img src="img/robot-gg-bot-free.svg" alt="Roboti GG BOT FREE me logon 1% Albania" style="display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 35px">
+</div>
+<div class="rise" style="position: absolute; right: -8%; bottom: 14%; padding: 14px 18px; border-radius: 20px; background: #0B0F15E6; backdrop-filter: blur(12px); border: 1px solid #262E3A; animation-delay: .9s">
+<p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.2px; color: #8E97A3">ÇMIMI</p>
+<p class="disp" style="margin: 0; font-size: 26px; font-weight: 800; color: #7FE0A8">€0</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEPS -->
+<section class="wrap" style="padding-top: 40px; padding-bottom: 120px">
+<div style="display: flex; flex-direction: column">
+
+<!-- STEP 1 -->
+<div id="hapi-1" style="display: flex; gap: 28px">
+<div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0">
+<span class="disp" style="display: inline-flex; width: 52px; height: 52px; border-radius: 99px; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; background: #D9262F; color: #FFFFFF; box-shadow: 0 0 0 6px #D9262F26">1</span>
+<span class="flow" style="flex-grow: 1; width: 2px; margin: 10px 0; opacity: .6"></span>
+</div>
+<div class="panel rise" style="flex: 1 1 auto; min-width: 0; padding: 36px; margin-bottom: 28px; animation-delay: .6s">
+<p class="mono" style="margin: 0 0 10px; font-size: 11.5px; letter-spacing: 2px; color: #FF6B72">HAPI 1</p>
+<h2 class="disp" style="margin: 0 0 10px; font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Hap llogarinë te FP Trading</h2>
+<p style="margin: 0 0 28px; color: #9AA3AE; max-width: 640px">Regjistrohu përmes butonit më poshtë. Gjatë hapjes së llogarisë MT5 zgjidh pikërisht këto cilësime:</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px">
+<div class="pop" style="padding: 20px; border-radius: 22px; background: #06080C; border: 1px solid #1A212B; animation-delay: .8s">
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" fill="none" stroke="#E9B949" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M15 7h6v6" fill="none" stroke="#E9B949" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<p class="mono" style="margin: 12px 0 2px; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">LLOJI I LLOGARISË</p>
+<p class="disp" style="margin: 0; font-size: 24px; font-weight: 800">Raw Spread</p>
+</div>
+<div class="pop" style="padding: 20px; border-radius: 22px; background: #06080C; border: 1px solid #1A212B; animation-delay: .9s">
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M7 4h13v13" fill="none" stroke="#FF6B72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<p class="mono" style="margin: 12px 0 2px; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">LEVA (LEVERAGE)</p>
+<p class="disp" style="margin: 0; font-size: 24px; font-weight: 800">1:500</p>
+</div>
+<div class="pop" style="padding: 20px; border-radius: 22px; background: #06080C; border: 1px solid #1A212B; animation-delay: 1s">
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="#8FB4E0" stroke-width="2"></rect><path d="M8 21h8M12 17v4" stroke="#8FB4E0" stroke-width="2" stroke-linecap="round"></path></svg>
+<p class="mono" style="margin: 12px 0 2px; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">PLATFORMA</p>
+<p class="disp" style="margin: 0; font-size: 24px; font-weight: 800">MetaTrader 5</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<a class="btn btn-red" :href="V.fpLink" target="_blank" rel="noopener">Hap llogarinë në FP Trading <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11L11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<p style="margin: 0; font-size: 13px; color: #6F7883; max-width: 380px">Llogaria duhet të hapet përmes këtij butoni që roboti të jepet falas.</p>
+</div>
+</div>
+</div>
+
+<!-- STEP 2 -->
+<div style="display: flex; gap: 28px">
+<div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0">
+<span class="disp" style="display: inline-flex; width: 52px; height: 52px; border-radius: 99px; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; background: #0B0F15; border: 1px solid #2A323E; color: #F4F3F0">2</span>
+<span class="flow" style="flex-grow: 1; width: 2px; margin: 10px 0; opacity: .35"></span>
+</div>
+<div class="panel rise" style="flex: 1 1 auto; min-width: 0; padding: 36px; margin-bottom: 28px; animation-delay: .75s">
+<p class="mono" style="margin: 0 0 10px; font-size: 11.5px; letter-spacing: 2px; color: #FF6B72">HAPI 2</p>
+<h2 class="disp" style="margin: 0 0 10px; font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Na dërgo MT5 ID-në</h2>
+<p style="margin: 0 0 28px; color: #9AA3AE; max-width: 640px">Pas regjistrimit FP Trading të dërgon numrin e llogarisë MT5 (Login / ID). Plotëso të dhënat më poshtë: kërkesa vjen direkt te supporti ynë.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<div style="flex: 1 1 320px; min-width: 0">
+<div v-if="!V.sent" :class="V.shakeCls" style="display: grid; gap: 14px">
+<div><label for="mt5" class="mono" style="display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">MT5 ID</label>
+<input id="mt5" type="text" inputmode="numeric" placeholder="p.sh. 12345678" :value="V.mt5" @input="V.setMt5($event)"></div>
+<div><label for="fn" class="mono" style="display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">EMRI</label>
+<input id="fn" type="text" autocomplete="name" :value="V.name" @input="V.setName($event)" style="font-family: Inter, sans-serif; letter-spacing: 0; font-size: 16px"></div>
+<div><label for="fe" class="mono" style="display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">EMAIL</label>
+<input id="fe" type="email" autocomplete="email" :value="V.email" @input="V.setEmail($event)" style="font-family: Inter, sans-serif; letter-spacing: 0; font-size: 16px"></div>
+<div><label for="ft" class="mono" style="display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">TELEGRAM</label>
+<input id="ft" type="text" placeholder="@përdoruesi" :value="V.tg" @input="V.setTg($event)" style="font-family: Inter, sans-serif; letter-spacing: 0; font-size: 16px"></div>
+<p v-if="V.err" role="alert" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.err }}</p>
+<button type="button" class="btn btn-red" @click="V.submit($event)" :disabled="V.busy">{{ V.busy ? 'Duke dërguar…' : 'Dërgo kërkesën' }}</button>
+</div>
+<div v-if="V.sent" style="padding: 22px; border-radius: 24px; background: #0E2A1D; border: 1px solid #22573C">
+<p class="mono" style="margin: 0 0 6px; font-size: 11px; letter-spacing: 1.5px; color: #7FE0A8">KËRKESA #{{ V.order }} U DËRGUA</p>
+<p style="margin: 0 0 16px; color: #D5F5E3">Supporti verifikon llogarinë tënde dhe të dërgon GG BOT FREE në Telegram. Hape botin tonë që të lidhemi menjëherë.</p>
+<a class="btn btn-tg" :href="V.tgUrl || V.tgLink" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4L3 11l6 2 2 6 3-4 4 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>Hap Telegramin</a>
+</div>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; padding: 20px; border-radius: 24px; background: #06080C; border: 1px solid #1A212B; display: flex; flex-direction: column; gap: 10px">
+<p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">KËRKESA JOTE</p>
+<div style="align-self: flex-end; max-width: 92%; background: #229ED9; color: #FFFFFF; padding: 12px 16px; border-radius: 18px 18px 4px 18px; font-size: 15px">Përshëndetje! Hapa llogari Raw Spread 1:500 te FP Trading. Dua GG BOT FREE.<br>MT5 ID: <strong class="mono">{{ V.mt5Shown }}</strong></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- STEP 3 -->
+<div style="display: flex; gap: 28px">
+<div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0">
+<span class="disp" style="display: inline-flex; width: 52px; height: 52px; border-radius: 99px; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; background: #0B0F15; border: 1px solid #2A323E; color: #F4F3F0">3</span>
+</div>
+<div class="panel rise" style="flex: 1 1 auto; min-width: 0; padding: 36px; animation-delay: .9s; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<div style="flex: 1 1 380px; min-width: 0">
+<p class="mono" style="margin: 0 0 10px; font-size: 11.5px; letter-spacing: 2px; color: #FF6B72">HAPI 3</p>
+<h2 class="disp" style="margin: 0 0 10px; font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Merr robotin dhe instaloje</h2>
+<p style="margin: 0; color: #9AA3AE; max-width: 560px">Pasi verifikojmë llogarinë, të dërgojmë GG BOT FREE në Telegram dhe të ndihmojmë ta vendosësh në MT5, në XAUUSD.</p>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<span class="mono" style="font-size: 11.5px; letter-spacing: 1px; padding: 8px 12px; border-radius: 999px; background: #0E2A1D; color: #7FE0A8; border: 1px solid #22573C">€0</span>
+<span class="mono" style="font-size: 11.5px; letter-spacing: 1px; padding: 8px 12px; border-radius: 999px; background: #11161E; color: #C6CBD2; border: 1px solid #232B37">1 ENTRY</span>
+<span class="mono" style="font-size: 11.5px; letter-spacing: 1px; padding: 8px 12px; border-radius: 999px; background: #11161E; color: #C6CBD2; border: 1px solid #232B37">XAUUSD · MT5</span>
+</div>
+</div>
+</div>
+
+</div>
+
+<div class="panel" style="margin-top: 56px; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+<div style="flex: 1 1 460px; min-width: 0"><h3 class="disp" style="margin: 0 0 6px; font-size: 22px; font-weight: 700">Do më shumë dritare tregtimi?</h3><p style="margin: 0; color: #9AA3AE">GG BOT 4, GG BOT 10 dhe GG SCALPER AL përdorin të njëjtin motor me më shumë entry.</p></div>
+<a class="btn btn-ghost" href="pagesa.html">Shiko versionet me pagesë</a>
+</div>
+<p style="margin: 28px 0 0; font-size: 13px; color: #6F7883; max-width: 900px">FP Trading është broker i pavarur; llogaria hapet dhe menaxhohet te ata. Tregtimi i arit me levë 1:500 ka rrezik të lartë dhe mund të çojë në humbjen e të gjithë kapitalit. Nuk është këshillë financiare.</p>
+</section>
+
+</div>
+</div>
+<script src="js/petite-vue.iife.js"></script>
+<script src="js/dc-shim.js"></script>
+<script>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { mt5: '', name: '', email: '', tg: '', err: '', busy: false, sent: false, order: '', tgUrl: null, shake: 0 }; }
+async submit() {
+  const st = this.state;
+  if (st.mt5.length < 4) return this.setState({ err: 'Shkruaj MT5 ID-në (numri i llogarisë).', shake: st.shake + 1 });
+  if (st.name.trim().length < 2 || !/.+@.+\..+/.test(st.email) || st.tg.trim().length < 2) return this.setState({ err: 'Plotëso emrin, një email të saktë dhe Telegramin.', shake: st.shake + 1 });
+  this.setState({ busy: true, err: '' });
+  try {
+    const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ robot: 'gg-bot-free', name: st.name, email: st.email, telegram: st.tg, method: 'FREE', mt5: st.mt5 }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gabim');
+    this.setState({ busy: false, sent: true, order: d.order, tgUrl: d.telegramUrl });
+  } catch (e) {
+    this.setState({ busy: false, err: 'Kërkesa nuk u dërgua: ' + e.message + '. Provo përsëri.', shake: st.shake + 1 });
+  }
+}
+renderVals() {
+  const st = this.state;
+  return {
+    fpLink: 'https://portal.fptrading.com/register?fpm-affiliate-utm-source=IB&fpm-affiliate-agt=473674',
+    tgLink: this.props.telegramLink ?? '#',
+    mt5: st.mt5, mt5Shown: st.mt5.trim() || '________', name: st.name, email: st.email, tg: st.tg,
+    setMt5: (e) => this.setState({ mt5: e.target.value.replace(/[^0-9]/g, '').slice(0, 15) }),
+    setName: (e) => this.setState({ name: e.target.value }), setEmail: (e) => this.setState({ email: e.target.value }), setTg: (e) => this.setState({ tg: e.target.value }),
+    err: st.err, busy: st.busy, sent: st.sent, order: st.order, tgUrl: st.tgUrl,
+    shakeCls: st.err ? (st.shake % 2 ? 'shake' : 'shake2') : '',
+    submit: () => { if (!st.busy) this.submit(); }
+  };
+}
+}
+mountDC(Component, {"telegramLink": "#"});
+</script>
+</body>
+</html>

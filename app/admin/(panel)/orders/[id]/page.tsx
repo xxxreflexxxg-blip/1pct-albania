@@ -1,0 +1,115 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireUser } from '@/lib/auth';
+import { one, q } from '@/lib/db';
+import { dt, money } from '@/lib/format';
+import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
+import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
+import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '../../actions';
+
+const EV: Record<string, string> = {
+  CREATED: 'Porosia u krijua', PAID: 'Pagesa u konfirmua', PAYMENT_PENDING: 'Pagesa u kthye në pritje', PAYMENT_CANCELLED: 'Porosia u anulua',
+  PAYMENT_REFUNDED: 'Pagesa u rimbursua', INSTALL_STARTED: 'Instalimi nisi', INSTALLED: 'Roboti u instalua', INSTALL_RESET: 'Instalimi u kthye në pritje',
+  ASSIGNED: 'Caktim supporti', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
+};
+
+export default async function OrderPage({ params }: { params: { id: string } }) {
+  await requireUser();
+  const o = await one<OrderRow>(`${ORDER_SELECT} WHERE o.id = $1`, [Number(params.id)]);
+  if (!o) notFound();
+  const events = await q<{ id: number; type: string; message: string | null; created_at: string; name: string | null }>(
+    'SELECT e.*, u.name FROM order_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.order_id = $1 ORDER BY e.created_at DESC', [o.id]);
+  const team = await q<{ id: number; name: string }>('SELECT id, name FROM users WHERE active ORDER BY name');
+  const botUser = process.env.TELEGRAM_BOT_USERNAME;
+  const H = (n: string, v: string | number) => <input type="hidden" name={n} value={v} />;
+
+  return (
+    <>
+      <div className="top">
+        <div>
+          <Link href="/admin/orders" className="small">← Porositë</Link>
+          <h1 style={{ marginTop: 6 }}>#GG-{o.number} · {o.robot_name}</h1>
+          <div className="row" style={{ marginTop: 8 }}><PayBadge s={o.payment_status} m={o.payment_method} /><InstallBadge s={o.install_status} /><MethodBadge m={o.payment_method} />{o.is_sample && <span className="b b-gray">SHEMBULL</span>}</div>
+        </div>
+        <div className="row">
+          {o.payment_status !== 'PAID' && <form action={setPayment}>{H('id', o.id)}{H('status', 'PAID')}<button className="btn btn-red">{o.payment_method === 'FREE' ? 'Verifiko llogarinë FP' : 'Shëno paguar'}</button></form>}
+          {o.payment_status === 'PAID' && o.install_status === 'PENDING' && <form action={setInstall}>{H('id', o.id)}{H('status', 'IN_PROGRESS')}<button className="btn btn-red">Nis instalimin</button></form>}
+          {o.payment_status === 'PAID' && o.install_status === 'IN_PROGRESS' && <form action={setInstall}>{H('id', o.id)}{H('status', 'DONE')}<button className="btn btn-red">Shëno instaluar</button></form>}
+        </div>
+      </div>
+
+      <div className="grid two">
+        <div className="grid" style={{ alignContent: 'start' }}>
+          <div className="card">
+            <h2 style={{ fontSize: 17, marginBottom: 14 }}>Porosia</h2>
+            <dl className="kv">
+              <dt>Roboti</dt><dd>{o.robot_name}</dd>
+              <dt>Shuma</dt><dd className="mono">{money(o.amount_cents, o.currency)}</dd>
+              <dt>Pagesa</dt><dd>{o.payment_method === 'FREE' ? 'Falas, me llogari FP Trading' : o.payment_method}{o.payment_ref ? ` · ref ${o.payment_ref}` : ''}</dd>
+              <dt>Paguar më</dt><dd>{dt(o.paid_at)}</dd>
+              <dt>Instaluar më</dt><dd>{dt(o.installed_at)}</dd>
+              <dt>Krijuar</dt><dd>{dt(o.created_at)} · {o.source === 'MANUAL' ? 'me dorë' : 'nga faqja'}</dd>
+              <dt>Telegram bot</dt><dd>{o.telegram_chat_id ? <span className="b b-blue">E lidhur</span> : <span className="small">Klienti ende s'e ka hapur botin</span>}{botUser && <div className="small mono" style={{ marginTop: 4 }}>t.me/{botUser}?start={o.telegram_token}</div>}</dd>
+            </dl>
+          </div>
+
+          <form key={o.updated_at} action={updateCustomer} className="card">
+            {H('id', o.id)}
+            <h2 style={{ fontSize: 17, marginBottom: 14 }}>Klienti</h2>
+            <div className="form">
+              <div><label htmlFor="name">Emri</label><input id="name" name="name" defaultValue={o.customer_name} required /></div>
+              <div><label htmlFor="email">Email</label><input id="email" name="email" type="email" defaultValue={o.customer_email} required /></div>
+              <div><label htmlFor="telegram">Telegram</label><input id="telegram" name="telegram" defaultValue={o.customer_telegram} required /></div>
+              <div><label htmlFor="mt5">MT5 ID</label><input id="mt5" name="mt5" defaultValue={o.mt5_id || ''} /></div>
+            </div>
+            <div className="row" style={{ marginTop: 14, justifyContent: 'space-between' }}>
+              <span className="small row" style={{ gap: 6 }}>Shkruaj: <Tg v={o.customer_telegram} /> · <a href={`mailto:${o.customer_email}`}>{o.customer_email}</a></span>
+              <button className="btn">Ruaj</button>
+            </div>
+          </form>
+
+          <div className="card">
+            <h2 style={{ fontSize: 17, marginBottom: 14 }}>Statusi</h2>
+            <div style={{ display: 'grid', gap: 14 }}>
+              <form action={setPayment} className="row" style={{ alignItems: 'end' }}>
+                {H('id', o.id)}
+                <div style={{ flex: 1 }}><label htmlFor="ps">Pagesa</label>
+                  <select key={o.payment_status} id="ps" name="status" defaultValue={o.payment_status}><option value="PENDING">Në pritje</option><option value="PAID">Paguar</option><option value="CANCELLED">Anuluar</option><option value="REFUNDED">Rimbursuar</option></select></div>
+                <div style={{ flex: 1 }}><label htmlFor="ref">Ref. e pagesës</label><input id="ref" name="ref" placeholder="ID nga POK / kripto" /></div>
+                <button className="btn">Ndrysho</button>
+              </form>
+              <form action={setInstall} className="row" style={{ alignItems: 'end' }}>
+                {H('id', o.id)}
+                <div style={{ flex: 1 }}><label htmlFor="is">Instalimi</label>
+                  <select key={o.install_status} id="is" name="status" defaultValue={o.install_status}><option value="PENDING">Në pritje</option><option value="IN_PROGRESS">Në proces</option><option value="DONE">Instaluar</option></select></div>
+                <button className="btn">Ndrysho</button>
+              </form>
+              <form action={assignOrder} className="row" style={{ alignItems: 'end' }}>
+                {H('id', o.id)}
+                <div style={{ flex: 1 }}><label htmlFor="as">Supporti</label>
+                  <select key={String(o.assigned_to)} id="as" name="user" defaultValue={o.assigned_to ?? ''}><option value="">— pa caktim —</option>{team.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+                <button className="btn">Cakto</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div className="card" style={{ alignSelf: 'start' }}>
+          <h2 style={{ fontSize: 17, marginBottom: 14 }}>Historiku</h2>
+          <form key={events.length} action={addNote} style={{ display: 'grid', gap: 8, marginBottom: 18 }}>
+            {H('id', o.id)}
+            <label htmlFor="note">Shto shënim</label>
+            <textarea id="note" name="note" placeholder="p.sh. I dërgova skedarin, pret VPS-në…" />
+            <button className="btn" style={{ justifySelf: 'end' }}>Ruaj shënimin</button>
+          </form>
+          <div className="timeline">
+            {events.map((e) => (
+              <div key={e.id} className="ev"><span className="dot" style={{ background: e.type === 'PAID' || e.type === 'INSTALLED' ? 'var(--green)' : e.type === 'NOTE' ? 'var(--blue)' : 'var(--red)' }} />
+                <div><div><strong>{EV[e.type] || e.type}</strong>{e.message ? ` — ${e.message}` : ''}</div><div className="small">{dt(e.created_at)}{e.name ? ` · ${e.name}` : ''}</div></div></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

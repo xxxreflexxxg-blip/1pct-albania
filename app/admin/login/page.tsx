@@ -1,0 +1,18 @@
+import { login } from './actions';
+
+export default function Login({ searchParams }: { searchParams: { err?: string } }) {
+  return (
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #D9262F22, transparent 60%), #05070A' }}>
+      <form action={login} className="card" style={{ width: '100%', maxWidth: 400, padding: 32, display: 'grid', gap: 16 }}>
+        <div className="row" style={{ gap: 12, marginBottom: 6 }}>
+          <span className="logo">1%</span>
+          <div><h1 style={{ fontSize: 20 }}>Paneli</h1><div className="small mono">1% ALBANIA</div></div>
+        </div>
+        {searchParams.err && <div className="alert" role="alert">Email-i ose fjalëkalimi nuk është i saktë.</div>}
+        <div><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
+        <div><label htmlFor="password">Fjalëkalimi</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
+        <button className="btn btn-red" style={{ minHeight: 46 }}>Hyr</button>
+      </form>
+    </div>
+  );
+}

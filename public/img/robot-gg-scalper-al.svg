@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<radialGradient id="bgscalper" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#FF3B47" stop-opacity=".38"/><stop offset=".45" stop-color="#FF3B47" stop-opacity=".08"/><stop offset="1" stop-color="#05070A" stop-opacity="0"/></radialGradient>
+<linearGradient id="metalscalper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A5361"/><stop offset=".35" stop-color="#2A313C"/><stop offset="1" stop-color="#0F1318"/></linearGradient>
+<linearGradient id="headscalper" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#5A6473"/><stop offset=".3" stop-color="#2A313C"/><stop offset="1" stop-color="#0B0E12"/></linearGradient>
+<linearGradient id="visorscalper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A2028"/><stop offset=".5" stop-color="#05070A"/><stop offset="1" stop-color="#0B0F14"/></linearGradient>
+<linearGradient id="rimscalper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF3B47" stop-opacity=".9"/><stop offset=".25" stop-color="#FF3B47" stop-opacity="0"/><stop offset=".75" stop-color="#FF3B47" stop-opacity="0"/><stop offset="1" stop-color="#FF3B47" stop-opacity=".9"/></linearGradient>
+<linearGradient id="shinescalper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<linearGradient id="badgescalper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0434C"/><stop offset="1" stop-color="#B3161F"/></linearGradient>
+<radialGradient id="floorscalper" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF3B47" stop-opacity=".35"/><stop offset="1" stop-color="#FF3B47" stop-opacity="0"/></radialGradient>
+<filter id="glowscalper" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="softscalper" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+<linearGradient id="fadescalper" x1="0" y1="0" x2="0" y2="1"><stop offset=".75" stop-color="#05070A" stop-opacity="0"/><stop offset="1" stop-color="#05070A" stop-opacity="1"/></linearGradient>
+</defs>
+<rect width="800" height="1000" fill="#05070A"/>
+<g stroke="#FFFFFF" stroke-opacity=".035"><line x1="0" y1="0" x2="0" y2="1000"/><line x1="64" y1="0" x2="64" y2="1000"/><line x1="128" y1="0" x2="128" y2="1000"/><line x1="192" y1="0" x2="192" y2="1000"/><line x1="256" y1="0" x2="256" y2="1000"/><line x1="320" y1="0" x2="320" y2="1000"/><line x1="384" y1="0" x2="384" y2="1000"/><line x1="448" y1="0" x2="448" y2="1000"/><line x1="512" y1="0" x2="512" y2="1000"/><line x1="576" y1="0" x2="576" y2="1000"/><line x1="640" y1="0" x2="640" y2="1000"/><line x1="704" y1="0" x2="704" y2="1000"/><line x1="768" y1="0" x2="768" y2="1000"/><line x1="0" y1="0" x2="800" y2="0"/><line x1="0" y1="64" x2="800" y2="64"/><line x1="0" y1="128" x2="800" y2="128"/><line x1="0" y1="192" x2="800" y2="192"/><line x1="0" y1="256" x2="800" y2="256"/><line x1="0" y1="320" x2="800" y2="320"/><line x1="0" y1="384" x2="800" y2="384"/><line x1="0" y1="448" x2="800" y2="448"/><line x1="0" y1="512" x2="800" y2="512"/><line x1="0" y1="576" x2="800" y2="576"/><line x1="0" y1="640" x2="800" y2="640"/><line x1="0" y1="704" x2="800" y2="704"/><line x1="0" y1="768" x2="800" y2="768"/><line x1="0" y1="832" x2="800" y2="832"/><line x1="0" y1="896" x2="800" y2="896"/><line x1="0" y1="960" x2="800" y2="960"/></g>
+<rect width="800" height="1000" fill="url(#bgscalper)"/>
+<circle cx="400" cy="400" r="270" fill="none" stroke="#FF3B47" stroke-opacity=".18" stroke-width="1.5"/>
+<circle cx="400" cy="400" r="330" fill="none" stroke="#FFFFFF" stroke-opacity=".06" stroke-dasharray="3 10"/>
+<ellipse cx="400" cy="960" rx="300" ry="40" fill="url(#floorscalper)"/>
+<!-- shoulders / torso -->
+<path d="M120 1000 C130 820 200 730 300 705 L500 705 C600 730 670 820 680 1000 Z" fill="url(#metalscalper)"/>
+<path d="M120 1000 C130 820 200 730 300 705 L500 705 C600 730 670 820 680 1000" fill="none" stroke="url(#rimscalper)" stroke-width="3"/>
+<path d="M300 705 C250 720 205 760 180 820" fill="none" stroke="#FFFFFF" stroke-opacity=".18" stroke-width="3" stroke-linecap="round"/>
+<!-- shoulder pods -->
+<ellipse cx="205" cy="800" rx="70" ry="58" fill="url(#headscalper)"/>
+<ellipse cx="595" cy="800" rx="70" ry="58" fill="url(#headscalper)"/>
+<path d="M150 790 a62 50 0 0 1 110 -30" fill="none" stroke="#FF3B47" stroke-width="3" stroke-opacity=".8"/>
+<path d="M650 790 a62 50 0 0 0 -110 -30" fill="none" stroke="#FF3B47" stroke-width="3" stroke-opacity=".8"/>
+<!-- chest plate -->
+<path d="M290 760 L510 760 C540 760 555 780 552 810 L540 930 C537 960 515 975 485 975 L315 975 C285 975 263 960 260 930 L248 810 C245 780 260 760 290 760 Z" fill="#0C1015" stroke="#3A4452" stroke-width="2"/>
+<path d="M300 772 L500 772" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="2"/>
+<rect x="352" y="800" width="96" height="96" rx="26" fill="url(#badgescalper)"/>
+<rect x="352" y="800" width="96" height="96" rx="26" fill="none" stroke="#FF8A90" stroke-opacity=".6" stroke-width="2"/>
+<text x="400" y="864" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="40" fill="#FFFFFF" letter-spacing="-1">1%</text>
+<circle cx="432" cy="816" r="5" fill="#E9B949"/>
+<text x="400" y="938" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" fill="#C6CBD2" letter-spacing="6">ALBANIA</text>
+<rect x="300" y="952" width="200" height="5" rx="2.5" fill="#FF3B47" filter="url(#glowscalper)"/>
+<!-- neck -->
+<rect x="350" y="600" width="100" height="110" rx="18" fill="url(#metalscalper)"/>
+<rect x="340" y="628" width="120" height="16" rx="8" fill="#151A21"/>
+<rect x="340" y="662" width="120" height="16" rx="8" fill="#151A21"/>
+<rect x="356" y="633" width="88" height="5" rx="2.5" fill="#FF3B47" opacity=".7"/>
+<!-- ear pods -->
+<ellipse cx="208" cy="440" rx="44" ry="74" fill="url(#headscalper)"/>
+<ellipse cx="592" cy="440" rx="44" ry="74" fill="url(#headscalper)"/>
+<ellipse cx="200" cy="440" rx="16" ry="40" fill="#0A0D11"/>
+<ellipse cx="600" cy="440" rx="16" ry="40" fill="#0A0D11"/>
+<ellipse cx="200" cy="440" rx="6" ry="26" fill="#FF3B47" filter="url(#glowscalper)"/>
+<ellipse cx="600" cy="440" rx="6" ry="26" fill="#FF3B47" filter="url(#glowscalper)"/>
+<!-- head -->
+<path d="M400 200 C530 200 600 290 600 410 C600 540 530 630 400 630 C270 630 200 540 200 410 C200 290 270 200 400 200 Z" fill="url(#headscalper)"/>
+<path d="M400 200 C530 200 600 290 600 410 C600 540 530 630 400 630 C270 630 200 540 200 410 C200 290 270 200 400 200 Z" fill="none" stroke="url(#rimscalper)" stroke-width="3"/>
+<path d="M300 236 C340 214 380 208 420 210" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>
+<ellipse cx="330" cy="300" rx="80" ry="40" fill="url(#shinescalper)" transform="rotate(-20 330 300)"/>
+<!-- top LED strip -->
+<path d="M340 222 C370 212 430 212 460 222" fill="none" stroke="#FF3B47" stroke-width="6" stroke-linecap="round" filter="url(#glowscalper)"/>
+<!-- visor -->
+<path d="M232 380 C232 340 270 330 400 330 C530 330 568 340 568 380 L568 450 C568 495 530 505 400 505 C270 505 232 495 232 450 Z" fill="url(#visorscalper)" stroke="#2E3744" stroke-width="2"/>
+<path d="M250 360 C300 345 360 342 420 344" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="4" stroke-linecap="round"/>
+<!-- eyes -->
+<rect x="295" y="405" width="70" height="22" rx="11" fill="#FF3B47" filter="url(#glowscalper)"/>
+<rect x="435" y="405" width="70" height="22" rx="11" fill="#FF3B47" filter="url(#glowscalper)"/>
+<rect x="305" y="410" width="30" height="6" rx="3" fill="#FFFFFF" opacity=".75"/>
+<rect x="445" y="410" width="30" height="6" rx="3" fill="#FFFFFF" opacity=".75"/>
+<!-- mouth/data line -->
+<path d="M340 470 L370 470 L380 460 L395 478 L410 455 L425 470 L460 470" fill="none" stroke="#E9B949" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+<!-- jaw seam -->
+<path d="M270 560 C330 600 470 600 530 560" fill="none" stroke="#000000" stroke-opacity=".35" stroke-width="3"/>
+<!-- model tag -->
+<g transform="translate(560 640)"><rect width="170" height="54" rx="27" fill="#0C1016" fill-opacity=".92" stroke="#FF3B47" stroke-opacity=".55"/><text x="85" y="35" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="20" fill="#F4F3F0" letter-spacing="2">20 ENTRY</text></g>
+<rect width="800" height="1000" fill="url(#fadescalper)"/>
+</svg>
