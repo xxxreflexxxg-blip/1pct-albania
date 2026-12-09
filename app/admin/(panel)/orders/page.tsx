@@ -67,7 +67,7 @@ export default async function Orders({ searchParams: sp }: { searchParams: SP })
               <tr key={o.id}>
                 <td><Link href={`/admin/orders/${o.id}`} className="mono">#GG-{o.number}</Link>{o.is_sample && <div className="small">shembull</div>}</td>
                 <td><div>{o.customer_name}</div><div className="small"><Tg v={o.customer_telegram} linked={!!o.telegram_chat_id} /></div>{o.mt5_id && <div className="small mono">MT5 {o.mt5_id}</div>}</td>
-                <td>{o.robot_name}<div className="small mono">{money(o.amount_cents, o.currency)}{o.crypto_amount ? ` · ${Number(o.crypto_amount)} USDT` : ''}</div>{o.tx_hash && o.payment_status === 'PENDING' && <span className="b b-blue" style={{ marginTop: 4 }}>TXID I DËRGUAR</span>}</td>
+                <td>{o.robot_name}<div className="small mono">{money(o.amount_cents, o.currency)}{o.crypto_amount ? ` · ${Number(o.crypto_amount)} USDT` : ''}</div>{o.proofs > 0 && o.payment_status === 'PENDING' && <div><span className="b b-blue" style={{ marginTop: 4 }}>FOTO E PAGESËS ✓</span></div>}</td>
                 <td><div className="row" style={{ gap: 6 }}><PayBadge s={o.payment_status} m={o.payment_method} /><MethodBadge m={o.payment_method} n={o.crypto_network} /></div></td>
                 <td><InstallBadge s={o.install_status} /></td>
                 <td className="small">{o.assigned_name || '—'}</td>

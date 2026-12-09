@@ -94,3 +94,14 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_network TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_amount NUMERIC(12,2);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS crypto_address TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS tx_hash TEXT;
+
+-- v3: fotot e pagesës që dërgon klienti
+CREATE TABLE IF NOT EXISTS payment_proofs (
+  id         SERIAL PRIMARY KEY,
+  order_id   INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  mime       TEXT NOT NULL,
+  size_bytes INT NOT NULL,
+  data       BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS payment_proofs_order_idx ON payment_proofs(order_id);

@@ -27,6 +27,14 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.draw{stroke-dashoffset:0}}
 </style>
 <style>[v-cloak]{opacity:0}</style>
+<style>
+@media (min-width: 921px) { .co-sum { position: sticky; top: 100px; } }
+@media (max-width: 920px) { .co-sum { position: static; } .co-sum .sum-img { display: none; } }
+@media (max-width: 560px) { .co-main { padding: 24px 18px !important; } .co-main h1 { font-size: 28px !important; } .co-steps span { font-size: 12px !important; gap: 6px !important; } .co-stats > div { padding: 12px 6px !important; } .co-stats p { font-size: 12.5px !important; } }
+.proof-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; padding: 18px; border-radius: 18px; border: 1.5px dashed #2F3946; background: #06080C; cursor: pointer; text-align: center; color: #C6CBD2; transition: border-color .2s, background .2s; }
+.proof-drop:hover, .proof-drop:focus-within { border-color: #FF4A53; background: #0B0F15; }
+.proof-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+</style>
 </head>
 <body>
 <div id="app" v-cloak>
@@ -61,14 +69,14 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </div>
 </div>
 
-<div style="display: flex; flex-wrap: wrap-reverse; gap: 24px; align-items: flex-start">
+<div class="co-wrap" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 
 <!-- MAIN CARD -->
-<div class="panel rise" style="flex: 999 1 560px; min-width: 0; padding: 40px; animation-delay: .1s">
+<div class="panel rise co-main" style="flex: 999 1 560px; min-width: 0; padding: 40px; animation-delay: .1s">
 
 <!-- progress -->
 <div style="margin-bottom: 36px">
-<div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+<div class="co-steps" style="display: flex; justify-content: space-between; margin-bottom: 12px">
 <template v-for="(s, $index) in V.steps">
 <span :style="`display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; transition: color .4s; ${s.color}`"><span class="mono" :style="`display: inline-flex; width: 28px; height: 28px; border-radius: 99px; align-items: center; justify-content: center; font-size: 12px; transition: all .4s; ${s.dot}`">{{ s.n }}</span>{{ s.label }}</span>
 </template>
@@ -101,8 +109,8 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div v-if="V.isPay" class="slide">
 <p class="mono" style="margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; color: #7FE0A8">POROSIA #{{ V.order }} U REGJISTRUA</p>
 <h1 class="disp" style="margin: 0 0 8px; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Kalo te pagesa</h1>
-<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. {{ V.crypto ? "Dërgo USDT te adresa më poshtë, pastaj ngjit TXID-në." : "Pasi të konfirmohet pagesa, supporti të shkruan në Telegram për instalimin." }}</p>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px">
+<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. {{ V.crypto ? "Dërgo USDT te adresa më poshtë, pastaj na dërgo foton (screenshot) e pagesës." : "Pasi të paguash, na dërgo foton (screenshot) e pagesës që ta konfirmojmë." }}</p>
+<div class="co-stats" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px">
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">POROSIA</p><p style="margin: 0; font-weight: 600; font-size: 14px">#{{ V.order }}</p></div>
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">TELEGRAM</p><p style="margin: 0; font-weight: 600; font-size: 14px; overflow-wrap: anywhere">{{ V.tg }}</p></div>
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">SHUMA</p><p class="disp" style="margin: 0; font-weight: 700; font-size: 16px">{{ V.crypto ? V.crypto.amount + " USDT" : V.cur.price }}</p></div>
@@ -126,18 +134,28 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <li>Shuma që arrin duhet të jetë <strong>{{ V.crypto.amount }} USDT</strong>. Tarifën e rrjetit e paguan dërguesi.</li>
 <li v-if="V.crypto.network === 'ERC20'">Në ERC20 tarifat janë më të larta. TRC20 ose BEP20 janë më të lira.</li>
 </ul>
-<div style="display: grid; gap: 8px">
-<label for="f-tx">TXID / Hash i transaksionit</label>
-<input id="f-tx" type="text" placeholder="Ngjite pasi ta dërgosh pagesën" :value="V.tx" @input="V.setTx($event)" style="font-family: 'JetBrains Mono', monospace; font-size: 14px">
-<p v-if="V.txErr" role="alert" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.txErr }}</p>
-<button type="button" class="btn btn-red" @click="V.sendTx($event)" :disabled="V.busy">{{ V.busy ? 'Duke dërguar…' : 'Dërgova pagesën' }}</button>
-</div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
-<a v-if="V.payUrl" class="btn btn-red" :href="V.payUrl" target="_blank" rel="noopener" @click="V.paid($event)">Paguaj {{ V.cur.price }}</a>
+<a v-if="V.payUrl" class="btn btn-red" :href="V.payUrl" target="_blank" rel="noopener">Paguaj {{ V.cur.price }}</a>
 <p v-if="!V.payUrl && !V.crypto" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: #241C0B; border: 1px solid #5A4718; color: #F2C766; font-size: 14px">Linku i pagesës për këtë mënyrë do të të dërgohet nga supporti në Telegram.</p>
+<div style="display: grid; gap: 10px; margin-top: 8px">
+<p class="mono" style="margin: 0; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">PASI TË PAGUASH</p>
+<label class="proof-drop" style="position: relative">
+<input type="file" accept="image/*" @change="V.pickProof($event)" aria-label="Zgjidh foton e pagesës">
+<template v-if="!V.proofUrl">
+<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z" fill="none" stroke="#FF4A53" stroke-width="1.8" stroke-linejoin="round"></path><circle cx="12" cy="13" r="3.5" fill="none" stroke="#FF4A53" stroke-width="1.8"></circle></svg>
+<strong style="font-size: 15px; color: #F4F3F0">Bashkangjit foton e pagesës</strong>
+<span style="font-size: 13px; color: #8E97A3">Screenshot nga portofoli ose banka (JPG, PNG)</span>
+</template>
+<template v-if="V.proofUrl">
+<img :src="V.proofUrl" alt="Parapamja e fotos së pagesës" style="max-width: 100%; max-height: 260px; border-radius: 12px; object-fit: contain">
+<span style="font-size: 13px; color: #8E97A3">Kliko për të ndryshuar foton</span>
+</template>
+</label>
+<p v-if="V.proofErr" role="alert" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.proofErr }}</p>
+<button type="button" class="btn btn-red" @click="V.sendProof($event)" :disabled="V.busy || !V.proofUrl">{{ V.busy ? 'Duke dërguar…' : 'Dërgo foton e pagesës' }}</button>
 <a v-if="V.tgUrl" class="btn btn-ghost" :href="V.tgUrl" target="_blank" rel="noopener">Hap Telegramin</a>
-<button v-if="!V.crypto" type="button" class="btn btn-ghost" @click="V.paid($event)">E pagova</button>
+</div>
 </div>
 </div>
 <div v-if="V.isDone" class="slide" style="display: flex; flex-direction: column; align-items: center; text-align: center">
@@ -146,15 +164,15 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" style="position: relative"><circle cx="48" cy="48" r="46" fill="#0E2A1D" stroke="#22573C" stroke-width="2"></circle><path class="draw" pathLength="1" d="M30 49l12 12 24-26" fill="none" stroke="#7FE0A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </div>
 <h1 class="disp" style="margin: 0 0 10px; font-size: 38px; font-weight: 800; letter-spacing: -0.03em">Faleminderit, {{ V.name }}!</h1>
-<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.crypto ? "E morëm TXID-në. Po e verifikojmë transaksionin në blockchain, dhe sapo të konfirmohet supporti të shkruan në Telegram (" + V.tg + ") për instalimin." : "Porosia jote u regjistrua. Sapo të konfirmojmë pagesën, supporti të shkruan në Telegram (" + V.tg + ") për instalimin." }} Hape botin tonë që të lidhemi menjëherë.</p>
+<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.crypto ? "E morëm foton e pagesës. Po e verifikojmë transaksionin në blockchain, dhe sapo të konfirmohet supporti të shkruan në Telegram (" + V.tg + ") për instalimin." : "E morëm foton e pagesës. Sapo ta konfirmojmë, supporti të shkruan në Telegram (" + V.tg + ") për instalimin." }} Hape botin tonë që të lidhemi menjëherë.</p>
 <div class="mono" style="display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: 16px; background: #06080C; border: 1px dashed #2A323E; margin-bottom: 28px; font-size: 14px; letter-spacing: 1px">NR. I POROSISË <strong class="disp" style="font-size: 20px; letter-spacing: 0">#{{ V.order }}</strong></div>
 <a class="btn btn-red" :href="V.tgUrl || V.tgLink" target="_blank" rel="noopener">Hap Telegramin për instalim</a>
 </div>
 </div>
 
 <!-- SUMMARY -->
-<aside class="panel rise" style="flex: 1 1 320px; min-width: 0; padding: 24px; position: sticky; top: 100px; animation-delay: .2s">
-<div style="position: relative; border-radius: 22px; overflow: hidden; margin-bottom: 20px">
+<aside class="panel rise co-sum" style="flex: 1 1 320px; min-width: 0; padding: 24px; animation-delay: .2s">
+<div class="sum-img" style="position: relative; border-radius: 22px; overflow: hidden; margin-bottom: 20px">
 <template v-for="(g, $index) in V.gallery">
 <img :src="g.img" :alt="g.alt" :style="`display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: center 25%; transition: opacity .6s; ${g.style}`">
 </template>
@@ -178,7 +196,7 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <script src="js/dc-shim.js"></script>
 <script>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', method: 'POK', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, tx: '', txErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
+constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', method: 'POK', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
 componentDidMount() {
   fetch('/api/public/results').then((r) => r.ok ? r.json() : null).then((d) => {
     if (!d) return; const prices = {}; d.robots.forEach((r) => { prices[r.slug] = r.price_cents; });
@@ -199,20 +217,46 @@ async submit() {
     let qr = '';
     if (d.crypto && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(d.crypto.address); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
     this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, crypto: d.crypto, qr });
+    try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   } catch (e) {
     this.setState({ busy: false, err: 'Porosia nuk u regjistrua: ' + e.message, shake: st.shake + 1 });
   }
 }
-async sendTx() {
+async pickProof(e) {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) return this.setState({ proofErr: 'Zgjidh një foto (JPG ose PNG).' });
+  let blob = f;
+  try { blob = await this.shrink(f); } catch (err) { /* nuk u kompresua; dërgohet ashtu siç është */ }
+  if (blob.size > 4 * 1024 * 1024) return this.setState({ proofErr: 'Fotoja është shumë e madhe. Bëj një screenshot dhe provo përsëri.' });
+  if (this.state.proofUrl) URL.revokeObjectURL(this.state.proofUrl);
+  this.setState({ proof: blob, proofUrl: URL.createObjectURL(blob), proofErr: '' });
+}
+shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    img.src = url;
+  });
+}
+async sendProof() {
   const st = this.state;
-  if (st.tx.trim().length < 10) return this.setState({ txErr: 'Ngjit TXID-në (hash-in) e transaksionit nga portofoli yt.' });
-  this.setState({ busy: true, txErr: '' });
+  if (!st.proof) return this.setState({ proofErr: 'Bashkangjit foton e pagesës.' });
+  this.setState({ busy: true, proofErr: '' });
   try {
-    const r = await fetch('/api/orders/tx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: st.key, tx: st.tx.trim() }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Gabim');
+    const fd = new FormData(); fd.append('key', st.key); fd.append('file', st.proof, 'pagesa.jpg');
+    const r = await fetch('/api/orders/proof', { method: 'POST', body: fd });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Dërgimi dështoi. Provo përsëri.');
     this.setState({ busy: false, step: 3 });
-  } catch (e) { this.setState({ busy: false, txErr: e.message }); }
+    try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  } catch (e) { this.setState({ busy: false, proofErr: e.message }); }
 }
 P() {
   const pr = this.state.prices;
@@ -254,11 +298,10 @@ renderVals() {
     setEmail: (e) => this.setState({ email: e.target.value }),
     setTg: (e) => this.setState({ tg: e.target.value }),
     toPay: () => { if (!st.busy) this.submit(); },
-    paid: () => this.setState({ step: 3 }),
     crypto: st.crypto, qr: st.qr || '', netColor: st.crypto ? NET[st.crypto.network].color : '#333',
     copyLabel: st.copied ? 'U kopjua ✓' : 'Kopjo',
     copyAddr: () => { try { navigator.clipboard.writeText(st.crypto.address); } catch (e) {} this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1800); },
-    tx: st.tx, txErr: st.txErr, setTx: (e) => this.setState({ tx: e.target.value }), sendTx: () => { if (!st.busy) this.sendTx(); },
+    proofUrl: st.proofUrl, proofErr: st.proofErr, pickProof: (e) => this.pickProof(e), sendProof: () => { if (!st.busy) this.sendProof(); },
     order: st.order, payUrl: st.payUrl, tgUrl: st.tgUrl, tgLink: pr.telegramLink ?? '#'
   };
 }

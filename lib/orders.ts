@@ -8,13 +8,14 @@ export type OrderRow = {
   amount_cents: number; currency: string; payment_method: string; payment_status: string; payment_ref: string | null;
   paid_at: string | null; install_status: string; installed_at: string | null;
   telegram_token: string; telegram_chat_id: string | null; telegram_topic_id: string | null;
-  crypto_network: string | null; crypto_amount: string | null; crypto_address: string | null; tx_hash: string | null;
+  crypto_network: string | null; crypto_amount: string | null; crypto_address: string | null; tx_hash: string | null; proofs: number;
   assigned_to: number | null; assigned_name: string | null; notes: string | null; source: string; is_sample: boolean;
   created_at: string; updated_at: string;
 };
 
 export const ORDER_SELECT = `
-  SELECT o.*, r.name AS robot_name, r.slug AS robot_slug, u.name AS assigned_name
+  SELECT o.*, r.name AS robot_name, r.slug AS robot_slug, u.name AS assigned_name,
+    (SELECT count(*)::int FROM payment_proofs pp WHERE pp.order_id = o.id) AS proofs
   FROM orders o JOIN robots r ON r.id = o.robot_id LEFT JOIN users u ON u.id = o.assigned_to`;
 
 export async function logEvent(orderId: number, type: string, message: string | null, userId?: number | null) {

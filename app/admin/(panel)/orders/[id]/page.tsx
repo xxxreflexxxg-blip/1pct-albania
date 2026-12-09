@@ -11,7 +11,7 @@ import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '..
 const EV: Record<string, string> = {
   CREATED: 'Porosia u krijua', PAID: 'Pagesa u konfirmua', PAYMENT_PENDING: 'Pagesa u kthye në pritje', PAYMENT_CANCELLED: 'Porosia u anulua',
   PAYMENT_REFUNDED: 'Pagesa u rimbursua', INSTALL_STARTED: 'Instalimi nisi', INSTALLED: 'Roboti u instalua', INSTALL_RESET: 'Instalimi u kthye në pritje',
-  ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
+  ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
 export default async function OrderPage({ params }: { params: { id: string } }) {
@@ -21,6 +21,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
   const events = await q<{ id: number; type: string; message: string | null; created_at: string; name: string | null }>(
     'SELECT e.*, u.name FROM order_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.order_id = $1 ORDER BY e.created_at DESC', [o.id]);
   const team = await q<{ id: number; name: string }>('SELECT id, name FROM users WHERE active ORDER BY name');
+  const proofs = await q<{ id: number; created_at: string; size_bytes: number }>('SELECT id, created_at, size_bytes FROM payment_proofs WHERE order_id = $1 ORDER BY created_at DESC', [o.id]);
   const botUser = process.env.TELEGRAM_BOT_USERNAME;
   const H = (n: string, v: string | number) => <input type="hidden" name={n} value={v} />;
 
@@ -50,13 +51,28 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
               {o.crypto_network && (<>
                 <dt>USDT</dt><dd><strong className="mono">{Number(o.crypto_amount)} USDT</strong> · {NETWORK_INFO[o.crypto_network as Network]?.label}</dd>
                 <dt>Adresa jonë</dt><dd className="mono small"><a href={NETWORK_INFO[o.crypto_network as Network]?.addr(o.crypto_address || '')} target="_blank" rel="noopener">{o.crypto_address}</a></dd>
-                <dt>TXID</dt><dd className="mono small">{o.tx_hash ? <a href={NETWORK_INFO[o.crypto_network as Network]?.tx(o.tx_hash)} target="_blank" rel="noopener">{o.tx_hash} ↗</a> : <span className="small">Klienti ende s'e ka dërguar</span>}</dd>
+                {o.tx_hash && <><dt>TXID</dt><dd className="mono small"><a href={NETWORK_INFO[o.crypto_network as Network]?.tx(o.tx_hash)} target="_blank" rel="noopener">{o.tx_hash} ↗</a></dd></>}
               </>)}
               <dt>Paguar më</dt><dd>{dt(o.paid_at)}</dd>
               <dt>Instaluar më</dt><dd>{dt(o.installed_at)}</dd>
               <dt>Krijuar</dt><dd>{dt(o.created_at)} · {o.source === 'MANUAL' ? 'me dorë' : 'nga faqja'}</dd>
               <dt>Telegram bot</dt><dd>{o.telegram_chat_id ? <span className="b b-blue">E lidhur</span> : <span className="small">Klienti ende s'e ka hapur botin</span>}{botUser && <div className="small mono" style={{ marginTop: 4 }}>t.me/{botUser}?start={o.telegram_token}</div>}</dd>
             </dl>
+          </div>
+
+          <div className="card">
+            <h2 style={{ fontSize: 17, marginBottom: 14 }}>Foto e pagesës</h2>
+            {proofs.length ? (
+              <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                {proofs.map((p) => (
+                  <a key={p.id} href={`/admin/proof/${p.id}`} target="_blank" rel="noopener" style={{ display: 'block' }}>
+                    <img src={`/admin/proof/${p.id}`} alt={`Foto e pagesës, ${dt(p.created_at)}`} style={{ width: 180, height: 240, objectFit: 'contain', borderRadius: 14, border: '1px solid var(--line2)', background: '#06080C' }} />
+                    <div className="small" style={{ marginTop: 4 }}>{dt(p.created_at)} · {Math.round(p.size_bytes / 1024)} KB</div>
+                  </a>
+                ))}
+              </div>
+            ) : <p className="small" style={{ margin: 0 }}>Klienti ende s'ka dërguar foto të pagesës.</p>}
+            {o.crypto_network && o.crypto_address && <p className="small" style={{ margin: '12px 0 0' }}>Kontrollo te <a href={NETWORK_INFO[o.crypto_network as Network]?.addr(o.crypto_address)} target="_blank" rel="noopener">portofoli ({o.crypto_network}) ↗</a> që erdhën {Number(o.crypto_amount)} USDT, pastaj kliko "Shëno paguar".</p>}
           </div>
 
           <form key={o.updated_at} action={updateCustomer} className="card">
