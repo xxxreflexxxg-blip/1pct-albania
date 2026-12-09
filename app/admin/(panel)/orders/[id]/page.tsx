@@ -6,6 +6,7 @@ import { dt, money } from '@/lib/format';
 import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
 import { NETWORK_INFO, type Network } from '@/lib/settings';
+import { botUsername } from '@/lib/telegram';
 import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '../../actions';
 
 const EV: Record<string, string> = {
@@ -22,7 +23,8 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
     'SELECT e.*, u.name FROM order_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.order_id = $1 ORDER BY e.created_at DESC', [o.id]);
   const team = await q<{ id: number; name: string }>('SELECT id, name FROM users WHERE active ORDER BY name');
   const proofs = await q<{ id: number; created_at: string; size_bytes: number }>('SELECT id, created_at, size_bytes FROM payment_proofs WHERE order_id = $1 ORDER BY created_at DESC', [o.id]);
-  const botUser = process.env.TELEGRAM_BOT_USERNAME;
+  const botUser = await botUsername();
+  const topicUrl = o.telegram_topic_chat && o.telegram_topic_id ? `https://t.me/c/${o.telegram_topic_chat.replace(/^-100/, '')}/${o.telegram_topic_id}` : null;
   const H = (n: string, v: string | number) => <input type="hidden" name={n} value={v} />;
 
   return (
@@ -56,7 +58,9 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
               <dt>Paguar më</dt><dd>{dt(o.paid_at)}</dd>
               <dt>Instaluar më</dt><dd>{dt(o.installed_at)}</dd>
               <dt>Krijuar</dt><dd>{dt(o.created_at)} · {o.source === 'MANUAL' ? 'me dorë' : 'nga faqja'}</dd>
-              <dt>Telegram bot</dt><dd>{o.telegram_chat_id ? <span className="b b-blue">E lidhur</span> : <span className="small">Klienti ende s'e ka hapur botin</span>}{botUser && <div className="small mono" style={{ marginTop: 4 }}>t.me/{botUser}?start={o.telegram_token}</div>}</dd>
+              <dt>Telegram bot</dt><dd>{o.telegram_chat_id ? <span className="b b-blue">E lidhur</span> : <span className="small">Klienti ende s'e ka hapur botin</span>}
+                {topicUrl && <div style={{ marginTop: 6 }}><a href={topicUrl} target="_blank" rel="noopener">Hap temën në grupin e supportit ↗</a></div>}
+                {botUser && !o.telegram_chat_id && <div className="small" style={{ marginTop: 6 }}>Linku për klientin: <span className="mono" style={{ userSelect: 'all' }}>https://t.me/{botUser}?start={o.telegram_token}</span></div>}</dd>
             </dl>
           </div>
 

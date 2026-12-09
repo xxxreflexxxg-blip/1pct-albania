@@ -105,3 +105,8 @@ CREATE TABLE IF NOT EXISTS payment_proofs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS payment_proofs_order_idx ON payment_proofs(order_id);
+
+-- v4: grupi i Telegramit ku është krijuar tema e porosisë
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS telegram_topic_chat TEXT;
+CREATE INDEX IF NOT EXISTS orders_tg_chat_idx ON orders(telegram_chat_id);
+CREATE INDEX IF NOT EXISTS orders_tg_topic_idx ON orders(telegram_topic_chat, telegram_topic_id);

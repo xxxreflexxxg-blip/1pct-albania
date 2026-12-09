@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { one, q } from '@/lib/db';
 import { logEvent } from '@/lib/orders';
 import { corsHeaders } from '@/lib/cors';
+import { sendProof } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 const MAX = 4 * 1024 * 1024; // 4 MB (faqja e kompreson foton para dërgimit)
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
   const count = await one<{ n: number }>('SELECT count(*)::int AS n FROM payment_proofs WHERE order_id = $1', [o.id]);
   if ((count?.n ?? 0) >= 5) return NextResponse.json({ error: 'Ke dërguar tashmë disa foto. Na shkruaj në Telegram.' }, { status: 429, headers: h });
   const buf = new Uint8Array(await file.arrayBuffer());
-  await q('INSERT INTO payment_proofs (order_id, mime, size_bytes, data) VALUES ($1,$2,$3,$4)', [o.id, file.type, buf.byteLength, buf]);
+  const p = await one<{ id: number }>('INSERT INTO payment_proofs (order_id, mime, size_bytes, data) VALUES ($1,$2,$3,$4) RETURNING id', [o.id, file.type, buf.byteLength, buf]);
   await logEvent(o.id, 'PROOF_UPLOADED', null, null);
+  // fotoja shkon menjëherë te tema e porosisë në grupin e supportit
+  if (p) await sendProof(p.id).catch((e) => console.error('[telegram]', e.message));
   return NextResponse.json({ ok: true }, { headers: h });
 }

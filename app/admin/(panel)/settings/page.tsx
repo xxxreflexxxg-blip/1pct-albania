@@ -2,14 +2,22 @@ import { requireOwner } from '@/lib/auth';
 import { q } from '@/lib/db';
 import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount } from '@/lib/settings';
 import { money } from '@/lib/format';
-import { saveSettings } from '../actions';
+import { activateBot, newTgCode, saveSettings, unlinkTgGroup } from '../actions';
+import { linkGroupCode, tg, tgEnabled } from '@/lib/telegram';
 
-export default async function Settings({ searchParams }: { searchParams: { ok?: string; err?: string } }) {
+export default async function Settings({ searchParams }: { searchParams: { ok?: string; err?: string; tg?: string; m?: string } }) {
   await requireOwner();
   const st = await getSettings();
   const rate = Number(st.usdt_rate || '1');
   const robots = await q<{ name: string; price_cents: number }>('SELECT name, price_cents FROM robots WHERE active AND price_cents > 0 ORDER BY sort_order');
   const err = searchParams.err;
+  const hasToken = tgEnabled();
+  let hook: { url?: string; last_error_message?: string; pending_update_count?: number } | null = null;
+  if (hasToken) { try { hook = await tg('getWebhookInfo', {}); } catch { hook = null; } }
+  const hookOk = !!hook?.url && hook.url.endsWith('/api/telegram/webhook');
+  const code = hasToken && hookOk && !st.tg_group_id ? await linkGroupCode() : st.tg_link_code;
+  const bot = st.tg_bot_username;
+  const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#7FE0A8' : '#5A6472', marginRight: 8 }} />;
   return (
     <>
       <div className="top"><div><h1>Cilësimet</h1><p className="sub">Adresat ku klientët dërgojnë USDT. Rrjetet pa adresë nuk shfaqen si opsion në faqe.</p></div></div>
@@ -40,6 +48,42 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         </div>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}><button className="btn btn-red">Ruaj</button></div>
       </form>
+      <div id="telegram" className="card" style={{ maxWidth: 900, marginTop: 18 }}>
+        <h2 style={{ fontSize: 17, marginBottom: 6 }}>Telegram: boti dhe grupi i supportit</h2>
+        <p className="small" style={{ margin: '0 0 14px' }}>Klienti shtyp "Hap Telegramin" pas pagesës → boti e lidh me porosinë (kodi GG-…) → në grupin e supportit hapet një temë për atë porosi, me foton e pagesës. Ju shkruani në temë dhe mesazhi i shkon klientit.</p>
+        {searchParams.tg === 'ok' && <div className="ok">Boti u aktivizua.</div>}
+        {searchParams.tg === 'notoken' && <div className="alert">Mungon TELEGRAM_BOT_TOKEN në Vercel (hapi 1).</div>}
+        {searchParams.tg === 'err' && <div className="alert">Telegrami ktheu gabim: {searchParams.m}</div>}
+        <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 16 }}>
+          <li>
+            <strong><Dot on={hasToken} />Tokeni i botit në Vercel</strong>
+            <div className="small" style={{ marginTop: 4 }}>{hasToken ? 'U gjet.' : <>Krijo botin te <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> (/newbot), kopjo tokenin dhe vendose në Vercel → Settings → Environment Variables si <span className="mono">TELEGRAM_BOT_TOKEN</span>, pastaj Redeploy. Tokenin mos ia jep askujt.</>}</div>
+          </li>
+          <li>
+            <strong><Dot on={hasToken && hookOk} />Aktivizo botin</strong>{bot && <span className="small"> · <a href={`https://t.me/${bot}`} target="_blank" rel="noopener">@{bot}</a></span>}
+            <div className="small" style={{ marginTop: 4 }}>{hookOk ? `Aktiv${hook?.last_error_message ? ' · gabimi i fundit: ' + hook.last_error_message : ''}.` : 'Lidh botin me këtë faqe (bëje një herë, dhe përsërite nëse ndryshon domain-in).'}</div>
+            {hasToken && <form action={activateBot} style={{ marginTop: 8 }}><button className={hookOk ? 'btn btn-sm' : 'btn btn-sm btn-red'}>{hookOk ? 'Riaktivizo' : 'Aktivizo botin'}</button></form>}
+          </li>
+          <li>
+            <strong><Dot on={!!st.tg_group_id} />Grupi i supportit</strong>
+            {st.tg_group_id ? (
+              <div className="row" style={{ marginTop: 6, gap: 10, alignItems: 'center' }}>
+                <span className="small">I lidhur: <strong>{st.tg_group_title || st.tg_group_id}</strong></span>
+                <form action={unlinkTgGroup}><button className="btn btn-sm">Shkëput</button></form>
+              </div>
+            ) : (
+              <div className="small" style={{ marginTop: 4, display: 'grid', gap: 4 }}>
+                <span>a) Krijo një grup në Telegram (p.sh. "1% Support") dhe shto stafin.</span>
+                <span>b) Te grupi: Edit → <strong>Topics</strong> → aktivizo.</span>
+                <span>c) Shto botin{bot ? ` @${bot}` : ''} në grup dhe bëje <strong>Admin</strong> (me "Manage topics").</span>
+                <span>d) Dërgo në grup këtë mesazh: {code ? <span className="mono" style={{ userSelect: 'all', padding: '2px 8px', borderRadius: 8, background: '#06080C', border: '1px solid #232B37', color: '#F4F3F0' }}>/lidh {code}</span> : <em>(aktivizo botin fillimisht)</em>}</span>
+                {code && <form action={newTgCode}><button className="btn btn-sm" style={{ marginTop: 6 }}>Kod i ri</button></form>}
+              </div>
+            )}
+          </li>
+        </ol>
+        <p className="small" style={{ margin: '16px 0 0' }}>Në temën e porosisë: <span className="mono">/paguar</span> konfirmon pagesën dhe njofton klientin · <span className="mono">/instaluar</span> mbyll instalimin · <span className="mono">/info</span> shfaq porosinë · mesazhet që nisin me <span className="mono">//</span> mbeten vetëm për stafin.</p>
+      </div>
     </>
   );
 }

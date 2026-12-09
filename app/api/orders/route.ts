@@ -1,4 +1,5 @@
 // Faqja publike thërret këtë kur klienti shtyp "Vazhdo te pagesa" (ose dërgon MT5 ID për FREE).
+import { botStartUrl } from '@/lib/telegram';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createOrder } from '@/lib/orders';
@@ -50,13 +51,12 @@ export async function POST(req: Request) {
     }
 
     const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto });
-    const bot = process.env.TELEGRAM_BOT_USERNAME;
     return NextResponse.json({
       order: `GG-${o.number}`,
       key: o.token, // përdoret vetëm për të dërguar hash-in e transaksionit për këtë porosi
       payUrl: o.method === 'POK' ? r.pay_link_pok : o.method === 'CRYPTO' && !crypto ? r.pay_link_crypto : null,
       crypto: crypto && { network: crypto.network, label: NETWORK_INFO[crypto.network].label, chain: NETWORK_INFO[crypto.network].chain, amount: crypto.amount, currency: 'USDT', address: crypto.address },
-      telegramUrl: bot ? `https://t.me/${bot}?start=${o.token}` : null,
+      telegramUrl: await botStartUrl(o.token),
     }, { status: 201, headers: h });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400, headers: h });

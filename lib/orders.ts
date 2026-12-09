@@ -7,7 +7,7 @@ export type OrderRow = {
   customer_name: string; customer_email: string; customer_telegram: string; mt5_id: string | null;
   amount_cents: number; currency: string; payment_method: string; payment_status: string; payment_ref: string | null;
   paid_at: string | null; install_status: string; installed_at: string | null;
-  telegram_token: string; telegram_chat_id: string | null; telegram_topic_id: string | null;
+  telegram_token: string; telegram_chat_id: string | null; telegram_topic_id: string | null; telegram_topic_chat: string | null;
   crypto_network: string | null; crypto_amount: string | null; crypto_address: string | null; tx_hash: string | null; proofs: number;
   assigned_to: number | null; assigned_name: string | null; notes: string | null; source: string; is_sample: boolean;
   created_at: string; updated_at: string;

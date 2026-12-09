@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { requireOwner, requireUser } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { createOrder, logEvent } from '@/lib/orders';
+import { onInstalled, onPaid } from '@/lib/telegram';
 
 const id = (fd: FormData, k = 'id') => { const n = Number(fd.get(k)); if (!Number.isInteger(n) || n <= 0) throw new Error('ID e pavlefshme'); return n; };
 const back = (fd: FormData, fallback: string) => { const b = String(fd.get('back') || ''); return b.startsWith('/admin') ? b : fallback; };
@@ -15,9 +16,11 @@ export async function setPayment(fd: FormData) {
   const oid = id(fd); const status = String(fd.get('status'));
   if (!['PENDING', 'PAID', 'CANCELLED', 'REFUNDED'].includes(status)) throw new Error('Status i pavlefshëm');
   const ref = String(fd.get('ref') || '').trim() || null;
+  const before = await one<{ payment_status: string }>('SELECT payment_status FROM orders WHERE id = $1', [oid]);
   await q(`UPDATE orders SET payment_status = $2, paid_at = CASE WHEN $2 = 'PAID' THEN COALESCE(paid_at, now()) ELSE NULL END,
            payment_ref = COALESCE($3, payment_ref), updated_at = now() WHERE id = $1`, [oid, status, ref]);
   await logEvent(oid, status === 'PAID' ? 'PAID' : 'PAYMENT_' + status, ref ? 'Ref: ' + ref : null, s.uid);
+  if (status === 'PAID' && before?.payment_status !== 'PAID') await onPaid(oid, s.name).catch(() => {});
   revalidatePath('/admin', 'layout');
   redirect(back(fd, `/admin/orders/${oid}`));
 }
@@ -26,9 +29,11 @@ export async function setInstall(fd: FormData) {
   const s = await requireUser();
   const oid = id(fd); const status = String(fd.get('status'));
   if (!['PENDING', 'IN_PROGRESS', 'DONE'].includes(status)) throw new Error('Status i pavlefshëm');
+  const before = await one<{ install_status: string }>('SELECT install_status FROM orders WHERE id = $1', [oid]);
   await q(`UPDATE orders SET install_status = $2, installed_at = CASE WHEN $2 = 'DONE' THEN now() ELSE NULL END,
            assigned_to = COALESCE(assigned_to, $3), updated_at = now() WHERE id = $1`, [oid, status, s.uid]);
   await logEvent(oid, status === 'DONE' ? 'INSTALLED' : status === 'IN_PROGRESS' ? 'INSTALL_STARTED' : 'INSTALL_RESET', null, s.uid);
+  if (status === 'DONE' && before?.install_status !== 'DONE') await onInstalled(oid, s.name).catch(() => {});
   revalidatePath('/admin', 'layout');
   redirect(back(fd, `/admin/orders/${oid}`));
 }
@@ -180,4 +185,46 @@ export async function saveSettings(fd: FormData) {
   await setSetting('usdt_rate', String(rate));
   revalidatePath('/admin/settings');
   redirect('/admin/settings?ok=1');
+}
+
+// ---------- Telegram (vetëm owner) ----------
+export async function activateBot() {
+  await requireOwner();
+  const { headers } = await import('next/headers');
+  const { tg, tgEnabled, webhookSecret } = await import('@/lib/telegram');
+  const { setSetting } = await import('@/lib/settings');
+  if (!tgEnabled()) redirect('/admin/settings?tg=notoken#telegram');
+  let err = '';
+  try {
+    const me = await tg<{ username: string }>('getMe', {});
+    await setSetting('tg_bot_username', me.username);
+    const h = headers();
+    const host = h.get('x-forwarded-host') || h.get('host') || '';
+    const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
+    const site = `${proto}://${host}`;
+    await setSetting('site_url', site);
+    await tg('setWebhook', { url: `${site}/api/telegram/webhook`, secret_token: webhookSecret(), allowed_updates: ['message'], drop_pending_updates: true });
+    await tg('setMyCommands', { commands: [{ command: 'start', description: 'Lidhu me supportin' }] }).catch(() => {});
+  } catch (e) {
+    err = (e as Error).message;
+  }
+  revalidatePath('/admin/settings');
+  redirect(err ? `/admin/settings?tg=err&m=${encodeURIComponent(err.slice(0, 200))}#telegram` : '/admin/settings?tg=ok#telegram');
+}
+
+export async function newTgCode() {
+  await requireOwner();
+  const { setSetting } = await import('@/lib/settings');
+  await setSetting('tg_link_code', Math.random().toString(36).slice(2, 8).toUpperCase());
+  revalidatePath('/admin/settings');
+  redirect('/admin/settings#telegram');
+}
+
+export async function unlinkTgGroup() {
+  await requireOwner();
+  const { setSetting } = await import('@/lib/settings');
+  await setSetting('tg_group_id', null);
+  await setSetting('tg_group_title', null);
+  revalidatePath('/admin/settings');
+  redirect('/admin/settings#telegram');
 }
