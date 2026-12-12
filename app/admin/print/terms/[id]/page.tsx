@@ -15,7 +15,7 @@ export default async function Evidence(props: { params: Promise<{ id: string }> 
   const a = await one<Acceptance>(`${ACCEPTANCE_SELECT} WHERE a.id = $1`, [Number(id)]);
   if (!a) notFound();
   const snap = await one<{ content: string; created_at: string }>('SELECT content, created_at FROM terms_snapshots WHERE sha256 = $1', [a.terms_sha256]);
-  const t = snap ? JSON.parse(snap.content) as { version: string; date: string; source_sha256: string; sq_html: string; ar_html: string } : null;
+  const t = snap ? JSON.parse(snap.content) as { version: string; date: string; source_sha256: string; en_html?: string; sq_html: string; ar_html: string } : null;
   const c = refundCalc(a);
   const iso = (d: string | null) => (d ? new Date(d).toISOString() : '—');
   return (
@@ -59,7 +59,7 @@ export default async function Evidence(props: { params: Promise<{ id: string }> 
 
         <div className="pb" />
         <h2>Exact Terms of Service accepted (version {a.terms_version})</h2>
-        {t ? <div className="terms"><section lang="sq" dangerouslySetInnerHTML={{ __html: t.sq_html }} /><div className="pb" /><section lang="ar" dir="rtl" dangerouslySetInnerHTML={{ __html: t.ar_html }} /></div> : <p>Snapshot missing.</p>}
+        {t ? <div className="terms">{t.en_html && <><section lang="en" dangerouslySetInnerHTML={{ __html: t.en_html }} /><div className="pb" /></>}<section lang="sq" dangerouslySetInnerHTML={{ __html: t.sq_html }} /><div className="pb" /><section lang="ar" dir="rtl" dangerouslySetInnerHTML={{ __html: t.ar_html }} /></div> : <p>Snapshot missing.</p>}
       </div>
     </div>
   );

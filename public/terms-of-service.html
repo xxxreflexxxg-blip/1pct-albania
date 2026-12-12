@@ -15,7 +15,7 @@
 .btn-red{background:#D9262F;color:#fff;box-shadow:0 12px 34px -10px #D9262FAA,inset 0 1px 0 #FF8A90}.btn-red:hover{background:#E8343D;color:#fff}
 .wrap{max-width:900px;margin:0 auto;padding:0 20px}
 .panel{background:linear-gradient(180deg,#0C1017,#080B10);border:1px solid #1A212B;border-radius:32px}
-.tabs{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:999px;background:#0B0F15;border:1px solid #1A212B}
+.tabs{display:inline-grid;grid-template-columns:repeat(3,auto);gap:4px;padding:5px;border-radius:999px;background:#0B0F15;border:1px solid #1A212B}
 .tabs button{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:#C6CBD2;font:600 14px Inter,sans-serif;cursor:pointer;transition:background .25s,color .25s}
 .tabs button[aria-selected=true]{background:#F4F3F0;color:#04060A}
 .tabs button:focus-visible{outline:2px solid #FF4A53;outline-offset:2px}
@@ -62,18 +62,39 @@ html.embed header,html.embed footer,html.embed .no-embed{display:none!important}
 <p class="mono no-embed" style="margin: 0 0 14px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">THEONEPERCENT · GG BOT</p>
 <div class="no-embed" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 18px">
 <div class="tabs" role="tablist" aria-label="Gjuha e kushteve" data-noi18n>
-<button type="button" role="tab" id="tab-sq" aria-controls="sq" aria-selected="true" lang="sq">Shqip</button>
+<button type="button" role="tab" id="tab-en" aria-controls="en" aria-selected="true" lang="en">English</button>
+<button type="button" role="tab" id="tab-sq" aria-controls="sq" aria-selected="false" lang="sq">Shqip</button>
 <button type="button" role="tab" id="tab-ar" aria-controls="ar" aria-selected="false" lang="ar">العربية</button>
 </div>
 <button type="button" class="btn no-print" onclick="window.print()" style="background:#0B0F15;border:1px solid #232B37;color:#F4F3F0;min-height:44px">Printo / PDF</button>
 </div>
-<div class="summary no-embed" style="margin-bottom: 18px" data-noi18n>
-<p class="mono" style="margin: 0 0 6px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">SUMMARY · ENGLISH</p>
-By purchasing this product, you acknowledge that change-of-mind refund requests must be submitted within 72 hours of confirmed installation and activation. A 20% installation and service fee, plus legally non-refundable taxes, may be deducted where permitted by law. After 72 hours, change-of-mind refund requests will be rejected. Trading involves financial risk and profits are not guaranteed. Your statutory rights remain unaffected.
-<p style="margin: 8px 0 0; font-size: 13px; color: #8E97A3">The full Terms of Service and Refund Policy are published below in Albanian and Arabic (version 1.0).</p>
-</div>
 <article class="panel legal" data-noi18n>
-<section id="sq" lang="sq" role="tabpanel" aria-labelledby="tab-sq">
+<section id="en" lang="en" role="tabpanel" aria-labelledby="tab-en">
+<h1>Terms of Service and Refund Policy</h1>
+<small>Version 1.0 · 12 December 2026 · United Arab Emirates</small>
+<p>The software provider is Theonepercent. The full legal name, registered address, licensing authority, licence number and official contact are those shown on the order page before payment. These terms apply to one-time purchases of GG BOT.</p>
+<aside><b>72 hours to change your mind.</b> The period starts when installation and activation have been completed and we have notified you in writing that the robot is ready for use. After this period we reject requests based solely on a change of mind. Mandatory statutory rights remain in force.</aside>
+<h2>1. What you buy</h2>
+<p>You receive a personal, non-exclusive and non-transferable licence for the selected model. Before paying, check the platform, technical requirements, number of accounts, licence duration, installation time and the total price including taxes. The description of the offer at the time of purchase forms part of the agreement. Reselling, distributing or sharing the licence with others is not permitted.</p>
+<h2>2. Installation and use</h2>
+<p>After payment, contact <b>@ggbotsupport</b> on Telegram with your order number. For remote access we ask for your prior permission. Do not send passwords or security codes. Before activating on a live account, check the parameters and your broker's rules and test the robot on a demo account.</p>
+<h2>3. Trading risk</h2>
+<p>The robot may open and close positions automatically. You choose the account, the capital and the risk parameters. You may lose all of your trading capital. We do not guarantee profits or future results. Market volatility, differences in execution price and connection interruptions may affect the result. A refund of the purchase does not in itself cover trading losses.</p>
+<h2>4. Refund period and amount</h2>
+<p>If you do not like the robot, you may request a refund without giving a reason within 72 consecutive hours, including weekends. We use Dubai time (UTC+4). For example, if the confirmation is sent on Monday at 15:00 after activation, the period ends on Thursday at 15:00.</p>
+<p>If you cancel before work starts, we refund the full amount. If work has started but has not been completed, we retain only the value of the work performed and documented, up to 20% of the amount paid, where the law permits.</p>
+<p>After full installation, for a voluntary return we retain <b>20% of the total amount paid</b> for technical time, installation and configuration, only where this fee was shown before payment, corresponds to the service performed and is legally permitted. If less is permitted, we retain only that amount.</p>
+<p>We separately deduct only taxes that cannot legally be refunded, that appear on the invoice and that are not already included in the retained amount. We give you the calculation in writing. For example, for €550 paid, where the full fee applies and there are no additional non-refundable taxes, we retain €110 and refund you €440.</p>
+<h2>5. How to request a refund</h2>
+<p>Send “I request a refund” with your order number and purchase email to <b>@ggbotsupport</b> or to the seller's official contact on the invoice. The time the request is sent is what counts, even if we reply later. Keep the confirmation. For duplicate or unrecognised payments on Whop, write to support@whop.com.</p>
+<p>After approval, we request the refund to the original payment method. The time it takes to be credited depends on the payment provider. When the product is returned we deactivate the licence, and you must stop using it and delete any copies. Check your open positions, because deactivation may leave them without automatic management.</p>
+<h2>6. Defects, complaints and law</h2>
+<p>If the product is not delivered, is defective or does not match its description, contact us even after 72 hours. Describe the problem and attach evidence if you have any. The period and deductions for voluntary returns do not limit the statutory right to correction, replacement, refund or compensation, as applicable.</p>
+<p>The law of the United Arab Emirates applies, while preserving the mandatory protection you are entitled to under any other applicable law. Nothing here limits the statutory right of withdrawal, payment disputes, the mandatory rules of the platform or complaints to the competent authorities and courts.</p>
+<h2>Acceptance before payment</h2>
+<aside>☐ I have read and accept the Theonepercent terms and the trading risk. I understand that for a change of mind I have 72 hours from the readiness notice after installation and activation. After installation, 20% of the amount paid may be retained, plus only legally non-refundable taxes in accordance with section 4. After the period, requests based solely on a change of mind are rejected. My statutory rights remain unaffected.</aside>
+</section>
+<section id="sq" lang="sq" role="tabpanel" aria-labelledby="tab-sq" hidden>
 <h1>Kushtet e shërbimit dhe rimbursimit</h1>
 <small>Versioni 1.0 · 12 dhjetor 2026 · Emiratet e Bashkuara Arabe</small>
 <p>Ofruesi i softuerit është Theonepercent. Emri i plotë ligjor, adresa e regjistruar, autoriteti licencues, numri i licencës dhe kontakti zyrtar janë ato që shfaqen në faqen e porosisë para pagesës. Këto kushte vlejnë për blerjet me pagesë të vetme të GG BOT.</p>
@@ -135,16 +156,19 @@ By purchasing this product, you acknowledge that change-of-mind refund requests 
 </div>
 <script>
 (function () {
-  var tabs = [document.getElementById('tab-sq'), document.getElementById('tab-ar')];
+  var tabs = [document.getElementById('tab-en'), document.getElementById('tab-sq'), document.getElementById('tab-ar')];
   function show(l, push) {
     tabs.forEach(function (t) { var on = t.id === 'tab-' + l; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
-    if (push) try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '') + (l === 'ar' ? '#ar' : '#sq')); } catch (e) {}
+    if (push) try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '') + '#' + l); } catch (e) {}
   }
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () { show(t.id.slice(4), true); });
-    t.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var n = tabs[1 - i]; n.focus(); show(n.id.slice(4), true); } });
+    t.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.id.slice(4), true); } });
   });
-  var want = /[?&]lang=ar/.test(location.search) || location.hash === '#ar' ? 'ar' : 'sq';
+  // gjuha: ?lang= ose #en/#sq/#ar, përndryshe gjuha e faqes (anglisht si parazgjedhje)
+  var qm = location.search.match(/[?&]lang=(en|sq|ar)/), hm = location.hash.match(/^#(en|sq|ar)$/), site = 'en';
+  try { site = localStorage.getItem('gg_lang') === 'sq' ? 'sq' : 'en'; } catch (e) {}
+  var want = (qm && qm[1]) || (hm && hm[1]) || site;
   show(want, false);
 })();
 </script>

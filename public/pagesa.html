@@ -125,9 +125,9 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <p class="tos-notice">{{ V.termsNotice }}</p>
 <label class="tos-check">
 <input type="checkbox" class="tos-cb" :checked="V.agree" @change="V.setAgree($event)" aria-describedby="tos-req">
-<span>{{ V.cbPre }}<a href="/terms-of-service" target="_blank" rel="noopener" @click="V.openTerms($event)">{{ V.cbLink }}</a>{{ V.cbPost }}</span>
+<span>{{ V.cbPre }}<a :href="'/terms-of-service#' + V.lang" target="_blank" rel="noopener" @click="V.openTerms($event)">{{ V.cbLink }}</a>{{ V.cbPost }}</span>
 </label>
-<p id="tos-req" class="tos-req" v-if="!V.agree">{{ V.lang === 'sq' ? 'E detyrueshme para pagesës. Kushtet e plota janë në shqip dhe arabisht.' : 'Required before payment. The full terms are available in Albanian and Arabic.' }}</p>
+<p id="tos-req" class="tos-req" v-if="!V.agree">{{ V.lang === 'sq' ? 'E detyrueshme para pagesës.' : 'Required before payment.' }}</p>
 </div>
 <p v-if="V.showErr" role="alert" class="slide" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.errMsg }}</p>
 <button type="button" class="btn btn-red" @click="V.toPay($event)" :disabled="V.busy || !V.agree" :aria-disabled="V.busy || !V.agree ? 'true' : 'false'" style="width: 100%; margin-top: 8px">{{ V.busy ? 'Duke regjistruar…' : 'Vazhdo te pagesa' }} <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
@@ -208,11 +208,11 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div class="tos-head">
 <strong id="tos-title" class="disp">Kushtet e shërbimit &amp; rimbursimit</strong>
 <div style="display: flex; gap: 8px; align-items: center">
-<a class="tos-newtab" href="/terms-of-service" target="_blank" rel="noopener">Hap në skedë të re ↗</a>
+<a class="tos-newtab" :href="'/terms-of-service#' + V.lang" target="_blank" rel="noopener">Hap në skedë të re ↗</a>
 <button type="button" class="tos-close" @click="V.closeTerms($event)" aria-label="Mbyll">✕</button>
 </div>
 </div>
-<iframe class="tos-frame" src="/terms-of-service?embed=1" title="Kushtet e shërbimit &amp; rimbursimit"></iframe>
+<iframe class="tos-frame" :src="'/terms-of-service?embed=1&lang=' + V.lang" title="Kushtet e shërbimit &amp; rimbursimit"></iframe>
 </div>
 </div>
 <!-- SUMMARY -->
@@ -246,12 +246,13 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <script src="js/qrcode.js"></script>
 <script src="js/dc-shim.js"></script>
 <script>
+// e njëjta gjuhë për tekstin që shfaqet dhe atë që ruhet në server
+const TOS_LANG = (function () { try { return localStorage.getItem('gg_lang') === 'sq' ? 'sq' : 'en'; } catch (e) { return 'en'; } })();
+const TOS = ((window.GG_TERMS || {})[TOS_LANG]) || { notice: '', checkbox: '', link: '' };
 const TOS_PARTS = (function () {
-  const t = (window.GG_TERMS || {}).checkbox || '';
-  const i = t.indexOf('the Terms of Service');
-  if (i < 0) return ['', t, ''];
-  const start = i + 4, end = t.length - (t.endsWith('.') ? 1 : 0);
-  return [t.slice(0, start), t.slice(start, end), t.slice(end)];
+  const t = TOS.checkbox, i = t.indexOf(TOS.link);
+  if (!TOS.link || i < 0) return ['', t, ''];
+  return [t.slice(0, i), TOS.link, t.slice(i + TOS.link.length)];
 })();
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', agree: false, termsOpen: false, termsVersion: (window.GG_TERMS || {}).version || '1.0', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
@@ -271,7 +272,7 @@ async submit() {
   if (!st.agree) return this.setState({ err: 'Duhet të pranosh kushtet e shërbimit dhe të rimbursimit para pagesës.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: window.GG_LANG || 'en', terms: st.agree ? { accepted: true, version: st.termsVersion } : undefined };
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: TOS_LANG, terms: st.agree ? { accepted: true, version: st.termsVersion } : undefined };
     if (st.method === 'CRYPTO') body.network = st.net;
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
@@ -406,8 +407,8 @@ renderVals() {
     isWhop: st.method === 'WHOP' || st.method === 'POK',
     agree: st.agree, setAgree: (e) => this.setState({ agree: !!e.target.checked, err: '' }),
     termsOpen: st.termsOpen, openTerms: (e) => this.openTerms(e), closeTerms: () => this.closeTerms(),
-    lang: window.GG_LANG || 'en',
-    termsNotice: (window.GG_TERMS || {}).notice || '',
+    lang: TOS_LANG,
+    termsNotice: TOS.notice,
     cbPre: TOS_PARTS[0], cbLink: TOS_PARTS[1], cbPost: TOS_PARTS[2], auto: st.auto, paid: st.paid, website: st.website,
     setWeb: (e) => this.setState({ website: e.target.value }),
     payIntro: st.crypto

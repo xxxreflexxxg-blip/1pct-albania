@@ -1,7 +1,7 @@
 // Pranimi i kushteve të shërbimit: ruhet para çdo pagese, me kopjen e saktë të tekstit që pa klienti.
 import 'server-only';
 import { one, q } from './db';
-import { TERMS_CHECKBOX_EN, TERMS_NOTICE_EN, TERMS_SNAPSHOT_JSON, TERMS_SNAPSHOT_SHA256, TERMS_VERSION } from './terms-content';
+import { TERMS_CHECKBOX_EN, TERMS_CHECKBOX_SQ, TERMS_NOTICE_EN, TERMS_NOTICE_SQ, TERMS_SNAPSHOT_JSON, TERMS_SNAPSHOT_SHA256, TERMS_VERSION } from './terms-content';
 
 export { TERMS_VERSION, TERMS_NOTICE_EN, TERMS_CHECKBOX_EN, TERMS_SNAPSHOT_SHA256 };
 export const REFUND_WINDOW_HOURS = 72;
@@ -11,6 +11,8 @@ export async function recordAcceptance(a: {
   orderId: number; name: string; email: string; product: string; amountCents: number; currency: string;
   cryptoAmount: number | null; method: string; ip: string | null; userAgent: string | null; lang: string | null;
 }) {
+  // ruhet teksti në gjuhën që pa klienti (anglisht ose shqip)
+  const sq = a.lang === 'sq';
   await q('INSERT INTO terms_snapshots (sha256, version, content) VALUES ($1,$2,$3) ON CONFLICT (sha256) DO NOTHING',
     [TERMS_SNAPSHOT_SHA256, TERMS_VERSION, TERMS_SNAPSHOT_JSON]);
   const r = await one<{ id: number; accepted_at: string }>(
@@ -18,7 +20,7 @@ export async function recordAcceptance(a: {
        terms_version, terms_sha256, notice_text, checkbox_text, accepted, client_ip, user_agent, page_language)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,TRUE,$13,$14,$15) RETURNING id, accepted_at`,
     [a.orderId, a.name.trim(), a.email.trim().toLowerCase(), a.product, a.amountCents, a.currency, a.cryptoAmount, a.method,
-     TERMS_VERSION, TERMS_SNAPSHOT_SHA256, TERMS_NOTICE_EN, TERMS_CHECKBOX_EN, a.ip, (a.userAgent || '').slice(0, 400), a.lang]);
+     TERMS_VERSION, TERMS_SNAPSHOT_SHA256, sq ? TERMS_NOTICE_SQ : TERMS_NOTICE_EN, sq ? TERMS_CHECKBOX_SQ : TERMS_CHECKBOX_EN, a.ip, (a.userAgent || '').slice(0, 400), sq ? 'sq' : 'en']);
   return r!;
 }
 

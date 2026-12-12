@@ -36,7 +36,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
   const a = await one<Acceptance>(`${ACCEPTANCE_SELECT} WHERE a.id = $1`, [Number(id)]);
   if (!a) notFound();
   const snap = await one<{ content: string }>('SELECT content FROM terms_snapshots WHERE sha256 = $1', [a.terms_sha256]);
-  const terms = snap ? (JSON.parse(snap.content) as { version: string; date: string; source_sha256: string; sq_html: string; ar_html: string }) : null;
+  const terms = snap ? (JSON.parse(snap.content) as { version: string; date: string; source_sha256: string; en_html?: string; sq_html: string; ar_html: string }) : null;
   const c = refundCalc(a);
   const st = await getSettings();
   const h = await headers();
@@ -186,6 +186,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Shiko kushtet e sakta të pranuara (versioni {a.terms_version})</summary>
         {terms ? (
           <div className="snap">
+            {terms.en_html && <section lang="en" dangerouslySetInnerHTML={{ __html: terms.en_html }} />}
             <section lang="sq" dangerouslySetInnerHTML={{ __html: terms.sq_html }} />
             <section lang="ar" dir="rtl" dangerouslySetInnerHTML={{ __html: terms.ar_html }} />
           </div>

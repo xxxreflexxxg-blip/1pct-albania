@@ -16,14 +16,26 @@ def section(id_):
 SQ = section('sq')
 AR = section('ar')
 AR = re.sub(r'^<a href="#sq">Shqip ↑</a>', '', AR).strip()  # vetëm navigim, jo tekst ligjor
+# përkthimi në anglisht (skedar i veçantë, i njëjti strukturë)
+src_en = (ROOT / f'legal/terms-v{VERSION}.en.html').read_text(encoding='utf-8')
+m = re.search(r'<section id="en"[^>]*>(.*?)</section>', src_en, re.S)
+if not m: sys.exit('section en missing')
+EN = m.group(1).strip()
+en_sha = hashlib.sha256(src_en.encode('utf-8')).hexdigest()
 
 NOTICE = ("By purchasing this product, you acknowledge that change-of-mind refund requests must be submitted within 72 hours of confirmed "
           "installation and activation. A 20% installation and service fee, plus legally non-refundable taxes, may be deducted where permitted "
           "by law. After 72 hours, change-of-mind refund requests will be rejected. Trading involves financial risk and profits are not guaranteed. "
           "Your statutory rights remain unaffected.")
 CHECKBOX = "I have read, understood and accepted the Terms of Service, Refund Policy and Trading Risk Disclaimer."
+NOTICE_SQ = ("Duke blerë këtë produkt, pranoni se kërkesat për rimbursim për ndryshim mendjeje duhet të dërgohen brenda 72 orëve nga instalimi dhe "
+             "aktivizimi i konfirmuar. Një tarifë instalimi dhe shërbimi prej 20%, plus taksat ligjërisht të pakthyeshme, mund të zbritet kur ligji e lejon. "
+             "Pas 72 orëve, kërkesat për rimbursim për ndryshim mendjeje refuzohen. Tregtimi përfshin rrezik financiar dhe fitimet nuk garantohen. "
+             "Të drejtat tuaja ligjore mbeten të paprekura.")
+CHECKBOX_SQ = "Kam lexuar, kuptuar dhe pranuar Kushtet e shërbimit, Politikën e rimbursimit dhe Paralajmërimin për rrezikun e tregtimit."
 
-snapshot = {'version': VERSION, 'date': DATE_SQ, 'source_sha256': src_sha, 'sq_html': SQ, 'ar_html': AR, 'notice_en': NOTICE, 'checkbox_en': CHECKBOX}
+snapshot = {'version': VERSION, 'date': DATE_SQ, 'source_sha256': src_sha, 'en_source_sha256': en_sha, 'en_html': EN, 'sq_html': SQ, 'ar_html': AR,
+            'notice_en': NOTICE, 'checkbox_en': CHECKBOX, 'notice_sq': NOTICE_SQ, 'checkbox_sq': CHECKBOX_SQ}
 snap_json = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 snap_hash = hashlib.sha256(snap_json.encode('utf-8')).hexdigest()
 
@@ -34,6 +46,8 @@ export const TERMS_DATE = {json.dumps(DATE_SQ)};
 export const TERMS_SOURCE_SHA256 = {json.dumps(src_sha)};
 export const TERMS_NOTICE_EN = {json.dumps(NOTICE)};
 export const TERMS_CHECKBOX_EN = {json.dumps(CHECKBOX)};
+export const TERMS_NOTICE_SQ = {json.dumps(NOTICE_SQ, ensure_ascii=False)};
+export const TERMS_CHECKBOX_SQ = {json.dumps(CHECKBOX_SQ, ensure_ascii=False)};
 /** Kopja e saktë që ruhet për çdo pranim (JSON i renditur). */
 export const TERMS_SNAPSHOT_JSON = {json.dumps(snap_json, ensure_ascii=False)};
 export const TERMS_SNAPSHOT_SHA256 = {json.dumps(snap_hash)};
@@ -62,7 +76,7 @@ page = f'''<!doctype html>
 .btn-red{{background:#D9262F;color:#fff;box-shadow:0 12px 34px -10px #D9262FAA,inset 0 1px 0 #FF8A90}}.btn-red:hover{{background:#E8343D;color:#fff}}
 .wrap{{max-width:900px;margin:0 auto;padding:0 20px}}
 .panel{{background:linear-gradient(180deg,#0C1017,#080B10);border:1px solid #1A212B;border-radius:32px}}
-.tabs{{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:999px;background:#0B0F15;border:1px solid #1A212B}}
+.tabs{{display:inline-grid;grid-template-columns:repeat(3,auto);gap:4px;padding:5px;border-radius:999px;background:#0B0F15;border:1px solid #1A212B}}
 .tabs button{{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:#C6CBD2;font:600 14px Inter,sans-serif;cursor:pointer;transition:background .25s,color .25s}}
 .tabs button[aria-selected=true]{{background:#F4F3F0;color:#04060A}}
 .tabs button:focus-visible{{outline:2px solid #FF4A53;outline-offset:2px}}
@@ -106,18 +120,17 @@ html.embed header,html.embed footer,html.embed .no-embed{{display:none!important
 <p class="mono no-embed" style="margin: 0 0 14px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">THEONEPERCENT · GG BOT</p>
 <div class="no-embed" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 18px">
 <div class="tabs" role="tablist" aria-label="Gjuha e kushteve" data-noi18n>
-<button type="button" role="tab" id="tab-sq" aria-controls="sq" aria-selected="true" lang="sq">Shqip</button>
+<button type="button" role="tab" id="tab-en" aria-controls="en" aria-selected="true" lang="en">English</button>
+<button type="button" role="tab" id="tab-sq" aria-controls="sq" aria-selected="false" lang="sq">Shqip</button>
 <button type="button" role="tab" id="tab-ar" aria-controls="ar" aria-selected="false" lang="ar">العربية</button>
 </div>
 <button type="button" class="btn no-print" onclick="window.print()" style="background:#0B0F15;border:1px solid #232B37;color:#F4F3F0;min-height:44px">Printo / PDF</button>
 </div>
-<div class="summary no-embed" style="margin-bottom: 18px" data-noi18n>
-<p class="mono" style="margin: 0 0 6px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">SUMMARY · ENGLISH</p>
-{NOTICE}
-<p style="margin: 8px 0 0; font-size: 13px; color: #8E97A3">The full Terms of Service and Refund Policy are published below in Albanian and Arabic (version {VERSION}).</p>
-</div>
 <article class="panel legal" data-noi18n>
-<section id="sq" lang="sq" role="tabpanel" aria-labelledby="tab-sq">
+<section id="en" lang="en" role="tabpanel" aria-labelledby="tab-en">
+{EN}
+</section>
+<section id="sq" lang="sq" role="tabpanel" aria-labelledby="tab-sq" hidden>
 {SQ}
 </section>
 <section id="ar" lang="ar" dir="rtl" role="tabpanel" aria-labelledby="tab-ar" hidden>
@@ -135,16 +148,19 @@ html.embed header,html.embed footer,html.embed .no-embed{{display:none!important
 </div>
 <script>
 (function () {{
-  var tabs = [document.getElementById('tab-sq'), document.getElementById('tab-ar')];
+  var tabs = [document.getElementById('tab-en'), document.getElementById('tab-sq'), document.getElementById('tab-ar')];
   function show(l, push) {{
     tabs.forEach(function (t) {{ var on = t.id === 'tab-' + l; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute('aria-controls')).hidden = !on; }});
-    if (push) try {{ history.replaceState(null, '', location.pathname + location.search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '') + (l === 'ar' ? '#ar' : '#sq')); }} catch (e) {{}}
+    if (push) try {{ history.replaceState(null, '', location.pathname + location.search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '') + '#' + l); }} catch (e) {{}}
   }}
   tabs.forEach(function (t, i) {{
     t.addEventListener('click', function () {{ show(t.id.slice(4), true); }});
-    t.addEventListener('keydown', function (e) {{ if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {{ e.preventDefault(); var n = tabs[1 - i]; n.focus(); show(n.id.slice(4), true); }} }});
+    t.addEventListener('keydown', function (e) {{ if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {{ e.preventDefault(); var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.id.slice(4), true); }} }});
   }});
-  var want = /[?&]lang=ar/.test(location.search) || location.hash === '#ar' ? 'ar' : 'sq';
+  // gjuha: ?lang= ose #en/#sq/#ar, përndryshe gjuha e faqes (anglisht si parazgjedhje)
+  var qm = location.search.match(/[?&]lang=(en|sq|ar)/), hm = location.hash.match(/^#(en|sq|ar)$/), site = 'en';
+  try {{ site = localStorage.getItem('gg_lang') === 'sq' ? 'sq' : 'en'; }} catch (e) {{}}
+  var want = (qm && qm[1]) || (hm && hm[1]) || site;
   show(want, false);
 }})();
 </script>
@@ -154,6 +170,8 @@ html.embed header,html.embed footer,html.embed .no-embed{{display:none!important
 </html>
 '''
 (ROOT / 'public/terms-of-service.html').write_text(page, encoding='utf-8')
-js = '/* GJENERUAR nga scripts/build-terms.py */\nwindow.GG_TERMS = ' + json.dumps({'version': VERSION, 'notice': NOTICE, 'checkbox': CHECKBOX}, ensure_ascii=False) + ';\n'
+js = '/* GJENERUAR nga scripts/build-terms.py */\nwindow.GG_TERMS = ' + json.dumps({'version': VERSION,
+  'en': {'notice': NOTICE, 'checkbox': CHECKBOX, 'link': 'Terms of Service, Refund Policy and Trading Risk Disclaimer'},
+  'sq': {'notice': NOTICE_SQ, 'checkbox': CHECKBOX_SQ, 'link': 'Kushtet e shërbimit, Politikën e rimbursimit dhe Paralajmërimin për rrezikun e tregtimit'}}, ensure_ascii=False) + ';\n'
 (ROOT / 'public/js/terms.js').write_text(js, encoding='utf-8')
 print('terms', VERSION, 'snapshot', snap_hash[:16], 'source', src_sha[:16])
