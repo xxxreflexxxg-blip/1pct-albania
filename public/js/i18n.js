@@ -425,7 +425,11 @@
 
   function start() {
     addSwitcher();
-    if (lang !== 'en') return;
+    if (lang !== 'en') {
+      var ts = document.querySelector('meta[name="title-sq"]');
+      if (ts && ts.content) document.title = ts.content;
+      return;
+    }
     document.title = tr(document.title);
     var md = document.querySelector('meta[name=description]');
     if (md) md.content = tr(md.content);

@@ -176,3 +176,7 @@ js = '/* GJENERUAR nga scripts/build-terms.py */\nwindow.GG_TERMS = ' + json.dum
   'sq': {'notice': NOTICE_SQ, 'checkbox': CHECKBOX_SQ, 'link': 'Kushtet e shërbimit, Politikën e rimbursimit dhe Paralajmërimin për rrezikun e tregtimit'}}, ensure_ascii=False) + ';\n'
 (ROOT / 'public/js/terms.js').write_text(js, encoding='utf-8')
 print('terms', VERSION, 'snapshot', snap_hash[:16], 'source', src_sha[:16])
+
+# SEO-ja e faqes së kushteve
+import subprocess
+subprocess.run([sys.executable, str(ROOT / 'scripts/build-seo.py')], check=True)
