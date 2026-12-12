@@ -12,8 +12,8 @@ function Fields({ r }: { r?: R }) {
       <div><label htmlFor={`e${k}`}>Entry</label><input id={`e${k}`} name="entries" type="number" min={1} defaultValue={r?.entries ?? 1} required /></div>
       <div><label htmlFor={`p${k}`}>Çifti</label><input id={`p${k}`} name="pair" defaultValue={r?.pair ?? 'XAUUSD'} required /></div>
       <div><label htmlFor={`c${k}`}>Çmimi (€, 0 = falas)</label><input id={`c${k}`} name="price" type="number" min={0} step="0.01" defaultValue={r ? r.price_cents / 100 : 0} required /></div>
-      <div style={{ gridColumn: 'span 2' }}><label htmlFor={`k${k}`}>Whop: linku i checkout-it ose plan ID</label><input id={`k${k}`} name="whop" defaultValue={r?.pay_link_pok ?? r?.whop_plan_id ?? ''} placeholder="https://whop.com/checkout/plan_… ose plan_…" />
-        <div className="small" style={{ marginTop: 4 }}>{r?.whop_plan_id ? <>Plani: <span className="mono">{r.whop_plan_id}</span> · konfirmim automatik kur janë vendosur çelësat e Whop</> : r?.pay_link_pok ? '⚠️ Linku nuk ka plan ID (plan_…), prandaj pagesa nuk konfirmohet automatikisht.' : 'Whop → produkti → plani → Copy checkout link'}</div></div>
+      <div style={{ gridColumn: 'span 2' }}><label htmlFor={`k${k}`}>Whop plan ID (opsionale)</label><input id={`k${k}`} name="whop" defaultValue={r?.pay_link_pok ?? r?.whop_plan_id ?? ''} placeholder="https://whop.com/checkout/plan_… ose plan_…" />
+        <div className="small" style={{ marginTop: 4 }}>{r?.whop_plan_id ? <>Plani: <span className="mono">{r.whop_plan_id}</span> · konfirmim automatik kur janë vendosur çelësat e Whop</> : 'Bosh = checkout-i krijohet vetë me çmimin e mësipërm (duhet Company ID te Cilësimet).'}</div></div>
       <div style={{ gridColumn: 'span 2' }}><label htmlFor={`y${k}`}>Linku i pagesës kripto</label><input id={`y${k}`} name="crypto" defaultValue={r?.pay_link_crypto ?? ''} placeholder="https://… (ose bosh: krijohet automatikisht më vonë)" /></div>
       <div style={{ gridColumn: 'span 2' }}><label htmlFor={`i${k}`}>Foto</label><input id={`i${k}`} name="image" defaultValue={r?.image_url ?? ''} placeholder="/img/... ose https://…" /></div>
       <div><label htmlFor={`s${k}`}>Renditja</label><input id={`s${k}`} name="sort" type="number" defaultValue={r?.sort_order ?? 9} /></div>
@@ -38,7 +38,7 @@ export default async function Robots({ searchParams }: { searchParams: { ok?: st
                 {r.image_url && <img src={r.image_url} alt="" width={44} height={55} style={{ objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line2)' }} />}
                 <div><h2 style={{ fontSize: 18 }}>{r.name}</h2><div className="small mono">{r.slug} · {r.sold} të shitur</div></div>
               </div>
-              <div className="row">{!r.active && <span className="b b-gray">JOAKTIV</span>}{!r.pay_link_pok && !r.whop_plan_id && r.price_cents > 0 && <span className="b b-gold">PA WHOP</span>}<button className="btn btn-red">Ruaj</button></div>
+              <div className="row">{!r.active && <span className="b b-gray">JOAKTIV</span>}<button className="btn btn-red">Ruaj</button></div>
             </div>
             <Fields r={r} />
           </form>

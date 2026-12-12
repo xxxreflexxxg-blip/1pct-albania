@@ -199,6 +199,9 @@ export async function saveSettings(fd: FormData) {
   const sup = String(fd.get('support_tg') || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
   if (sup && !/^[A-Za-z0-9_]{5,32}$/.test(sup)) redirect('/admin/settings?err=tg');
   await setSetting('support_tg', sup || null);
+  const biz = String(fd.get('whop_company_id') || '').match(/biz_[A-Za-z0-9]+/);
+  if (String(fd.get('whop_company_id') || '').trim() && !biz) redirect('/admin/settings?err=biz');
+  await setSetting('whop_company_id', biz ? biz[0] : null);
   revalidatePath('/admin/settings');
   redirect('/admin/settings?ok=1');
 }

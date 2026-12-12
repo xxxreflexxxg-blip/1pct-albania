@@ -16,11 +16,32 @@ export function parsePlanId(s: string | null | undefined) {
   return m ? m[0] : null;
 }
 
-export async function createCheckout(planId: string, metadata: Record<string, string>, redirectUrl: string) {
+/** ID-ja e kompanisë në Whop (biz_…): nga paneli → Cilësimet ose WHOP_COMPANY_ID në Vercel. */
+export async function whopCompanyId() {
+  const env = (process.env.WHOP_COMPANY_ID || '').trim();
+  if (env) return env;
+  const { getSettings } = await import('./settings');
+  return ((await getSettings()).whop_company_id || '').trim();
+}
+
+/** Plani: ose një plan ekzistues (plan_…), ose çmimi i robotit direkt nga paneli (plani dhe produkti krijohen vetë në Whop). */
+export type WhopPlan = { planId: string } | { companyId: string; priceCents: number; currency: string; robotSlug: string; robotName: string };
+
+export async function createCheckout(plan: WhopPlan, metadata: Record<string, string>, redirectUrl: string) {
+  const body = 'planId' in plan
+    ? { plan_id: plan.planId, metadata, redirect_url: redirectUrl }
+    : {
+        mode: 'payment', metadata, redirect_url: redirectUrl,
+        plan: {
+          company_id: plan.companyId, currency: plan.currency.toLowerCase(), plan_type: 'one_time', release_method: 'buy_now', visibility: 'hidden',
+          initial_price: plan.priceCents / 100, title: plan.robotName,
+          product: { external_identifier: `gg-robot-${plan.robotSlug}`, title: plan.robotName },
+        },
+      };
   const r = await fetch(`${API}/checkout_configurations`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.WHOP_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plan_id: planId, metadata, redirect_url: redirectUrl }),
+    body: JSON.stringify(body),
     cache: 'no-store',
   });
   const d = await r.json().catch(() => ({}));

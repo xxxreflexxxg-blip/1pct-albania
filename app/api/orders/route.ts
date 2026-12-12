@@ -6,7 +6,7 @@ import { one, q } from '@/lib/db';
 import { corsHeaders } from '@/lib/cors';
 import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount, type Network } from '@/lib/settings';
 import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
-import { createCheckout, parsePlanId, whopEnabled } from '@/lib/whop';
+import { createCheckout, parsePlanId, whopCompanyId, whopEnabled, type WhopPlan } from '@/lib/whop';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,8 +55,8 @@ export async function POST(req: Request) {
   if ((open?.n ?? 0) >= 3) return NextResponse.json({ error: 'Ke tashmë disa porosi të papaguara. Përfundo njërën prej tyre ose na shkruaj në Telegram.' }, { status: 429, headers: h });
 
   try {
-    const r = await one<{ id: number; name: string; whop_plan_id: string | null; pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number }>(
-      'SELECT id, name, whop_plan_id, pay_link_pok, pay_link_crypto, price_cents FROM robots WHERE slug = $1 AND active', [b.robot]);
+    const r = await one<{ id: number; slug: string; name: string; whop_plan_id: string | null; pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number; currency: string }>(
+      'SELECT id, slug, name, whop_plan_id, pay_link_pok, pay_link_crypto, price_cents, currency FROM robots WHERE slug = $1 AND active', [b.robot]);
     if (!r) throw new Error('Roboti nuk u gjet');
 
     let crypto: { network: Network; amount: number; address: string } | null = null;
@@ -68,7 +68,9 @@ export async function POST(req: Request) {
       crypto = { network: net, amount: await uniqueAmount(usdtAmount(r.price_cents, Number(st.usdt_rate || '1')), net), address };
     }
     const plan = r.whop_plan_id || parsePlanId(r.pay_link_pok);
-    if (b.method === 'WHOP' && r.price_cents > 0 && !plan && !r.pay_link_pok) {
+    const company = whopEnabled() ? await whopCompanyId() : '';
+    const wplan: WhopPlan | null = plan ? { planId: plan } : company ? { companyId: company, priceCents: r.price_cents, currency: r.currency || 'EUR', robotSlug: r.slug, robotName: r.name } : null;
+    if (b.method === 'WHOP' && r.price_cents > 0 && !(wplan && whopEnabled()) && !r.pay_link_pok) {
       return NextResponse.json({ error: 'Pagesa me kartë nuk është aktive për këtë robot. Zgjidh USDT ose na shkruaj në Telegram.' }, { status: 400, headers: h });
     }
 
@@ -78,11 +80,11 @@ export async function POST(req: Request) {
     let payUrl: string | null = null, auto = false;
     if (o.method === 'WHOP') {
       payUrl = r.pay_link_pok || (plan ? `https://whop.com/checkout/${plan}` : null);
-      if (plan && whopEnabled()) {
+      if (wplan && whopEnabled()) {
         const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
         const proto = req.headers.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
         try {
-          const ch = await createCheckout(plan, { order_key: o.token, order: `GG-${o.number}` }, `${proto}://${host}/pagesa?porosia=${o.token}`);
+          const ch = await createCheckout(wplan, { order_key: o.token, order: `GG-${o.number}` }, `${proto}://${host}/pagesa?porosia=${o.token}`);
           await q('UPDATE orders SET whop_checkout_id = $2 WHERE id = $1', [o.id, ch.id]);
           payUrl = ch.url; auto = true;
         } catch (e) {

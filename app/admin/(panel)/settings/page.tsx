@@ -32,8 +32,9 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
       <div className="top"><div><h1>Cilësimet</h1><p className="sub">Adresat ku klientët dërgojnë USDT. Rrjetet pa adresë nuk shfaqen si opsion në faqe.</p></div></div>
       {searchParams.ok && <div className="ok">U ruajt.</div>}
       {err === 'rate' && <div className="alert">Kursi duhet të jetë një numër midis 0.5 dhe 2 (p.sh. 1.08).</div>}
+      {err === 'biz' && <div className="alert">Company ID e Whop duhet të fillojë me biz_ (ngjit edhe gjithë adresën e dashboard-it, e nxjerr vetë).</div>}
       {err === 'tg' && <div className="alert">Username-i i Telegramit nuk duket i saktë (5–32 shkronja, numra ose _, p.sh. @OneGG_Support).</div>}
-      {err && err !== 'rate' && err !== 'tg' && <div className="alert">Adresa {NETWORK_INFO[err as keyof typeof NETWORK_INFO]?.label} nuk duket e saktë. Kontrolloje dhe provo përsëri.</div>}
+      {err && err !== 'rate' && err !== 'tg' && err !== 'biz' && <div className="alert">Adresa {NETWORK_INFO[err as keyof typeof NETWORK_INFO]?.label} nuk duket e saktë. Kontrolloje dhe provo përsëri.</div>}
 
       <form action={saveSettings} className="card" style={{ maxWidth: 900 }}>
         <h2 style={{ fontSize: 17, marginBottom: 6 }}>Portofolet USDT</h2>
@@ -56,6 +57,9 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         <div className="row small" style={{ marginTop: 12, gap: 16 }}>
           {robots.map((r) => <span key={r.name}>{r.name}: {money(r.price_cents)} → <strong className="mono">{usdtAmount(r.price_cents, rate)} USDT</strong></span>)}
         </div>
+        <h2 style={{ fontSize: 17, margin: '26px 0 6px' }}>Whop</h2>
+        <p className="small" style={{ margin: '0 0 12px' }}>Me Company ID, çdo porosi krijon vetë checkout-in në Whop me çmimin e robotit nga paneli. Nuk duhet plan ID. Te Whop hap dashboard-in: adresa lart përmban <span className="mono">biz_…</span>. Mund ta ngjitësh të gjithë adresën.</p>
+        <div style={{ maxWidth: 420 }}><label htmlFor="whop_company_id">Whop Company ID</label><input id="whop_company_id" name="whop_company_id" defaultValue={process.env.WHOP_COMPANY_ID || st.whop_company_id || ''} placeholder="biz_XXXXXXXXXXXX" className="mono" style={{ fontFamily: 'JetBrains Mono, monospace' }} /></div>
         <h2 style={{ fontSize: 17, margin: '26px 0 6px' }}>Supporti në Telegram</h2>
         <p className="small" style={{ margin: '0 0 12px' }}>Pas pagesës, klienti shtyp "Shkruaji supportit" dhe i hapet biseda me këtë llogari, me mesazhin e parë gati: <span className="mono">Përshëndetje! Porosia ime: GG-1108 (GG BOT 10). Sapo dërgova pagesën.</span> Përdor një llogari të veçantë për biznesin, jo llogarinë personale.</p>
         <div style={{ maxWidth: 360 }}><label htmlFor="support_tg">Username i supportit</label><input id="support_tg" name="support_tg" defaultValue={st.support_tg ? '@' + st.support_tg : ''} placeholder="@OneGG_Support" /></div>
@@ -68,12 +72,12 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         {searchParams.ok === 'checks' && <div className="ok">Kontrolli u bë.</div>}
         <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 16 }}>
           <li>
-            <strong><Dot on={whopEnabled() && whopWebhookEnabled()} />Whop (kartë, Apple Pay etj.)</strong>
+            <strong><Dot on={whopEnabled() && whopWebhookEnabled() && (!!(process.env.WHOP_COMPANY_ID || st.whop_company_id) || whopRobots.every((r) => r.whop_plan_id))} />Whop (kartë, Apple Pay etj.)</strong>
             <div className="small" style={{ marginTop: 4, display: 'grid', gap: 4 }}>
               <span><Dot on={whopEnabled()} />Çelësi API në Vercel: <span className="mono">WHOP_API_KEY</span> {whopEnabled() ? '· u gjet' : '· mungon (Whop → Developer → API keys, me lejet për checkout)'}</span>
               <span><Dot on={whopWebhookEnabled()} />Webhook në Vercel: <span className="mono">WHOP_WEBHOOK_SECRET</span> {whopWebhookEnabled() ? '· u gjet' : '· mungon'}</span>
               <span>Te Whop → Developer → <strong>Create webhook</strong>, vendos adresën <span className="mono" style={{ userSelect: 'all', color: '#F4F3F0' }}>{site}/api/whop/webhook</span> dhe zgjidh eventin <span className="mono">payment.succeeded</span>. Sekretin që të jep (ws_…) vendose në Vercel si <span className="mono">WHOP_WEBHOOK_SECRET</span>.</span>
-              <span>Planet te robotët: {whopRobots.map((r) => <span key={r.name} style={{ marginRight: 10 }}><Dot on={!!r.whop_plan_id} />{r.name}</span>)} <a href="/admin/robots">ndrysho →</a></span>
+              <span><Dot on={!!(process.env.WHOP_COMPANY_ID || st.whop_company_id)} />Company ID (biz_…): {process.env.WHOP_COMPANY_ID || st.whop_company_id ? <span className="mono">{process.env.WHOP_COMPANY_ID || st.whop_company_id}</span> : 'mungon (fusha "Whop" më sipër)'} · çmimet merren nga Robotët</span>
             </div>
           </li>
           <li>
