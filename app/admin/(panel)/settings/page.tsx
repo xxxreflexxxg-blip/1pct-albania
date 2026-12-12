@@ -23,7 +23,8 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
       <div className="top"><div><h1>Cilësimet</h1><p className="sub">Adresat ku klientët dërgojnë USDT. Rrjetet pa adresë nuk shfaqen si opsion në faqe.</p></div></div>
       {searchParams.ok && <div className="ok">U ruajt.</div>}
       {err === 'rate' && <div className="alert">Kursi duhet të jetë një numër midis 0.5 dhe 2 (p.sh. 1.08).</div>}
-      {err && err !== 'rate' && <div className="alert">Adresa {NETWORK_INFO[err as keyof typeof NETWORK_INFO]?.label} nuk duket e saktë. Kontrolloje dhe provo përsëri.</div>}
+      {err === 'tg' && <div className="alert">Username-i i Telegramit nuk duket i saktë (5–32 shkronja, numra ose _, p.sh. @OneGG_Support).</div>}
+      {err && err !== 'rate' && err !== 'tg' && <div className="alert">Adresa {NETWORK_INFO[err as keyof typeof NETWORK_INFO]?.label} nuk duket e saktë. Kontrolloje dhe provo përsëri.</div>}
 
       <form action={saveSettings} className="card" style={{ maxWidth: 900 }}>
         <h2 style={{ fontSize: 17, marginBottom: 6 }}>Portofolet USDT</h2>
@@ -46,11 +47,15 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         <div className="row small" style={{ marginTop: 12, gap: 16 }}>
           {robots.map((r) => <span key={r.name}>{r.name}: {money(r.price_cents)} → <strong className="mono">{usdtAmount(r.price_cents, rate)} USDT</strong></span>)}
         </div>
+        <h2 style={{ fontSize: 17, margin: '26px 0 6px' }}>Supporti në Telegram</h2>
+        <p className="small" style={{ margin: '0 0 12px' }}>Pas pagesës, klienti shtyp "Shkruaji supportit" dhe i hapet biseda me këtë llogari, me mesazhin e parë gati: <span className="mono">Përshëndetje! Porosia ime: GG-1108 (GG BOT 10). Sapo dërgova pagesën.</span> Përdor një llogari të veçantë për biznesin, jo llogarinë personale.</p>
+        <div style={{ maxWidth: 360 }}><label htmlFor="support_tg">Username i supportit</label><input id="support_tg" name="support_tg" defaultValue={st.support_tg ? '@' + st.support_tg : ''} placeholder="@OneGG_Support" /></div>
+        {st.support_tg && <div className="small" style={{ marginTop: 6 }}><a href={`https://t.me/${st.support_tg}`} target="_blank" rel="noopener">Provo linkun: t.me/{st.support_tg} ↗</a></div>}
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}><button className="btn btn-red">Ruaj</button></div>
       </form>
       <div id="telegram" className="card" style={{ maxWidth: 900, marginTop: 18 }}>
-        <h2 style={{ fontSize: 17, marginBottom: 6 }}>Telegram: boti dhe grupi i supportit</h2>
-        <p className="small" style={{ margin: '0 0 14px' }}>Klienti shtyp "Hap Telegramin" pas pagesës → boti e lidh me porosinë (kodi GG-…) → në grupin e supportit hapet një temë për atë porosi, me foton e pagesës. Ju shkruani në temë dhe mesazhi i shkon klientit.</p>
+        <h2 style={{ fontSize: 17, marginBottom: 6 }}>Telegram: njoftime në grupin e stafit <span className="small">(opsionale)</span></h2>
+        <p className="small" style={{ margin: '0 0 14px' }}>Nëse e aktivizon, çdo porosi e re hap një temë në grupin e stafit me të dhënat dhe <strong>foton e pagesës</strong>, që ta shihni menjëherë në Telegram. Klienti vazhdon t'i shkruajë direkt supportit (llogaria më sipër). Pa këtë pjesë, porositë dhe fotot i shihni vetëm te paneli.</p>
         {searchParams.tg === 'ok' && <div className="ok">Boti u aktivizua.</div>}
         {searchParams.tg === 'notoken' && <div className="alert">Mungon TELEGRAM_BOT_TOKEN në Vercel (hapi 1).</div>}
         {searchParams.tg === 'err' && <div className="alert">Telegrami ktheu gabim: {searchParams.m}</div>}

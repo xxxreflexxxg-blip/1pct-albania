@@ -183,6 +183,9 @@ export async function saveSettings(fd: FormData) {
   const rate = Number(String(fd.get('usdt_rate') || '1').replace(',', '.'));
   if (!(rate > 0.5 && rate < 2)) redirect('/admin/settings?err=rate');
   await setSetting('usdt_rate', String(rate));
+  const sup = String(fd.get('support_tg') || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
+  if (sup && !/^[A-Za-z0-9_]{5,32}$/.test(sup)) redirect('/admin/settings?err=tg');
+  await setSetting('support_tg', sup || null);
   revalidatePath('/admin/settings');
   redirect('/admin/settings?ok=1');
 }

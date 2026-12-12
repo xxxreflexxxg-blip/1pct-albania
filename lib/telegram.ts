@@ -153,3 +153,14 @@ export async function linkGroupCode() {
   await setSetting('tg_link_code', code);
   return code;
 }
+
+/** Username-i i llogarisë së supportit (vendoset te paneli → Cilësimet). */
+export async function supportUsername() {
+  const st = await getSettings();
+  return (st.support_tg || '').replace(/^@/, '').trim();
+}
+
+/** Linku që hap bisedën direkt me supportin, me mesazhin e parë të shkruar gati (kodi i porosisë). */
+export function supportChatUrl(username: string, text: string) {
+  return `https://t.me/${username}?text=${encodeURIComponent(text)}`;
+}

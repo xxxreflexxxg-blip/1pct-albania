@@ -1,5 +1,5 @@
 // Faqja publike thërret këtë kur klienti shtyp "Vazhdo te pagesa" (ose dërgon MT5 ID për FREE).
-import { botStartUrl } from '@/lib/telegram';
+import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createOrder } from '@/lib/orders';
@@ -51,12 +51,19 @@ export async function POST(req: Request) {
     }
 
     const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto });
+    const sup = await supportUsername();
+    const rname = await one<{ name: string }>('SELECT name FROM robots WHERE slug = $1', [b.robot]);
+    const firstMsg = b.method === 'FREE'
+      ? `Përshëndetje! Kërkesa ime për GG BOT FREE: GG-${o.number}. MT5 ID: ${b.mt5 || ''}`
+      : `Përshëndetje! Porosia ime: GG-${o.number} (${rname?.name || ''}). Sapo dërgova pagesën.`;
     return NextResponse.json({
       order: `GG-${o.number}`,
+      supportTg: sup ? '@' + sup : null,
+      firstMsg,
       key: o.token, // përdoret vetëm për të dërguar hash-in e transaksionit për këtë porosi
       payUrl: o.method === 'POK' ? r.pay_link_pok : o.method === 'CRYPTO' && !crypto ? r.pay_link_crypto : null,
       crypto: crypto && { network: crypto.network, label: NETWORK_INFO[crypto.network].label, chain: NETWORK_INFO[crypto.network].chain, amount: crypto.amount, currency: 'USDT', address: crypto.address },
-      telegramUrl: await botStartUrl(o.token),
+      telegramUrl: sup ? supportChatUrl(sup, firstMsg) : await botStartUrl(o.token),
     }, { status: 201, headers: h });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400, headers: h });
