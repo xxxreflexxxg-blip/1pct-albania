@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const pages = ['rezultatet', 'robot', 'pagesa', 'falas'];
 const nextConfig = {
-  experimental: { serverComponentsExternalPackages: ['@electric-sql/pglite', 'postgres'] },
+  serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   poweredByHeader: false,
   async headers() {
     const common = [

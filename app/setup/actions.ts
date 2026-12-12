@@ -1,5 +1,6 @@
 'use server';
 import bcrypt from 'bcryptjs';
+import { timingSafeEqual } from 'crypto';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
@@ -7,9 +8,15 @@ import { one, q } from '@/lib/db';
 import { ROBOTS, RESULTS } from '@/lib/seed-data';
 import { COOKIE, signSession } from '@/lib/session';
 
+function safeEqual(a: string, b: string) {
+  if (!a || !b) return false;
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
 export async function setupOwner(fd: FormData) {
   const token = String(fd.get('token') || '');
-  if (!process.env.SETUP_TOKEN || token !== process.env.SETUP_TOKEN) redirect('/setup?err=token');
+  if (!safeEqual(token, process.env.SETUP_TOKEN || '')) redirect('/setup?err=token');
   const count = await one<{ n: number }>('SELECT count(*)::int AS n FROM users');
   if (count && count.n > 0) redirect('/admin/login');
   const v = z.object({ name: z.string().trim().min(1).max(80), email: z.string().trim().email(), password: z.string().min(10) })
@@ -29,6 +36,6 @@ export async function setupOwner(fd: FormData) {
     }
   }
   const t = await signSession({ uid: u!.id, role: 'OWNER', name: v.data.name, email: v.data.email.toLowerCase() });
-  cookies().set(COOKIE, t, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 7 });
+  (await cookies()).set(COOKIE, t, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 7 });
   redirect('/admin');
 }

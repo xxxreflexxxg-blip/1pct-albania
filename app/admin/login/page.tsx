@@ -1,6 +1,7 @@
 import { login } from './actions';
 
-export default function Login({ searchParams }: { searchParams: { err?: string } }) {
+export default async function Login(props: { searchParams: Promise<{ err?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #D9262F22, transparent 60%), #05070A' }}>
       <form action={login} className="card" style={{ width: '100%', maxWidth: 400, padding: 32, display: 'grid', gap: 16 }}>

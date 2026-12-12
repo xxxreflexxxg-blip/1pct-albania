@@ -104,7 +104,8 @@ export async function handleWhopPayment(p: Pay) {
   const ch = p.checkout_configuration?.id || p.checkout_configuration_id || '';
   const o = await one<{ id: number; payment_status: string; whop_plan_id: string | null; number: number }>(
     `SELECT o.id, o.payment_status, r.whop_plan_id, o.number FROM orders o JOIN robots r ON r.id = o.robot_id
-     WHERE ($1 <> '' AND o.telegram_token = $1) OR ($2 <> '' AND o.whop_checkout_id = $2) LIMIT 1`,
+     WHERE ($1 <> '' AND o.telegram_token = $1) OR ($2 <> '' AND o.whop_checkout_id = $2)
+     ORDER BY (o.telegram_token = $1) DESC, o.created_at DESC LIMIT 1`,
     [String(md.order_key || ''), ch]);
   if (!o) return { ok: false, reason: 'porosia nuk u gjet' };
   if (o.payment_status === 'PAID') return { ok: true, reason: 'tashmë e paguar' };

@@ -5,7 +5,8 @@ import { TZ, money, eur, dt } from '@/lib/format';
 import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, PayBadge } from '@/components/ui';
 
-export default async function Dashboard({ searchParams }: { searchParams: { err?: string } }) {
+export default async function Dashboard(props: { searchParams: Promise<{ err?: string }> }) {
+  const searchParams = await props.searchParams;
   const s = await requireUser();
   const tz = [TZ];
   const today = await one<{ n: number; sum: number; free: number }>(

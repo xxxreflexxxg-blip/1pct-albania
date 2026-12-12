@@ -5,7 +5,8 @@ import { setupOwner } from './actions';
 export const dynamic = 'force-dynamic';
 
 // Faqe që përdoret VETËM një herë: krijon llogarinë e owner-it dhe robotët në databazën online.
-export default async function Setup({ searchParams }: { searchParams: { token?: string; err?: string } }) {
+export default async function Setup(props: { searchParams: Promise<{ token?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const n = await one<{ n: number }>('SELECT count(*)::int AS n FROM users');
   if (n && n.n > 0) redirect('/admin/login');
   const ok = !!process.env.SETUP_TOKEN && searchParams.token === process.env.SETUP_TOKEN;

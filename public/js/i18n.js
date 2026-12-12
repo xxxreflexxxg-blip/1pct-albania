@@ -258,6 +258,8 @@
     'Dërgo një foto (JPG, PNG ose WEBP).': 'Send a photo (JPG, PNG or WEBP).',
     'Fotoja është shumë e madhe (maks. 4 MB).': 'The photo is too large (max. 4 MB).',
     'Ke dërguar tashmë disa foto. Na shkruaj në Telegram.': 'You have already sent several photos. Message us on Telegram.',
+    'Kjo porosi nuk pranon më foto. Na shkruaj në Telegram.': 'This order no longer accepts photos. Message us on Telegram.',
+    'Porosia nuk u regjistrua. Provo përsëri pas pak.': 'The order was not registered. Please try again shortly.',
 
     // --- falas ---
     'Fillo falas': 'Start free',

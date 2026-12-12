@@ -143,3 +143,6 @@ ALTER TABLE robots ADD COLUMN IF NOT EXISTS whop_product_id TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_by TEXT;
 UPDATE orders SET paid_by = 'WHOP' WHERE paid_by IS NULL AND payment_status = 'PAID' AND payment_ref LIKE 'pay\_%';
 UPDATE orders SET paid_by = 'BLOCKCHAIN' WHERE paid_by IS NULL AND payment_status = 'PAID' AND tx_hash IS NOT NULL AND tx_hash = payment_ref;
+
+-- v8: sesionet e vjetra bëhen të pavlefshme kur ndryshon fjalëkalimi
+ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INT NOT NULL DEFAULT 0;

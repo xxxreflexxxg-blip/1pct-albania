@@ -12,11 +12,12 @@ const API = process.env.TRONGRID_API_BASE || 'https://api.trongrid.io';
 type Tx = { transaction_id: string; block_timestamp: number; to: string; type?: string; value: string; token_info?: { address?: string; decimals?: number } };
 
 export async function checkTrc20(opts: { force?: boolean } = {}) {
-  const pending = await q<{ id: number; crypto_amount: string; crypto_address: string; created_at: string }>(
-    `SELECT id, crypto_amount::text, crypto_address, created_at FROM orders
+  const pending = await q<{ id: number; crypto_amount: string; crypto_address: string; created_at: string; payment_status: string }>(
+    `SELECT id, crypto_amount::text, crypto_address, created_at, payment_status FROM orders
      WHERE payment_method = 'CRYPTO' AND crypto_network = 'TRC20' AND tx_hash IS NULL AND crypto_address IS NOT NULL
        AND (payment_status = 'PENDING' OR (payment_status = 'CANCELLED' AND auto_cancelled))
-       AND created_at > now() - interval '7 days' ORDER BY created_at`);
+       AND created_at > now() - interval '7 days'
+     ORDER BY (payment_status = 'PENDING') DESC, created_at DESC`);
   if (!pending.length) return { checked: 0, matched: 0 };
   if (!opts.force) {
     const st = await getSettings();

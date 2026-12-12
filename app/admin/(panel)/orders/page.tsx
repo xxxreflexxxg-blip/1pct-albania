@@ -8,7 +8,8 @@ import { deleteOrders, deleteSamples, setInstall, setPayment } from '../actions'
 
 type SP = { pay?: string; install?: string; method?: string; robot?: string; q?: string; mine?: string; ok?: string; n?: string; err?: string };
 
-export default async function Orders({ searchParams: sp }: { searchParams: SP }) {
+export default async function Orders(props: { searchParams: Promise<SP> }) {
+  const sp = await props.searchParams;
   const s = await requireUser();
   const where: string[] = []; const p: unknown[] = [];
   if (sp.pay) { p.push(sp.pay); where.push(`o.payment_status = $${p.length}`); }

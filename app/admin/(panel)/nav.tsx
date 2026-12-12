@@ -1,4 +1,5 @@
 'use client';
+import type React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -13,7 +14,7 @@ const I = {
 
 export default function Nav({ owner }: { owner: boolean }) {
   const p = usePathname();
-  const items: [string, string, JSX.Element, boolean][] = [
+  const items: [string, string, React.JSX.Element, boolean][] = [
     ['/admin', 'Përmbledhje', I.home, true],
     ['/admin/orders', 'Porositë', I.orders, true],
     ['/admin/robots', 'Robotët', I.robots, owner],

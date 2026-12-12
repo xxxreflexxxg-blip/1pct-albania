@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (secret && req.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
-  const trc20 = await checkTrc20({ force: true }).catch((e) => ({ error: (e as Error).message }));
+  const trc20 = await checkTrc20({ force: !!secret }).catch((e) => ({ error: (e as Error).message }));
   const cleanup = await runCleanup({ force: !!secret }).catch((e) => ({ error: (e as Error).message }));
   return NextResponse.json({ ok: true, trc20, cleanup });
 }

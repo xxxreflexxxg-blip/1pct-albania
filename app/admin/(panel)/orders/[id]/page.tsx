@@ -15,7 +15,9 @@ const EV: Record<string, string> = {
   ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', AUTO_CANCELLED: 'Anulim automatik', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
-export default async function OrderPage({ params, searchParams }: { params: { id: string }; searchParams?: { err?: string } }) {
+export default async function OrderPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const me = await requireUser();
   const o = await one<OrderRow>(`${ORDER_SELECT} WHERE o.id = $1`, [Number(params.id)]);
   if (!o) notFound();

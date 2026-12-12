@@ -9,7 +9,8 @@ import { CANCEL_AFTER_HOURS } from '@/lib/cleanup';
 import { headers } from 'next/headers';
 import { runChecksNow } from '../actions';
 
-export default async function Settings({ searchParams }: { searchParams: { ok?: string; err?: string; tg?: string; m?: string } }) {
+export default async function Settings(props: { searchParams: Promise<{ ok?: string; err?: string; tg?: string; m?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireOwner();
   const st = await getSettings();
   const rate = Number(st.usdt_rate || '1');
@@ -21,7 +22,7 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
   const hookOk = !!hook?.url && hook.url.endsWith('/api/telegram/webhook');
   const code = hasToken && hookOk && !st.tg_group_id ? await linkGroupCode() : st.tg_link_code;
   const bot = st.tg_bot_username;
-  const hh = headers();
+  const hh = await headers();
   const host = hh.get('x-forwarded-host') || hh.get('host') || 'oneggbot.com';
   const site = `${hh.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`;
   const whopRobots = await q<{ name: string; whop_plan_id: string | null; price_cents: number }>('SELECT name, whop_plan_id, price_cents FROM robots WHERE active AND price_cents > 0 ORDER BY sort_order');

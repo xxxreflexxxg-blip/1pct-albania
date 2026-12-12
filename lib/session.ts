@@ -1,7 +1,7 @@
 // Pjesa e sesionit që punon edhe në middleware (edge): vetëm JWT.
 import { SignJWT, jwtVerify } from 'jose';
 
-export type Session = { uid: number; role: 'OWNER' | 'SUPPORT'; name: string; email: string };
+export type Session = { uid: number; role: 'OWNER' | 'SUPPORT'; name: string; email: string; sv?: number };
 export const COOKIE = 'gg_session';
 
 function key() {

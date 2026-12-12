@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 import { newOrder } from '../../actions';
 
 export default async function NewOrder() {
-  await requireUser();
+  const me = await requireUser();
   const robots = await q<{ id: number; name: string; price_cents: number }>('SELECT id, name, price_cents FROM robots WHERE active ORDER BY sort_order');
   return (
     <>
@@ -21,7 +21,7 @@ export default async function NewOrder() {
         </div>
         <div style={{ marginTop: 14 }}><label htmlFor="note">Shënim (opsional)</label><textarea id="note" name="note" /></div>
         <div className="row" style={{ marginTop: 16, justifyContent: 'space-between' }}>
-          <label className="row" style={{ margin: 0, fontWeight: 500 }}><input type="checkbox" name="paid" style={{ width: 18, minHeight: 18 }} /> Pagesa është marrë tashmë</label>
+          {me.role === 'OWNER' && <label className="row" style={{ margin: 0, fontWeight: 500 }}><input type="checkbox" name="paid" style={{ width: 18, minHeight: 18 }} /> Pagesa është marrë tashmë</label>}
           <button className="btn btn-red">Krijo porosinë</button>
         </div>
       </form>

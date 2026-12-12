@@ -5,7 +5,8 @@ import { addUser, resetPassword, toggleUser } from '../actions';
 
 const MSG: Record<string, string> = { exists: 'Ky email ekziston.', self: 'Nuk mund ta çaktivizosh llogarinë tënde.', short: 'Fjalëkalimi duhet të ketë të paktën 10 karaktere.' };
 
-export default async function Team({ searchParams }: { searchParams: { ok?: string; err?: string } }) {
+export default async function Team(props: { searchParams: Promise<{ ok?: string; err?: string }> }) {
+  const searchParams = await props.searchParams;
   const s = await requireOwner();
   const users = await q<{ id: number; name: string; email: string; role: string; active: boolean; created_at: string; open: number; done: number }>(
     `SELECT u.*, (SELECT count(*)::int FROM orders o WHERE o.assigned_to = u.id AND o.install_status <> 'DONE' AND o.payment_status = 'PAID') AS open,

@@ -78,8 +78,9 @@ export async function newOrder(fd: FormData) {
     mt5: z.string().max(40).optional(), method: z.enum(['WHOP', 'POK', 'CRYPTO', 'FREE', 'MANUAL']), paid: z.string().optional(), note: z.string().max(2000).optional(),
   }).parse(Object.fromEntries(fd));
   const o = await createOrder({ robotId: v.robot, name: v.name, email: v.email, telegram: v.telegram, mt5Id: v.mt5, method: v.method, source: 'MANUAL', userId: s.uid, notes: v.note || null });
-  if (v.paid === 'on') {
-    await q(`UPDATE orders SET payment_status='PAID', paid_at=now() WHERE id=$1`, [o.id]);
+  // vetëm owner-i mund ta krijojë porosinë si "të paguar"
+  if (v.paid === 'on' && s.role === 'OWNER') {
+    await q(`UPDATE orders SET payment_status='PAID', paid_at=now(), paid_by='MANUAL' WHERE id=$1`, [o.id]);
     await logEvent(o.id, 'PAID', 'Shënuar si e paguar gjatë krijimit', s.uid);
   }
   revalidatePath('/admin', 'layout');
@@ -174,7 +175,7 @@ export async function toggleUser(fd: FormData) {
   const s = await requireOwner();
   const uid = id(fd);
   if (uid === s.uid) redirect('/admin/team?err=self');
-  await q('UPDATE users SET active = NOT active WHERE id = $1', [uid]);
+  await q('UPDATE users SET active = NOT active, session_version = session_version + 1 WHERE id = $1', [uid]);
   revalidatePath('/admin/team');
   redirect('/admin/team');
 }
@@ -183,7 +184,7 @@ export async function resetPassword(fd: FormData) {
   await requireOwner();
   const uid = id(fd); const p = String(fd.get('password') || '');
   if (p.length < 10) redirect('/admin/team?err=short');
-  await q('UPDATE users SET password_hash = $2 WHERE id = $1', [uid, await bcrypt.hash(p, 12)]);
+  await q('UPDATE users SET password_hash = $2, session_version = session_version + 1 WHERE id = $1', [uid, await bcrypt.hash(p, 12)]);
   redirect('/admin/team?ok=pw');
 }
 
@@ -220,7 +221,7 @@ export async function activateBot() {
   try {
     const me = await tg<{ username: string }>('getMe', {});
     await setSetting('tg_bot_username', me.username);
-    const h = headers();
+    const h = await headers();
     const host = h.get('x-forwarded-host') || h.get('host') || '';
     const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
     const site = `${proto}://${host}`;

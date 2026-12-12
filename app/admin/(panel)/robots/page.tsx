@@ -22,7 +22,8 @@ function Fields({ r }: { r?: R }) {
   );
 }
 
-export default async function Robots({ searchParams }: { searchParams: { ok?: string } }) {
+export default async function Robots(props: { searchParams: Promise<{ ok?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireOwner();
   const robots = await q<R>(`SELECT r.*, (SELECT count(*)::int FROM orders o WHERE o.robot_id = r.id AND o.payment_status = 'PAID') AS sold FROM robots r ORDER BY sort_order, id`);
   return (

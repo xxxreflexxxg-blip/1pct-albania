@@ -29,7 +29,8 @@ export async function OPTIONS(req: Request) {
 /** Shumë unike në USDT: p.sh. 594.37, që asnjë porosi tjetër e hapur të mos ketë të njëjtën. */
 async function uniqueAmount(base: number, net: string) {
   const taken = new Set((await q<{ c: string }>(
-    `SELECT crypto_amount::text AS c FROM orders WHERE crypto_network = $1 AND payment_status = 'PENDING' AND created_at > now() - interval '7 days'`, [net])).map((r) => Number(r.c).toFixed(2)));
+    `SELECT crypto_amount::text AS c FROM orders WHERE crypto_network = $1 AND tx_hash IS NULL AND crypto_amount IS NOT NULL
+       AND (payment_status = 'PENDING' OR (payment_status = 'CANCELLED' AND auto_cancelled)) AND created_at > now() - interval '7 days'`, [net])).map((r) => Number(r.c).toFixed(2)));
   for (let i = 0; i < 60; i++) {
     const v = (base + (1 + Math.floor(Math.random() * 99)) / 100).toFixed(2);
     if (!taken.has(v)) return Number(v);
@@ -112,6 +113,10 @@ export async function POST(req: Request) {
       telegramUrl: sup ? supportChatUrl(sup, firstMsg) : await botStartUrl(o.token),
     }, { status: 201, headers: h });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400, headers: h });
+    const msg = (e as Error).message;
+    // mesazhet tona shkojnë te klienti; gabimet e brendshme (databaza etj.) jo
+    if (msg === 'Roboti nuk u gjet') return NextResponse.json({ error: msg }, { status: 400, headers: h });
+    console.error('[orders]', msg);
+    return NextResponse.json({ error: 'Porosia nuk u regjistrua. Provo përsëri pas pak.' }, { status: 500, headers: h });
   }
 }

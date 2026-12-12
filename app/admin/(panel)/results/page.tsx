@@ -5,7 +5,8 @@ import { deleteResult, saveResult } from '../actions';
 
 type Res = { id: number; robot_id: number; robot: string; period: string; source: string; return_pct: string; max_dd_pct: string; trades: number; win_pct: string | null; lot: string | null; from_date: string | null; to_date: string | null; verify_url: string | null; updated_at: string };
 
-export default async function Results({ searchParams }: { searchParams: { ok?: string } }) {
+export default async function Results(props: { searchParams: Promise<{ ok?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireOwner();
   const robots = await q<{ id: number; name: string }>('SELECT id, name FROM robots ORDER BY sort_order');
   const rows = await q<Res>(`SELECT x.*, r.name AS robot FROM results x JOIN robots r ON r.id = x.robot_id ORDER BY r.sort_order DESC, x.source, CASE x.period WHEN '30D' THEN 1 WHEN '90D' THEN 2 ELSE 3 END`);
