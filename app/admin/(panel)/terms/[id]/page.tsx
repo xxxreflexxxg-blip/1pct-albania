@@ -14,7 +14,7 @@ import Countdown from '@/components/countdown';
 import { confirmActivation, decideRefund, saveRefund, sendActivation } from '../actions';
 
 const ERR: Record<string, string> = {
-  notpaid: 'Porosia nuk është e paguar: instalimi nuk mund të konfirmohet.', notactivated: 'Konfirmo fillimisht instalimin dhe aktivizimin.',
+  notpaid: 'Porosia nuk është e paguar: instalimi nuk mund të konfirmohet.', needslogin: 'Email-i i kësaj porosie i përket një llogarie ekzistuese: blerja dorëzohet vetëm pasi klienti të hyjë në llogari.', notactivated: 'Konfirmo fillimisht instalimin dhe aktivizimin.',
   nochannel: 'Nuk ka kanal automatik (email ose bot Telegram i lidhur me klientin). Dërgoje me dorë dhe regjistroje më poshtë.',
   confirm: 'Shëno kutinë që konfirmon se mesazhi u dërgua.', type: 'Zgjidh llojin e kërkesës.', date: 'Data e kërkesës nuk është e saktë.',
   amount: 'Shuma nuk është e saktë.', taxnote: 'Për taksat e pakthyeshme shkruaj dokumentin / arsyen.', norequest: 'Regjistro fillimisht kërkesën për rimbursim.',

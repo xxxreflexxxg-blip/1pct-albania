@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { dt, money } from '@/lib/format';
 import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
+import { CUST_LABEL } from '@/lib/format';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
 import { NETWORK_INFO, type Network } from '@/lib/settings';
 import { botUsername } from '@/lib/telegram';
@@ -19,7 +20,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
   const params = await props.params;
   const searchParams = await props.searchParams;
   const me = await requireUser();
-  const o = await one<OrderRow>(`${ORDER_SELECT} WHERE o.id = $1`, [Number(params.id)]);
+  const o = await one<OrderRow & { account_status?: string | null; delivery_method?: string | null }>(`${ORDER_SELECT} WHERE o.id = $1`, [Number(params.id)]);
   if (!o) notFound();
   const events = await q<{ id: number; type: string; message: string | null; created_at: string; name: string | null }>(
     'SELECT e.*, u.name FROM order_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.order_id = $1 ORDER BY e.created_at DESC', [o.id]);
@@ -28,6 +29,9 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
   const botUser = await botUsername();
   const topicUrl = o.telegram_topic_chat && o.telegram_topic_id ? `https://t.me/c/${o.telegram_topic_chat.replace(/^-100/, '')}/${o.telegram_topic_id}` : null;
   const H = (n: string, v: string | number) => <input type="hidden" name={n} value={v} />;
+  const extra = await one<{ account_status: string | null; delivery_method: string | null; customer_id: number | null }>('SELECT account_status, delivery_method, customer_id FROM orders WHERE id = $1', [o.id]);
+  Object.assign(o, extra);
+  const acct = extra?.customer_id ? await one<{ id: number; email: string; status: string }>('SELECT id, email, status FROM customers WHERE id = $1', [extra.customer_id]) : null;
 
   return (
     <>
@@ -76,6 +80,10 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
               <dt>Telegram bot</dt><dd>{o.telegram_chat_id ? <span className="b b-blue">E lidhur</span> : <span className="small">Klienti ende s'e ka hapur botin</span>}
                 {topicUrl && <div style={{ marginTop: 6 }}><a href={topicUrl} target="_blank" rel="noopener">Hap temën në grupin e supportit ↗</a></div>}
                 {botUser && !o.telegram_chat_id && <div className="small" style={{ marginTop: 6 }}>Linku për klientin: <span className="mono" style={{ userSelect: 'all' }}>https://t.me/{botUser}?start={o.telegram_token}</span></div>}</dd>
+              <dt>Llogaria</dt><dd>{acct ? <><Link href={`/admin/customers/${acct.id}`}>{acct.email}</Link> <span className={`b ${acct.status === 'ACTIVE' ? 'b-green' : acct.status === 'PENDING' ? 'b-gold' : 'b-gray'}`}>{CUST_LABEL[acct.status]}</span></>
+                : o.account_status === 'NEEDS_LOGIN' ? <span className="b b-red">PRET HYRJEN E KLIENTIT</span> : <span className="small">{o.payment_status === 'PAID' ? 'Pa llogari' : 'Krijohet pas pagesës'}</span>}
+                {o.account_status === 'NEEDS_LOGIN' && <div className="small" style={{ marginTop: 6 }}>Ky email ka llogari. Blerja lidhet dhe dorëzohet vetëm pasi pronari të hyjë në llogari: mos e instaloni para kësaj.</div>}
+                {o.delivery_method && !acct && <div className="small" style={{ marginTop: 6 }}>Udhëzimet: {o.delivery_method === 'TELEGRAM' ? 'Telegram' : 'Email'}</div>}</dd>
             </dl>
           </div>
 

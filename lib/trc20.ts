@@ -5,6 +5,7 @@ import { one, q } from './db';
 import { logEvent } from './orders';
 import { getSettings, setSetting } from './settings';
 import { onPaid } from './telegram';
+import { fulfillOrder } from './accounts';
 
 const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 const API = process.env.TRONGRID_API_BASE || 'https://api.trongrid.io';
@@ -58,6 +59,7 @@ export async function checkTrc20(opts: { force?: boolean } = {}) {
       if (!upd) continue;
       matched++;
       await logEvent(o.id, 'PAID', `Verifikuar automatikisht në blockchain (TRC20): ${(got / 100).toFixed(2)} USDT`, null);
+      await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
       await onPaid(o.id, 'blockchain (automatikisht)').catch(() => {});
     }
   }

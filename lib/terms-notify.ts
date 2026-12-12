@@ -23,7 +23,7 @@ export const emailEnabled = () => !!(process.env.RESEND_API_KEY && process.env.M
 
 /** Dërgon email-in përmes Resend (RESEND_API_KEY + MAIL_FROM në Vercel). Kthen id-në e mesazhit. */
 export async function sendEmail(to: string, subject: string, text: string) {
-  const r = await fetch('https://api.resend.com/emails', {
+  const r = await fetch((process.env.RESEND_API_BASE || 'https://api.resend.com') + '/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, text, reply_to: process.env.MAIL_REPLY_TO || undefined }),

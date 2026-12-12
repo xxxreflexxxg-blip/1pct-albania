@@ -7,6 +7,8 @@ import { corsHeaders } from '@/lib/cors';
 import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount, type Network } from '@/lib/settings';
 import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
 import { TERMS_VERSION, recordAcceptance } from '@/lib/terms';
+import { getCustomer } from '@/lib/customer-session';
+import { ACCOUNT_EXISTS_MSG, findCustomerByEmail } from '@/lib/accounts';
 import { createCheckout, parsePlanId, whopCompanyId, whopEnabled, type WhopPlan } from '@/lib/whop';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +23,7 @@ const Body = z.object({
   mt5: z.string().trim().regex(/^\d{4,15}$/).optional(),
   website: z.string().optional(),
   lang: z.enum(['en', 'sq']).optional(),
+  delivery: z.enum(['EMAIL', 'TELEGRAM']).optional(), // si i merr klienti udhëzimet e llogarisë
   // pranimi i kushteve: i detyrueshëm për çdo blerje me pagesë
   terms: z.object({ accepted: z.literal(true), version: z.string().max(20) }).optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
 });
@@ -50,6 +53,13 @@ export async function POST(req: Request) {
   const b = parsed.data;
   if (b.website) return NextResponse.json({ error: 'Kërkesa u refuzua.' }, { status: 400, headers: h });
   if (b.method === 'POK') b.method = 'WHOP';
+  // llogaria: klient i kyçur → email-i merret nga llogaria; mysafir me email ekzistues → duhet të hyjë fillimisht
+  const me = await getCustomer();
+  if (me) { b.email = me.email; }
+  else if (b.method !== 'FREE') {
+    const ex = await findCustomerByEmail(b.email);
+    if (ex) return NextResponse.json({ error: ACCOUNT_EXISTS_MSG, code: 'ACCOUNT_EXISTS' }, { status: 409, headers: h });
+  }
   if (b.method !== 'FREE') {
     if (!b.terms || b.terms.accepted !== true) return NextResponse.json({ error: 'Duhet të pranosh kushtet e shërbimit dhe të rimbursimit para pagesës.', code: 'TERMS_REQUIRED' }, { status: 400, headers: h });
     if (b.terms.version !== TERMS_VERSION) return NextResponse.json({ error: 'Kushtet e shërbimit janë përditësuar. Rifresko faqen dhe lexoji përsëri.', code: 'TERMS_OUTDATED' }, { status: 409, headers: h });
@@ -86,6 +96,8 @@ export async function POST(req: Request) {
     }
 
     const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto, ip });
+    await q('UPDATE orders SET customer_id = $2, delivery_method = $3, customer_lang = $4, account_status = $5 WHERE id = $1',
+      [o.id, me ? me.id : null, me ? null : b.delivery || 'EMAIL', b.lang === 'sq' ? 'sq' : 'en', me ? 'LINKED' : 'GUEST']);
 
     // pranimi ruhet PARA se të krijohet linku i pagesës; pa të porosia nuk vazhdon
     if (o.method !== 'FREE') {
@@ -124,6 +136,7 @@ export async function POST(req: Request) {
       order: `GG-${o.number}`,
       supportTg: sup ? '@' + sup : null,
       firstMsg,
+      account: me ? { signedIn: true, email: me.email } : { signedIn: false, delivery: b.delivery || 'EMAIL', botUrl: b.delivery === 'TELEGRAM' ? await botStartUrl(o.token) : null },
       key: o.token, // për foton e pagesës dhe kontrollin e statusit të kësaj porosie
       payUrl: o.method === 'WHOP' ? payUrl : o.method === 'CRYPTO' && !crypto ? r.pay_link_crypto : null,
       auto: auto || (crypto?.network === 'TRC20'), // pagesa konfirmohet vetë

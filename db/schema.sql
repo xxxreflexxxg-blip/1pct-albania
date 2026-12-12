@@ -211,3 +211,60 @@ BEGIN RAISE EXCEPTION 'terms snapshot is immutable'; END $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS terms_snapshot_lock_trg ON terms_snapshots;
 CREATE TRIGGER terms_snapshot_lock_trg BEFORE UPDATE OR DELETE ON terms_snapshots FOR EACH ROW EXECUTE FUNCTION terms_snapshot_lock();
 ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS note TEXT;
+
+-- v10: llogaritë e klientëve (të ndara nga stafi), token-at e aktivizimit, lidhja me porositë
+CREATE TABLE IF NOT EXISTS customers (
+  id                SERIAL PRIMARY KEY,
+  email             TEXT NOT NULL,
+  name              TEXT NOT NULL,
+  password_hash     TEXT,
+  status            TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','ACTIVE','DISABLED')),
+  email_verified_at TIMESTAMPTZ,
+  telegram_chat_id  TEXT,
+  telegram_username TEXT,
+  delivery_method   TEXT NOT NULL DEFAULT 'EMAIL' CHECK (delivery_method IN ('EMAIL','TELEGRAM')),
+  lang              TEXT NOT NULL DEFAULT 'en',
+  session_version   INT NOT NULL DEFAULT 0,
+  created_from_order INT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  activated_at      TIMESTAMPTZ,
+  last_login_at     TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS customers_email_uq ON customers (lower(email));
+CREATE TABLE IF NOT EXISTS customer_tokens (
+  id          SERIAL PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  purpose     TEXT NOT NULL CHECK (purpose IN ('ACTIVATE','RESET','TGLINK','VERIFY')),
+  token_hash  TEXT NOT NULL UNIQUE,
+  channel     TEXT,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS customer_tokens_cust_idx ON customer_tokens(customer_id, purpose);
+CREATE TABLE IF NOT EXISTS customer_email_changes (
+  id          SERIAL PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  old_email   TEXT NOT NULL,
+  new_email   TEXT NOT NULL,
+  changed_by  INT REFERENCES users(id),
+  reason      TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id INT REFERENCES customers(id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_method TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS account_status TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_failed_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_lang TEXT;
+CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders(customer_id, created_at);
+CREATE INDEX IF NOT EXISTS orders_email_lower_idx ON orders(lower(customer_email));
+-- email-i i llogarisë nuk ndryshon, përveç korrigjimit nga administratori (që regjistrohet te customer_email_changes)
+CREATE OR REPLACE FUNCTION customer_email_lock() RETURNS trigger AS $$
+BEGIN
+  IF lower(NEW.email) <> lower(OLD.email) AND current_setting('gg.email_correction', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'customer email is locked';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS customer_email_lock_trg ON customers;
+CREATE TRIGGER customer_email_lock_trg BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION customer_email_lock();

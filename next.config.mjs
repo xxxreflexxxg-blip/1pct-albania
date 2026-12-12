@@ -14,6 +14,8 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: common },
       // paneli: pa iframe, pa indeksim në Google, pa cache
+      { source: '/account/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/account', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/admin/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/setup', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];

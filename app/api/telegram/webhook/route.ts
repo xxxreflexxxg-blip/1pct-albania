@@ -8,6 +8,7 @@ import { one, q } from '@/lib/db';
 import { logEvent } from '@/lib/orders';
 import { getSettings, setSetting } from '@/lib/settings';
 import { esc, ensureTopic, getOrder, onInstalled, onPaid, summary, tg, tgEnabled, webhookSecret } from '@/lib/telegram';
+import { fulfillOrder, sendActivation, consumeToken } from '@/lib/accounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +58,27 @@ async function linkCustomer(m: Msg, orderId: number) {
     '\n\nMund të shkruash këtu çdo pyetje, ose të dërgosh foto (p.sh. foton e pagesës ose ID-në e MT5).');
   const t = await ensureTopic(orderId);
   if (t) await say(t.group, `🔗 Klienti u lidh me botin${user ? ' (' + esc(user) + ')' : ''}. Çdo mesazh që shkruani këtu i shkon atij.`, Number(t.topic));
+  await deliverPendingActivation(orderId, chat, m.from?.username || null);
+}
+
+/** Klienti zgjodhi Telegramin për udhëzimet e llogarisë: pasi hap botin nga linku i porosisë, i dërgohet linku i aktivizimit. */
+async function deliverPendingActivation(orderId: number, chat: string, username: string | null) {
+  const o = await one<{ customer_id: number | null; delivery_method: string | null; payment_status: string }>('SELECT customer_id, delivery_method, payment_status FROM orders WHERE id = $1', [orderId]);
+  if (!o || o.delivery_method !== 'TELEGRAM' || o.payment_status !== 'PAID') return;
+  if (!o.customer_id) { await fulfillOrder(orderId).catch(() => {}); return; } // krijohet tani dhe dërgohet me chat-in e sapolidhur
+  const c = await one<{ id: number; status: string; telegram_chat_id: string | null }>('SELECT id, status, telegram_chat_id FROM customers WHERE id = $1', [o.customer_id]);
+  if (!c || c.status !== 'PENDING' || (c.telegram_chat_id && c.telegram_chat_id !== chat)) return;
+  await q('UPDATE customers SET telegram_chat_id = $2, telegram_username = COALESCE($3, telegram_username) WHERE id = $1', [c.id, chat, username ? '@' + username : null]);
+  await sendActivation(c.id, { force: 'TELEGRAM' }).catch((e) => console.error('[tg activation]', (e as Error).message));
+}
+
+/** /start c<token> nga paneli i llogarisë: lidh Telegramin me llogarinë (token njëpërdorimësh, 30 min). */
+async function linkAccount(m: Msg, raw: string) {
+  const chat = String(m.chat.id);
+  const t = await consumeToken(raw, 'TGLINK');
+  if (!t) return say(chat, 'Ky link ka skaduar ose është përdorur. Hap sërish llogarinë → "Connect Telegram". / This link has expired or was already used. Open your account → "Connect Telegram" again.');
+  await q('UPDATE customers SET telegram_chat_id = $2, telegram_username = $3 WHERE id = $1', [t.customer_id, chat, m.from?.username ? '@' + m.from.username : null]);
+  return say(chat, '✅ Telegrami u lidh me llogarinë tënde në 1% Albania. Këtu do të marrësh njoftimet dhe linket e sigurta. / Telegram is now connected to your 1% Albania account.');
 }
 
 async function onPrivate(m: Msg) {
@@ -69,6 +91,7 @@ async function onPrivate(m: Msg) {
       const o = await one<{ id: number }>('SELECT id FROM orders WHERE telegram_token = $1', [code]);
       if (o) return linkCustomer(m, o.id);
     }
+    if (/^c[A-Za-z0-9_-]{30,63}$/.test(code)) return linkAccount(m, code.slice(1));
     return say(chat, HELP);
   }
 
@@ -123,6 +146,7 @@ async function onGroup(m: Msg) {
     await q(`UPDATE orders SET payment_status = 'PAID', paid_at = COALESCE(paid_at, now()), paid_by = COALESCE(paid_by, 'MANUAL'), updated_at = now() WHERE id = $1`, [o.id]);
     await logEvent(o.id, 'PAID', 'Nga Telegram: ' + who, null);
     revalidatePath('/admin', 'layout');
+    await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
     return onPaid(o.id, who);
   }
   if (cmd === '/instaluar') {

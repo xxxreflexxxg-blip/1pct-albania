@@ -7,6 +7,7 @@ import { requireOwner, requireUser } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { createOrder, logEvent } from '@/lib/orders';
 import { onInstalled, onPaid } from '@/lib/telegram';
+import { fulfillOrder } from '@/lib/accounts';
 
 const id = (fd: FormData, k = 'id') => { const n = Number(fd.get(k)); if (!Number.isInteger(n) || n <= 0) throw new Error('ID e pavlefshme'); return n; };
 const back = (fd: FormData, fallback: string) => { const b = String(fd.get('back') || ''); return b.startsWith('/admin') ? b : fallback; };
@@ -23,7 +24,7 @@ export async function setPayment(fd: FormData) {
            paid_by = CASE WHEN $2 = 'PAID' THEN COALESCE(paid_by, 'MANUAL') ELSE NULL END,
            payment_ref = COALESCE($3, payment_ref), updated_at = now() WHERE id = $1`, [oid, status, ref]);
   await logEvent(oid, status === 'PAID' ? 'PAID' : 'PAYMENT_' + status, ref ? 'Ref: ' + ref : null, s.uid);
-  if (status === 'PAID' && before?.payment_status !== 'PAID') await onPaid(oid, s.name).catch(() => {});
+  if (status === 'PAID' && before?.payment_status !== 'PAID') { await fulfillOrder(oid).catch((e) => console.error('[fulfill]', e.message)); await onPaid(oid, s.name).catch(() => {}); }
   revalidatePath('/admin', 'layout');
   redirect(back(fd, `/admin/orders/${oid}`));
 }
@@ -82,6 +83,7 @@ export async function newOrder(fd: FormData) {
   if (v.paid === 'on' && s.role === 'OWNER') {
     await q(`UPDATE orders SET payment_status='PAID', paid_at=now(), paid_by='MANUAL' WHERE id=$1`, [o.id]);
     await logEvent(o.id, 'PAID', 'Shënuar si e paguar gjatë krijimit', s.uid);
+    await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
   }
   revalidatePath('/admin', 'layout');
   redirect(`/admin/orders/${o.id}`);

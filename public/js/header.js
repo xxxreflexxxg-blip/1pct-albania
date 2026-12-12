@@ -38,6 +38,17 @@
   ].join('\n');
   document.head.appendChild(css);
 
+  // lidhja "Llogaria" (para butonit kryesor), në të gjitha faqet me menu
+  if (nav && !nav.querySelector('a[href="/account"]')) {
+    var acc = document.createElement('a');
+    acc.href = '/account';
+    acc.setAttribute('data-noi18n', '');
+    acc.textContent = (window.GG_LANG || 'en') === 'en' ? 'My account' : 'Llogaria';
+    acc.style.cssText = 'color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px';
+    var cta = nav.querySelector('a.btn');
+    nav.insertBefore(acc, cta || null);
+  }
+
   // pa menu (p.sh. faqja e pagesës): vetëm rregullimet e mësipërme
   if (!nav) return;
 

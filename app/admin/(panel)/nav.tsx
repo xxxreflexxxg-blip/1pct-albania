@@ -19,6 +19,7 @@ export default function Nav({ owner }: { owner: boolean }) {
     ['/admin', 'Përmbledhje', I.home, true],
     ['/admin/orders', 'Porositë', I.orders, true],
     ['/admin/terms', 'Terms Acceptance', I.terms, true],
+    ['/admin/customers', 'Klientët', I.team, true],
     ['/admin/robots', 'Robotët', I.robots, owner],
     ['/admin/results', 'Rezultatet', I.results, owner],
     ['/admin/team', 'Ekipi', I.team, owner],

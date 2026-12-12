@@ -5,6 +5,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { one, q } from './db';
 import { logEvent } from './orders';
 import { onPaid } from './telegram';
+import { fulfillOrder } from './accounts';
 
 const API = process.env.WHOP_API_BASE || 'https://api.whop.com/api/v1';
 export const whopEnabled = () => !!(process.env.WHOP_API_KEY || '').trim();
@@ -126,9 +127,21 @@ export async function handleWhopPayment(p: Pay) {
     await logEvent(o.id, 'PAID', `Konfirmuar automatikisht nga Whop (${p.id || 'pagesë'})`, null);
     const acc = await one('SELECT 1 FROM terms_acceptances WHERE order_id = $1', [o.id]);
     if (!acc) await logEvent(o.id, 'NOTE', '⚠️ Pagesa erdhi, por porosia nuk ka pranim të kushteve të shërbimit.', null);
+    await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
     await onPaid(o.id, 'Whop (automatikisht)').catch(() => {});
   }
   return { ok: true };
+}
+
+/** Pagesë e dështuar në Whop: shënohet te porosia (klienti e sheh te historia), porosia mbetet e hapur për një provë tjetër. */
+export async function handleWhopFailed(p: Pay) {
+  const md = (p.metadata || {}) as Record<string, string>;
+  const ch = p.checkout_configuration?.id || p.checkout_configuration_id || '';
+  const o = await one<{ id: number }>(`UPDATE orders SET payment_failed_at = now(), updated_at = now()
+     WHERE id = (SELECT id FROM orders WHERE (($1 <> '' AND telegram_token = $1) OR ($2 <> '' AND whop_checkout_id = $2)) AND payment_status = 'PENDING' ORDER BY created_at DESC LIMIT 1)
+     RETURNING id`, [String(md.order_key || ''), ch]);
+  if (o) await logEvent(o.id, 'NOTE', `Whop: pagesa dështoi (${p.id || ''}). Porosia mbetet e hapur.`, null);
+  return { ok: !!o };
 }
 
 /** Ruaj id-në e eventit që të mos përpunohet dy herë (Whop mund ta dërgojë më shumë se një herë). */

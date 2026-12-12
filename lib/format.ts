@@ -31,3 +31,4 @@ export function amt(cents: number | null | undefined, currency = 'EUR') {
   if (cents == null) return '—';
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
 }
+export const CUST_LABEL: Record<string, string> = { PENDING: 'Pa aktivizuar', ACTIVE: 'Aktive', DISABLED: 'Çaktivizuar' };

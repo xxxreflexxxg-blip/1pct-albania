@@ -67,6 +67,9 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 .proof-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 </style>
 <style>
+.acct-hint{margin:8px 0 0;font-size:13px;color:#8E97A3}.acct-hint a{color:#FF6B72;text-decoration:none;font-weight:600}
+.dlv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (max-width:420px){.dlv-grid{grid-template-columns:1fr}}
+.acct-box{max-width:480px;margin:0 0 24px;padding:16px 18px;border-radius:18px;background:#0A0E14;border:1px solid #1E2631;color:#C6CBD2;font-size:14px;text-align:left}
 .tos-box{display:grid;gap:12px;padding:16px 18px;border-radius:18px;background:#0A0E14;border:1px solid #1E2631}
 .tos-notice{margin:0;color:#AEB6C0;font-size:13.5px;line-height:1.65}
 .tos-check{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:14.5px;font-weight:500;line-height:1.5;color:#F4F3F0;cursor:pointer}
@@ -140,7 +143,9 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <p style="margin: 0 0 32px; color: #9AA3AE">I përdorim për konfirmimin e porosisë dhe për instalimin në Telegram.</p>
 <div :class="V.shakeCls" style="display: flex; flex-direction: column; gap: 20px">
 <div><label for="f-name">Emri dhe mbiemri</label><input id="f-name" type="text" autocomplete="name" :value="V.name" @input="V.setName($event)"></div>
-<div><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" :value="V.email" @input="V.setEmail($event)"></div>
+<div><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" :value="V.email" @input="V.setEmail($event)" :readonly="V.signedIn ? true : null" :style="V.signedIn ? 'color: #9AA3AE; cursor: not-allowed' : ''">
+<p class="acct-hint" data-noi18n v-if="V.signedIn">{{ V.L.signedIn }} <a href="/account">{{ V.L.myAccount }}</a></p>
+<p class="acct-hint" data-noi18n v-if="!V.signedIn">{{ V.L.haveAccount }} <a :href="V.loginHref" @click="V.saveDraft($event)">{{ V.L.signIn }}</a></p></div>
 <div><label for="f-tg">Telegram</label><input id="f-tg" type="text" placeholder="@përdoruesi" :value="V.tg" @input="V.setTg($event)"></div>
 <div aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden"><label for="f-web">Website</label><input id="f-web" type="text" tabindex="-1" autocomplete="off" :value="V.website" @input="V.setWeb($event)"></div>
 <div><label>Mënyra e pagesës</label>
@@ -152,6 +157,16 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </button>
 </template>
 </div></div>
+<div v-if="V.showDelivery" data-noi18n><label>{{ V.L.deliveryLabel }}</label>
+<div role="group" :aria-label="V.L.deliveryLabel" class="dlv-grid">
+<template v-for="d in V.deliveries">
+<button type="button" @click="d.pick($event)" :aria-pressed="d.on" :style="`min-height: 60px; padding: 8px 12px; border-radius: 16px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; font: 600 15px Inter, sans-serif; ${d.style}`">
+<span :style="`flex-shrink: 0; display: inline-flex; width: 30px; height: 30px; border-radius: 99px; align-items: center; justify-content: center; font: 700 13px Inter, sans-serif; color: #fff; background: ${d.color}`">{{ d.icon }}</span>
+<span style="display: flex; flex-direction: column; line-height: 1.25"><span>{{ d.label }}</span><span style="font: 500 12px Inter, sans-serif; color: #8E97A3">{{ d.sub }}</span></span>
+</button>
+</template>
+</div>
+<p class="acct-hint">{{ V.L.deliveryHint }}</p></div>
 <div class="tos-box" data-noi18n>
 <p class="tos-notice">{{ V.termsNotice }}</p>
 <label class="tos-check">
@@ -227,6 +242,9 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <h1 class="disp" style="margin: 0 0 10px; font-size: 38px; font-weight: 800; letter-spacing: -0.03em">Faleminderit, {{ V.name }}!</h1>
 <p v-if="V.paid" class="mono" style="margin: 0 0 12px; padding: 6px 12px; border-radius: 99px; background: #0E2A1D; border: 1px solid #22573C; color: #7FE0A8; font-size: 12px; letter-spacing: 1.5px">PAGESA U KONFIRMUA ✓</p>
 <p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.doneText }}</p>
+<div v-if="V.acctText" data-noi18n class="acct-box"><p style="margin: 0">{{ V.acctText }}</p>
+<a v-if="V.acctBot" class="btn btn-ghost" :href="V.acctBot" target="_blank" rel="noopener" style="margin-top: 12px">{{ V.L.openBot }}</a>
+<a v-if="V.acctLink" class="btn btn-ghost" href="/account" style="margin-top: 12px">{{ V.L.viewAccount }}</a></div>
 <div class="mono" style="display: inline-flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-radius: 16px; background: #06080C; border: 1px dashed #2A323E; margin-bottom: 28px; font-size: 14px; letter-spacing: 1px">KODI <strong class="disp" style="font-size: 20px; letter-spacing: 0">{{ V.order }}</strong><button type="button" class="btn btn-ghost" style="padding: 8px 14px; font-size: 13px; min-height: 0" @click="V.copyCode($event)">{{ V.codeCopied ? 'U kopjua ✓' : 'Kopjo' }}</button></div>
 <a class="btn btn-red" :href="V.tgUrl || V.tgLink" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.9 3.6c.7.5 1.6.1 1.8-.7l3.2-15.2c.2-1-.8-1.8-1.7-1.4zM9.6 14.6l-.4 4 -1.4-4.6 10.4-6.6z" fill="currentColor"></path></svg> Shkruaji supportit në Telegram</a>
 <p class="small" style="margin: 14px 0 0; font-size: 13px; color: #6F7883; max-width: 440px">Mesazhi me kodin <strong style="color: #C6CBD2">{{ V.order }}</strong> del gati, mjafton ta dërgosh. Nëse nuk del, ngjite kodin vetë{{ V.supportTg ? ' te ' + V.supportTg : '' }}.</p>
@@ -279,6 +297,28 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <script>
 // e njëjta gjuhë për tekstin që shfaqet dhe atë që ruhet në server
 const TOS_LANG = (function () { try { return localStorage.getItem('gg_lang') === 'sq' ? 'sq' : 'en'; } catch (e) { return 'en'; } })();
+const AL = TOS_LANG === 'sq' ? {
+  signedIn: 'Je i kyçur. Blerja shtohet te llogaria jote.', myAccount: 'Llogaria ime', haveAccount: 'Ke llogari?', signIn: 'Hyr',
+  deliveryLabel: 'Udhëzimet e llogarisë', deliveryHint: 'Pas konfirmimit të pagesës krijojmë llogarinë tënde dhe të dërgojmë një link të sigurt (me afat) për të vendosur fjalëkalimin. Nuk dërgojmë kurrë fjalëkalime.',
+  email: 'Email', emailSub: 'Link i sigurt në email', tg: 'Telegram', tgSub: 'Përmes botit tonë',
+  openBot: 'Hap botin në Telegram', viewAccount: 'Shiko llogarinë', exists: 'Po të çojmë te hyrja…',
+  doneIn: 'Kjo blerje u shtua te llogaria jote. Aty sheh statusin, historinë e pagesave dhe instalimin.',
+  doneEmailPaid: 'Krijuam llogarinë tënde. Kontrollo email-in për linkun e sigurt që të vendosësh fjalëkalimin (vlen 48 orë).',
+  doneEmail: 'Sapo të konfirmohet pagesa, krijojmë llogarinë tënde dhe të dërgojmë me email një link të sigurt për fjalëkalimin.',
+  doneTg: 'Hap botin tonë në Telegram dhe shtyp Start: aty merr linkun e sigurt për të aktivizuar llogarinë sapo të konfirmohet pagesa.',
+  doneExists: 'Ky email ka tashmë llogari. Hyr në llogari që blerja të lidhet me të.'
+} : {
+  signedIn: 'You are signed in. This purchase will be added to your account.', myAccount: 'My account', haveAccount: 'Already have an account?', signIn: 'Sign in',
+  deliveryLabel: 'Account instructions', deliveryHint: 'After your payment is confirmed we create your account and send a secure, time-limited link to set your password. We never send passwords.',
+  email: 'Email', emailSub: 'Secure link by email', tg: 'Telegram', tgSub: 'Through our bot',
+  openBot: 'Open our Telegram bot', viewAccount: 'View my account', exists: 'Taking you to sign in…',
+  doneIn: 'This purchase has been added to your account, where you can follow its status, payment history and installation.',
+  doneEmailPaid: 'Your account has been created. Check your email for the secure link to set your password (valid for 48 hours).',
+  doneEmail: 'As soon as your payment is confirmed, we create your account and email you a secure link to set your password.',
+  doneTg: 'Open our Telegram bot and press Start: you will receive the secure link to activate your account as soon as the payment is confirmed.',
+  doneExists: 'This email already has an account. Sign in so the purchase can be added to it.'
+};
+const DRAFT_KEY = 'gg_checkout_draft';
 const TOS = ((window.GG_TERMS || {})[TOS_LANG]) || { notice: '', checkbox: '', link: '' };
 const TOS_PARTS = (function () {
   const t = TOS.checkbox, i = t.indexOf(TOS.link);
@@ -286,15 +326,35 @@ const TOS_PARTS = (function () {
   return [t.slice(0, i), TOS.link, t.slice(i + TOS.link.length)];
 })();
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', agree: false, termsOpen: false, termsVersion: (window.GG_TERMS || {}).version || '1.0', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
+constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', agree: false, termsOpen: false, termsVersion: (window.GG_TERMS || {}).version || '1.0', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'], me: null, channels: { email: false, telegram: false }, delivery: 'EMAIL', account: null }; }
 componentDidMount() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.state.termsOpen) this.closeTerms(); });
   const back = new URLSearchParams(location.search).get('porosia');
   if (back && /^[0-9a-f]{24}$/.test(back)) this.restore(back);
+  else this.loadDraft();
+  fetch('/api/account/me', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => {
+    if (!d) return;
+    const ch = d.channels || { email: false, telegram: false };
+    const patch = { channels: ch, delivery: ch.email ? 'EMAIL' : ch.telegram ? 'TELEGRAM' : 'EMAIL' };
+    if (d.signedIn) { patch.me = { email: d.email, name: d.name }; patch.email = d.email; if (!this.state.name) patch.name = d.name; }
+    this.setState(patch);
+  }).catch(() => {});
   fetch('/api/public/results').then((r) => r.ok ? r.json() : null).then((d) => {
     if (!d) return; const prices = {}; d.robots.forEach((r) => { prices[r.slug] = r.price_cents; });
     this.setState({ prices, networks: Array.isArray(d.networks) ? d.networks : this.state.networks });
   }).catch(() => {});
+}
+saveDraft() {
+  const st = this.state;
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ sel: st.sel, name: st.name, email: st.email, tg: st.tg, method: st.method, net: st.net, delivery: st.delivery, t: Date.now() })); } catch (e) {}
+}
+loadDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); sessionStorage.removeItem(DRAFT_KEY);
+    if (!d || Date.now() - d.t > 3600_000) return;
+    // pranimi i kushteve NUK ruhet: klienti duhet ta shënojë sërish
+    this.setState({ sel: [0, 1, 2].includes(d.sel) ? d.sel : 2, name: d.name || '', email: d.email || '', tg: d.tg || '', method: d.method === 'CRYPTO' ? 'CRYPTO' : 'WHOP', net: 'TRC20', delivery: d.delivery === 'TELEGRAM' ? 'TELEGRAM' : 'EMAIL' });
+  } catch (e) {}
 }
 async submit() {
   const st = this.state, cur = this.P()[st.sel + 1];
@@ -303,14 +363,21 @@ async submit() {
   if (!st.agree) return this.setState({ err: 'Duhet të pranosh kushtet e shërbimit dhe të rimbursimit para pagesës.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: TOS_LANG, terms: st.agree ? { accepted: true, version: st.termsVersion } : undefined };
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: TOS_LANG, delivery: st.delivery, terms: st.agree ? { accepted: true, version: st.termsVersion } : undefined };
     if (st.method === 'CRYPTO') body.network = st.net;
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
+    if (r.status === 409 && d.code === 'ACCOUNT_EXISTS') {
+      // llogari ekzistuese: ruajmë të dhënat e porosisë dhe kalojmë te hyrja; pas hyrjes kthehet këtu me gjithçka të plotësuar
+      this.saveDraft();
+      this.setState({ busy: true, err: d.error + ' ' + AL.exists, shake: st.shake + 1 });
+      setTimeout(() => { location.href = '/account/login?notice=exists&next=%2Fpagesa&email=' + encodeURIComponent(st.email.trim()); }, 2200);
+      return;
+    }
     if (!r.ok) throw new Error(d.error || 'Gabim');
     let qr = '';
     if (d.crypto && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(d.crypto.address); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
-    this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, supportTg: d.supportTg, firstMsg: d.firstMsg || d.order, crypto: d.crypto, qr, auto: !!d.auto });
+    this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, supportTg: d.supportTg, firstMsg: d.firstMsg || d.order, crypto: d.crypto, qr, auto: !!d.auto, account: d.account || null });
     if (d.auto) this.startPoll();
     try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   } catch (e) {
@@ -346,7 +413,7 @@ async restore(key) {
     const d = await r.json(); if (!r.ok) return;
     const sel = Math.max(0, this.P().findIndex((p) => p.slug === d.robot) - 1);
     this.setState({ step: 3, key, sel, order: d.order, name: d.name, tg: d.telegram, method: d.method, paid: d.paid, auto: true,
-      supportTg: d.supportTg, tgUrl: d.telegramUrl, firstMsg: d.firstMsg });
+      supportTg: d.supportTg, tgUrl: d.telegramUrl, firstMsg: d.firstMsg, account: d.account ? { state: d.account.state, delivery: d.account.delivery, botUrl: d.account.botUrl } : null });
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (!d.paid) this.startPoll();
   } catch (e) {}
@@ -361,7 +428,7 @@ startPoll() {
       const d = await r.json();
       if (r.ok && d.paid) {
         clearInterval(this._poll); this._poll = null;
-        this.setState({ paid: true, step: 3, tgUrl: d.telegramUrl, firstMsg: d.firstMsg });
+        this.setState({ paid: true, step: 3, tgUrl: d.telegramUrl, firstMsg: d.firstMsg, account: Object.assign({}, this.state.account || {}, d.account ? { state: d.account.state, botUrl: d.account.botUrl || (this.state.account || {}).botUrl } : {}) });
         try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
       }
     } catch (e) {}
@@ -428,8 +495,19 @@ renderVals() {
   const methods = [{ label: 'Kartë / Apple Pay', sub: 'Pagesë e sigurt me Whop', icon: '€', color: '#D9262F', m: 'WHOP' }]
     .concat(st.networks.map((n) => ({ label: 'USDT ' + n, sub: NET[n].sub, icon: '₮', color: NET[n].color, m: 'CRYPTO', n })))
     .map((x) => ({ ...x, on: isOn(x.m, x.n) ? 'true' : 'false', style: isOn(x.m, x.n) ? on : off, pick: () => this.setState(x.m === 'CRYPTO' ? { method: 'CRYPTO', net: x.n } : { method: 'WHOP' }) }));
+  const ch = st.channels, dOn = 'background: #0E131A; color: #FFFFFF; border: 1px solid #FF4A53';
+  const deliveries = [ch.email && { k: 'EMAIL', label: AL.email, sub: AL.emailSub, icon: '@', color: '#D9262F' }, ch.telegram && { k: 'TELEGRAM', label: AL.tg, sub: AL.tgSub, icon: '✈', color: '#229ED9' }]
+    .filter(Boolean).map((x) => ({ ...x, on: st.delivery === x.k ? 'true' : 'false', style: st.delivery === x.k ? dOn : off, pick: () => this.setState({ delivery: x.k }) }));
+  const ac = st.account || {}, signedNow = !!st.me;
+  let acctText = '', acctBot = null, acctLink = false;
+  if (signedNow || ac.signedIn || ac.state === 'LINKED' && !ac.delivery) { acctText = AL.doneIn; acctLink = true; }
+  else if (ac.state === 'NEEDS_LOGIN') { acctText = AL.doneExists; acctLink = true; }
+  else if ((ac.delivery || st.delivery) === 'TELEGRAM') { acctText = AL.doneTg; acctBot = ac.botUrl || null; }
+  else if (st.account || st.step === 3) { acctText = st.paid && ac.state === 'LINKED' ? AL.doneEmailPaid : AL.doneEmail; }
   return {
-    products, cur, gallery, steps, methods,
+    products, cur, gallery, steps, methods, deliveries, L: AL, signedIn: signedNow,
+    showDelivery: !signedNow && deliveries.length > 1, acctText, acctBot, acctLink,
+    loginHref: '/account/login?next=%2Fpagesa' + (st.email ? '&email=' + encodeURIComponent(st.email) : ''), saveDraft: () => this.saveDraft(),
     progress: ({ 1: '18%', 2: '60%', 3: '100%' })[st.step],
     isForm: st.step === 1, isPay: st.step === 2, isDone: st.step === 3,
     name: st.name, email: st.email, tg: st.tg, showErr: !!st.err, errMsg: st.err, busy: st.busy,
@@ -451,7 +529,7 @@ renderVals() {
         ? 'Po konfirmojmë pagesën tënde, zakonisht zgjat pak sekonda. Kjo faqe përditësohet vetë. Ndërkohë mund t\'i shkruash supportit në Telegram.'
         : 'E morëm foton e pagesës dhe po e verifikojmë. Hap bisedën me supportin në Telegram dhe dërgo kodin e porosisë: aty të konfirmojmë pagesën dhe të ndihmojmë me instalimin.',
     setName: (e) => this.setState({ name: e.target.value }),
-    setEmail: (e) => this.setState({ email: e.target.value }),
+    setEmail: (e) => { if (!st.me) this.setState({ email: e.target.value }); },
     setTg: (e) => this.setState({ tg: e.target.value }),
     toPay: () => { if (!st.busy) this.submit(); },
     crypto: st.crypto, qr: st.qr || '', netColor: st.crypto ? NET[st.crypto.network].color : '#333',

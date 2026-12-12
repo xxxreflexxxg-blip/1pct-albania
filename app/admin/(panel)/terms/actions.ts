@@ -28,6 +28,8 @@ export async function confirmActivation(fd: FormData) {
   const a = await load(id);
   if (!a) redirect('/admin/terms');
   if (a!.payment_status !== 'PAID') back(id, 'err=notpaid');
+  const acc = await one<{ account_status: string | null }>('SELECT account_status FROM orders WHERE id = $1', [a!.order_id]);
+  if (acc?.account_status === 'NEEDS_LOGIN') back(id, 'err=needslogin');
   if (!a!.installation_activated_at) {
     await q('UPDATE terms_acceptances SET installation_activated_at = now(), installation_activated_by = $2, updated_at = now() WHERE id = $1', [id, s.uid]);
     await q(`UPDATE orders SET install_status = 'DONE', installed_at = COALESCE(installed_at, now()), assigned_to = COALESCE(assigned_to, $2), updated_at = now() WHERE id = $1`, [a!.order_id, s.uid]);
