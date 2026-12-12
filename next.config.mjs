@@ -18,6 +18,14 @@ const nextConfig = {
       { source: '/setup', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
+  // adresat e vjetra me .html → adresa të pastra (301/308, Google e transferon renditjen)
+  async redirects() {
+    return [
+      { source: '/index.html', destination: '/', permanent: true },
+      { source: '/index', destination: '/', permanent: true },
+      ...pages.map((p) => ({ source: `/${p}.html`, destination: `/${p}`, permanent: true })),
+    ];
+  },
   async rewrites() {
     return {
       // Faqja publike (HTML statike në /public) + adresa të pastra: /rezultatet në vend të /rezultatet.html

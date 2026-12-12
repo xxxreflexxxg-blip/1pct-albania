@@ -67,7 +67,8 @@ page = f'''<!doctype html>
 <title>Kushtet e shërbimit dhe rimbursimit — 1% Albania</title>
 <meta name="description" content="Theonepercent · GG BOT — Kushtet e shërbimit dhe rimbursimit (versioni {VERSION}).">
 <meta name="terms-version" content="{VERSION}">
-<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.oneggbot.com/terms-of-service">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;family=Noto+Sans+Arabic:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#04060A;color:#F4F3F0;font:16px/1.6 Inter,system-ui,sans-serif}}a{{color:#FF6B72}}a:hover{{color:#FF959A}}
