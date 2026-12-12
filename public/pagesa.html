@@ -91,6 +91,7 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div><label for="f-name">Emri dhe mbiemri</label><input id="f-name" type="text" autocomplete="name" :value="V.name" @input="V.setName($event)"></div>
 <div><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" :value="V.email" @input="V.setEmail($event)"></div>
 <div><label for="f-tg">Telegram</label><input id="f-tg" type="text" placeholder="@përdoruesi" :value="V.tg" @input="V.setTg($event)"></div>
+<div aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden"><label for="f-web">Website</label><input id="f-web" type="text" tabindex="-1" autocomplete="off" :value="V.website" @input="V.setWeb($event)"></div>
 <div><label>Mënyra e pagesës</label>
 <div role="group" aria-label="Mënyra e pagesës" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
 <template v-for="m in V.methods">
@@ -109,7 +110,7 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <div v-if="V.isPay" class="slide">
 <p class="mono" style="margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; color: #7FE0A8">POROSIA #{{ V.order }} U REGJISTRUA</p>
 <h1 class="disp" style="margin: 0 0 8px; font-size: 36px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05">Kalo te pagesa</h1>
-<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. {{ V.crypto ? "Dërgo USDT te adresa më poshtë, pastaj na dërgo foton (screenshot) e pagesës." : "Pasi të paguash, na dërgo foton (screenshot) e pagesës që ta konfirmojmë." }}</p>
+<p style="margin: 0 0 28px; color: #9AA3AE">Paguaj <strong style="color: #F4F3F0">{{ V.cur.name }}</strong> me {{ V.methodLabel }}. {{ V.payIntro }}</p>
 <div class="co-stats" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px">
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">POROSIA</p><p style="margin: 0; font-weight: 600; font-size: 14px">#{{ V.order }}</p></div>
 <div style="padding: 16px; border-radius: 18px; background: #06080C; border: 1px solid #1A212B; text-align: center"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #8E97A3">TELEGRAM</p><p style="margin: 0; font-weight: 600; font-size: 14px; overflow-wrap: anywhere">{{ V.tg }}</p></div>
@@ -136,10 +137,12 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </ul>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
-<a v-if="V.payUrl" class="btn btn-red" :href="V.payUrl" target="_blank" rel="noopener">Paguaj {{ V.cur.price }}</a>
+<a v-if="V.payUrl" class="btn btn-red" :href="V.payUrl" :target="V.isWhop ? '_self' : '_blank'" rel="noopener">{{ V.isWhop ? 'Paguaj ' + V.cur.price + ' me kartë' : 'Paguaj ' + V.cur.price }}</a>
+<p v-if="V.isWhop && V.payUrl" style="margin: 0; font-size: 13px; color: #8E97A3; text-align: center">Pagesa bëhet në faqen e sigurt të Whop (kartë, Apple Pay, Google Pay). Pas pagesës kthehesh këtu vetë.</p>
+<div v-if="V.auto" role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #0B1A14; border: 1px solid #1F4A35; color: #A8EBC6; font-size: 14px"><span class="ping" style="position: relative; flex-shrink: 0; width: 10px; height: 10px; border-radius: 99px; background: #7FE0A8"></span><span>{{ V.isWhop ? 'Pas pagesës, porosia konfirmohet automatikisht.' : 'Po presim pagesën në blockchain. Konfirmohet automatikisht brenda 1–2 minutave pasi ta dërgosh.' }}</span></div>
 <p v-if="!V.payUrl && !V.crypto" style="margin: 0; padding: 14px 16px; border-radius: 16px; background: #241C0B; border: 1px solid #5A4718; color: #F2C766; font-size: 14px">Linku i pagesës për këtë mënyrë do të të dërgohet nga supporti në Telegram.</p>
 <div style="display: grid; gap: 10px; margin-top: 8px">
-<p class="mono" style="margin: 0; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">PASI TË PAGUASH</p>
+<p class="mono" style="margin: 0; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">{{ V.auto ? 'PAGOVE POR NUK PO KONFIRMOHET? DËRGO FOTON' : 'PASI TË PAGUASH' }}</p>
 <label class="proof-drop" style="position: relative">
 <input type="file" accept="image/*" @change="V.pickProof($event)" aria-label="Zgjidh foton e pagesës">
 <template v-if="!V.proofUrl">
@@ -164,7 +167,8 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" style="position: relative"><circle cx="48" cy="48" r="46" fill="#0E2A1D" stroke="#22573C" stroke-width="2"></circle><path class="draw" pathLength="1" d="M30 49l12 12 24-26" fill="none" stroke="#7FE0A8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </div>
 <h1 class="disp" style="margin: 0 0 10px; font-size: 38px; font-weight: 800; letter-spacing: -0.03em">Faleminderit, {{ V.name }}!</h1>
-<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.crypto ? "E morëm foton e pagesës. Po e verifikojmë transaksionin në blockchain." : "E morëm foton e pagesës. Po e verifikojmë." }} Hap bisedën me supportin në Telegram dhe dërgo kodin e porosisë: aty të konfirmojmë pagesën dhe të ndihmojmë me instalimin.</p>
+<p v-if="V.paid" class="mono" style="margin: 0 0 12px; padding: 6px 12px; border-radius: 99px; background: #0E2A1D; border: 1px solid #22573C; color: #7FE0A8; font-size: 12px; letter-spacing: 1.5px">PAGESA U KONFIRMUA ✓</p>
+<p style="margin: 0 0 24px; color: #9AA3AE; max-width: 480px">{{ V.doneText }}</p>
 <div class="mono" style="display: inline-flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-radius: 16px; background: #06080C; border: 1px dashed #2A323E; margin-bottom: 28px; font-size: 14px; letter-spacing: 1px">KODI <strong class="disp" style="font-size: 20px; letter-spacing: 0">{{ V.order }}</strong><button type="button" class="btn btn-ghost" style="padding: 8px 14px; font-size: 13px; min-height: 0" @click="V.copyCode($event)">{{ V.codeCopied ? 'U kopjua ✓' : 'Kopjo' }}</button></div>
 <a class="btn btn-red" :href="V.tgUrl || V.tgLink" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.3.8 1.3 1 1.9.4l2.6-2.5 4.9 3.6c.7.5 1.6.1 1.8-.7l3.2-15.2c.2-1-.8-1.8-1.7-1.4zM9.6 14.6l-.4 4 -1.4-4.6 10.4-6.6z" fill="currentColor"></path></svg> Shkruaji supportit në Telegram</a>
 <p class="small" style="margin: 14px 0 0; font-size: 13px; color: #6F7883; max-width: 440px">Mesazhi me kodin <strong style="color: #C6CBD2">{{ V.order }}</strong> del gati, mjafton ta dërgosh. Nëse nuk del, ngjite kodin vetë{{ V.supportTg ? ' te ' + V.supportTg : '' }}.</p>
@@ -197,8 +201,10 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 <script src="js/dc-shim.js"></script>
 <script>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', method: 'POK', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
+constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
 componentDidMount() {
+  const back = new URLSearchParams(location.search).get('porosia');
+  if (back && /^[0-9a-f]{24}$/.test(back)) this.restore(back);
   fetch('/api/public/results').then((r) => r.ok ? r.json() : null).then((d) => {
     if (!d) return; const prices = {}; d.robots.forEach((r) => { prices[r.slug] = r.price_cents; });
     this.setState({ prices, networks: Array.isArray(d.networks) ? d.networks : this.state.networks });
@@ -210,14 +216,15 @@ async submit() {
   if (!valid) return this.setState({ err: 'Plotëso emrin, një email të saktë dhe Telegramin.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method };
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website };
     if (st.method === 'CRYPTO') body.network = st.net;
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Gabim');
     let qr = '';
     if (d.crypto && window.qrcode) { const q = window.qrcode(0, 'M'); q.addData(d.crypto.address); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
-    this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, supportTg: d.supportTg, firstMsg: d.firstMsg || d.order, crypto: d.crypto, qr });
+    this.setState({ busy: false, step: 2, order: d.order, key: d.key, payUrl: d.payUrl, tgUrl: d.telegramUrl, supportTg: d.supportTg, firstMsg: d.firstMsg || d.order, crypto: d.crypto, qr, auto: !!d.auto });
+    if (d.auto) this.startPoll();
     try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
   } catch (e) {
     this.setState({ busy: false, err: 'Porosia nuk u regjistrua: ' + e.message, shake: st.shake + 1 });
@@ -245,6 +252,35 @@ shrink(file) {
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
     img.src = url;
   });
+}
+async restore(key) {
+  try {
+    const r = await fetch('/api/orders/status?key=' + key, { cache: 'no-store' });
+    const d = await r.json(); if (!r.ok) return;
+    const sel = Math.max(0, this.P().findIndex((p) => p.slug === d.robot) - 1);
+    this.setState({ step: 3, key, sel, order: d.order, name: d.name, tg: d.telegram, method: d.method, paid: d.paid, auto: true,
+      supportTg: d.supportTg, tgUrl: d.telegramUrl, firstMsg: d.firstMsg });
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (!d.paid) this.startPoll();
+  } catch (e) {}
+}
+startPoll() {
+  if (this._poll) return;
+  let n = 0;
+  const tick = async () => {
+    if (++n > 400 || this.state.paid) { clearInterval(this._poll); this._poll = null; return; }
+    try {
+      const r = await fetch('/api/orders/status?key=' + this.state.key, { cache: 'no-store' });
+      const d = await r.json();
+      if (r.ok && d.paid) {
+        clearInterval(this._poll); this._poll = null;
+        this.setState({ paid: true, step: 3, tgUrl: d.telegramUrl, firstMsg: d.firstMsg });
+        try { document.querySelector('.co-main').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      }
+    } catch (e) {}
+  };
+  this._poll = setInterval(tick, 6000);
+  setTimeout(tick, 2000);
 }
 copyCode() {
   const t = this.state.firstMsg || this.state.order;
@@ -290,16 +326,26 @@ renderVals() {
   const on = 'background: #0E131A; color: #FFFFFF; border: 1px solid #FF4A53', off = 'background: #06080C; color: #C6CBD2; border: 1px solid #232B37';
   const NET = { TRC20: { sub: 'Rrjeti Tron · tarifë e ulët', color: '#EB0029' }, ERC20: { sub: 'Rrjeti Ethereum', color: '#627EEA' }, BEP20: { sub: 'Rrjeti BNB Smart Chain', color: '#F0B90B' } };
   const isOn = (m, n) => st.method === m && (m !== 'CRYPTO' || st.net === n);
-  const methods = [{ label: 'Kartë bankare', sub: 'Pagesë me POK', icon: '€', color: '#D9262F', m: 'POK' }]
+  const methods = [{ label: 'Kartë / Apple Pay', sub: 'Pagesë e sigurt me Whop', icon: '€', color: '#D9262F', m: 'WHOP' }]
     .concat(st.networks.map((n) => ({ label: 'USDT ' + n, sub: NET[n].sub, icon: '₮', color: NET[n].color, m: 'CRYPTO', n })))
-    .map((x) => ({ ...x, on: isOn(x.m, x.n) ? 'true' : 'false', style: isOn(x.m, x.n) ? on : off, pick: () => this.setState(x.m === 'CRYPTO' ? { method: 'CRYPTO', net: x.n } : { method: 'POK' }) }));
+    .map((x) => ({ ...x, on: isOn(x.m, x.n) ? 'true' : 'false', style: isOn(x.m, x.n) ? on : off, pick: () => this.setState(x.m === 'CRYPTO' ? { method: 'CRYPTO', net: x.n } : { method: 'WHOP' }) }));
   return {
     products, cur, gallery, steps, methods,
     progress: ({ 1: '18%', 2: '60%', 3: '100%' })[st.step],
     isForm: st.step === 1, isPay: st.step === 2, isDone: st.step === 3,
     name: st.name, email: st.email, tg: st.tg, showErr: !!st.err, errMsg: st.err, busy: st.busy,
     shakeCls: st.err ? (st.shake % 2 ? 'shake' : 'shake2') : '',
-    methodLabel: st.method === 'POK' ? 'kartë bankare (POK)' : 'USDT ' + st.net,
+    methodLabel: st.method === 'CRYPTO' ? 'USDT ' + st.net : 'kartë (Whop)',
+    isWhop: st.method === 'WHOP' || st.method === 'POK', auto: st.auto, paid: st.paid, website: st.website,
+    setWeb: (e) => this.setState({ website: e.target.value }),
+    payIntro: st.crypto
+      ? (st.auto ? 'Dërgo saktësisht shumën më poshtë te adresa. Pagesa konfirmohet automatikisht.' : 'Dërgo USDT te adresa më poshtë, pastaj na dërgo foton (screenshot) e pagesës.')
+      : st.auto ? 'Shtyp butonin dhe paguaj me kartë. Pagesa konfirmohet automatikisht.' : 'Pasi të paguash, na dërgo foton (screenshot) e pagesës që ta konfirmojmë.',
+    doneText: st.paid
+      ? 'Pagesa jote u konfirmua. Shkruaji supportit në Telegram me kodin e porosisë dhe të ndihmojmë me instalimin.'
+      : st.auto && !st.proofUrl
+        ? 'Po konfirmojmë pagesën tënde, zakonisht zgjat pak sekonda. Kjo faqe përditësohet vetë. Ndërkohë mund t\'i shkruash supportit në Telegram.'
+        : 'E morëm foton e pagesës dhe po e verifikojmë. Hap bisedën me supportin në Telegram dhe dërgo kodin e porosisë: aty të konfirmojmë pagesën dhe të ndihmojmë me instalimin.',
     setName: (e) => this.setState({ name: e.target.value }),
     setEmail: (e) => this.setState({ email: e.target.value }),
     setTg: (e) => this.setState({ tg: e.target.value }),

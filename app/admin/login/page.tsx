@@ -8,7 +8,8 @@ export default function Login({ searchParams }: { searchParams: { err?: string }
           <span className="logo">1%</span>
           <div><h1 style={{ fontSize: 20 }}>Paneli</h1><div className="small mono">1% ALBANIA</div></div>
         </div>
-        {searchParams.err && <div className="alert" role="alert">Email-i ose fjalëkalimi nuk është i saktë.</div>}
+        {searchParams.err === 'locked' && <div className="alert" role="alert">Shumë përpjekje të gabuara. Për siguri, hyrja u bllokua për 15 minuta.</div>}
+        {searchParams.err && searchParams.err !== 'locked' && <div className="alert" role="alert">Email-i ose fjalëkalimi nuk është i saktë.</div>}
         <div><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
         <div><label htmlFor="password">Fjalëkalimi</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
         <button className="btn btn-red" style={{ minHeight: 46 }}>Hyr</button>

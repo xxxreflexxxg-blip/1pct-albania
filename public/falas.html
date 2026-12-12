@@ -135,6 +135,7 @@ GG BOT FREE · €0</p>
 <input id="fe" type="email" autocomplete="email" :value="V.email" @input="V.setEmail($event)" style="font-family: Inter, sans-serif; letter-spacing: 0; font-size: 16px"></div>
 <div><label for="ft" class="mono" style="display: block; margin-bottom: 8px; font-size: 11px; letter-spacing: 1.5px; color: #8E97A3">TELEGRAM</label>
 <input id="ft" type="text" placeholder="@përdoruesi" :value="V.tg" @input="V.setTg($event)" style="font-family: Inter, sans-serif; letter-spacing: 0; font-size: 16px"></div>
+<div aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden"><label for="fw">Website</label><input id="fw" type="text" tabindex="-1" autocomplete="off" @input="V.setWeb($event)"></div>
 <p v-if="V.err" role="alert" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.err }}</p>
 <button type="button" class="btn btn-red" @click="V.submit($event)" :disabled="V.busy">{{ V.busy ? 'Duke dërguar…' : 'Dërgo kërkesën' }}</button>
 </div>
@@ -194,7 +195,7 @@ async submit() {
   this.setState({ busy: true, err: '' });
   try {
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ robot: 'gg-bot-free', name: st.name, email: st.email, telegram: st.tg, method: 'FREE', mt5: st.mt5 }) });
+      body: JSON.stringify({ robot: 'gg-bot-free', name: st.name, email: st.email, telegram: st.tg, method: 'FREE', mt5: st.mt5, website: st.website || '' }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Gabim');
     this.setState({ busy: false, sent: true, order: d.order, tgUrl: d.telegramUrl });
@@ -209,7 +210,7 @@ renderVals() {
     tgLink: this.props.telegramLink ?? '#',
     mt5: st.mt5, mt5Shown: st.mt5.trim() || '________', name: st.name, email: st.email, tg: st.tg,
     setMt5: (e) => this.setState({ mt5: e.target.value.replace(/[^0-9]/g, '').slice(0, 15) }),
-    setName: (e) => this.setState({ name: e.target.value }), setEmail: (e) => this.setState({ email: e.target.value }), setTg: (e) => this.setState({ tg: e.target.value }),
+    setName: (e) => this.setState({ name: e.target.value }), setEmail: (e) => this.setState({ email: e.target.value }), setTg: (e) => this.setState({ tg: e.target.value }), setWeb: (e) => this.setState({ website: e.target.value }),
     err: st.err, busy: st.busy, sent: st.sent, order: st.order, tgUrl: st.tgUrl,
     shakeCls: st.err ? (st.shake % 2 ? 'shake' : 'shake2') : '',
     submit: () => { if (!st.busy) this.submit(); }

@@ -1,0 +1,80 @@
+// Whop: një checkout për çdo porosi (me kodin e porosisë brenda), dhe konfirmim automatik nga webhook-u.
+// Në Vercel: WHOP_API_KEY (çelësi i kompanisë) dhe WHOP_WEBHOOK_SECRET (nga Developer → Webhooks).
+import 'server-only';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { one, q } from './db';
+import { logEvent } from './orders';
+import { onPaid } from './telegram';
+
+const API = process.env.WHOP_API_BASE || 'https://api.whop.com/api/v1';
+export const whopEnabled = () => !!(process.env.WHOP_API_KEY || '').trim();
+export const whopWebhookEnabled = () => !!(process.env.WHOP_WEBHOOK_SECRET || '').trim();
+
+/** Nxjerr plan_xxx nga një ID ose nga një link checkout-i i Whop. */
+export function parsePlanId(s: string | null | undefined) {
+  const m = String(s || '').match(/plan_[A-Za-z0-9]+/);
+  return m ? m[0] : null;
+}
+
+export async function createCheckout(planId: string, metadata: Record<string, string>, redirectUrl: string) {
+  const r = await fetch(`${API}/checkout_configurations`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.WHOP_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plan_id: planId, metadata, redirect_url: redirectUrl }),
+    cache: 'no-store',
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.purchase_url) throw new Error('Whop: ' + (d?.error?.message || d?.message || 'HTTP ' + r.status));
+  return { id: String(d.id || ''), url: String(d.purchase_url) };
+}
+
+/** Standard Webhooks: HMAC-SHA256 mbi "id.timestamp.body", e koduar base64; maks. 5 min diferencë. */
+export function verifyWhop(raw: string, h: Headers) {
+  const secret = (process.env.WHOP_WEBHOOK_SECRET || '').trim();
+  const id = h.get('webhook-id') || '', ts = h.get('webhook-timestamp') || '', sigs = h.get('webhook-signature') || '';
+  if (!secret || !id || !ts || !sigs) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const msg = `${id}.${ts}.${raw}`;
+  const keys: Buffer[] = [Buffer.from(secret, 'utf8')];
+  if (secret.startsWith('whsec_')) keys.push(Buffer.from(secret.slice(6), 'base64'));
+  const expected = keys.map((k) => createHmac('sha256', k).update(msg).digest());
+  return sigs.split(' ').some((part) => {
+    const [ver, b64] = part.split(',');
+    if (ver !== 'v1' || !b64) return false;
+    const got = Buffer.from(b64, 'base64');
+    return expected.some((e) => e.length === got.length && timingSafeEqual(e, got));
+  });
+}
+
+type Pay = { id?: string; status?: string; metadata?: Record<string, unknown> | null; plan?: { id?: string } | null; plan_id?: string;
+  checkout_configuration?: { id?: string } | null; checkout_configuration_id?: string; total?: number | string; currency?: string };
+
+export async function handleWhopPayment(p: Pay) {
+  const md = (p.metadata || {}) as Record<string, string>;
+  const ch = p.checkout_configuration?.id || p.checkout_configuration_id || '';
+  const o = await one<{ id: number; payment_status: string; whop_plan_id: string | null; number: number }>(
+    `SELECT o.id, o.payment_status, r.whop_plan_id, o.number FROM orders o JOIN robots r ON r.id = o.robot_id
+     WHERE ($1 <> '' AND o.telegram_token = $1) OR ($2 <> '' AND o.whop_checkout_id = $2) LIMIT 1`,
+    [String(md.order_key || ''), ch]);
+  if (!o) return { ok: false, reason: 'porosia nuk u gjet' };
+  if (o.payment_status === 'PAID') return { ok: true, reason: 'tashmë e paguar' };
+  const plan = p.plan?.id || p.plan_id;
+  if (plan && o.whop_plan_id && plan !== o.whop_plan_id) {
+    await logEvent(o.id, 'NOTE', `⚠️ Whop: pagesë (${p.id}) për një plan tjetër (${plan}). Kontrolloje me dorë.`, null);
+    return { ok: false, reason: 'plan tjetër' };
+  }
+  const upd = await one<{ id: number }>(
+    `UPDATE orders SET payment_status = 'PAID', paid_at = now(), payment_ref = $2, auto_cancelled = FALSE, updated_at = now()
+     WHERE id = $1 AND payment_status <> 'PAID' RETURNING id`, [o.id, p.id || null]);
+  if (upd) {
+    await logEvent(o.id, 'PAID', `Konfirmuar automatikisht nga Whop (${p.id || 'pagesë'})`, null);
+    await onPaid(o.id, 'Whop (automatikisht)').catch(() => {});
+  }
+  return { ok: true };
+}
+
+/** Ruaj id-në e eventit që të mos përpunohet dy herë (Whop mund ta dërgojë më shumë se një herë). */
+export async function firstTime(id: string, source: string, type: string) {
+  const r = await one<{ id: string }>('INSERT INTO webhook_events (id, source, type) VALUES ($1,$2,$3) ON CONFLICT (id) DO NOTHING RETURNING id', [id, source, type]);
+  return !!r;
+}

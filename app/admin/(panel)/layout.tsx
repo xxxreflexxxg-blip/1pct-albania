@@ -1,11 +1,16 @@
 import { requireUser } from '@/lib/auth';
 import { logout } from '../login/actions';
 import Nav from './nav';
+import { runCleanup } from '@/lib/cleanup';
+import { checkTrc20 } from '@/lib/trc20';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const s = await requireUser();
+  // punë në sfond, maks. një herë në orë / 20 sekonda: pastrimi dhe kontrolli i pagesave TRC20
+  await runCleanup().catch(() => {});
+  await checkTrc20().catch(() => {});
   return (
     <div className="shell">
       <aside className="side">

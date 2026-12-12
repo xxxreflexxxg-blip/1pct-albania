@@ -4,6 +4,10 @@ import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount } from '@/lib/settings'
 import { money } from '@/lib/format';
 import { activateBot, newTgCode, saveSettings, unlinkTgGroup } from '../actions';
 import { linkGroupCode, tg, tgEnabled } from '@/lib/telegram';
+import { whopEnabled, whopWebhookEnabled } from '@/lib/whop';
+import { CANCEL_AFTER_HOURS } from '@/lib/cleanup';
+import { headers } from 'next/headers';
+import { runChecksNow } from '../actions';
 
 export default async function Settings({ searchParams }: { searchParams: { ok?: string; err?: string; tg?: string; m?: string } }) {
   await requireOwner();
@@ -17,6 +21,11 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
   const hookOk = !!hook?.url && hook.url.endsWith('/api/telegram/webhook');
   const code = hasToken && hookOk && !st.tg_group_id ? await linkGroupCode() : st.tg_link_code;
   const bot = st.tg_bot_username;
+  const hh = headers();
+  const host = hh.get('x-forwarded-host') || hh.get('host') || 'oneggbot.com';
+  const site = `${hh.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`;
+  const whopRobots = await q<{ name: string; whop_plan_id: string | null; price_cents: number }>('SELECT name, whop_plan_id, price_cents FROM robots WHERE active AND price_cents > 0 ORDER BY sort_order');
+  const ago = (ms: string | undefined) => { const n = Number(ms || 0); if (!n) return 'asnjëherë'; const m = Math.round((Date.now() - n) / 60000); return m < 1 ? 'tani' : m < 60 ? `${m} min më parë` : `${Math.round(m / 60)} orë më parë`; };
   const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#7FE0A8' : '#5A6472', marginRight: 8 }} />;
   return (
     <>
@@ -53,6 +62,31 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         {st.support_tg && <div className="small" style={{ marginTop: 6 }}><a href={`https://t.me/${st.support_tg}`} target="_blank" rel="noopener">Provo linkun: t.me/{st.support_tg} ↗</a></div>}
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 18 }}><button className="btn btn-red">Ruaj</button></div>
       </form>
+      <div id="verifikimi" className="card" style={{ maxWidth: 900, marginTop: 18 }}>
+        <h2 style={{ fontSize: 17, marginBottom: 6 }}>Konfirmimi automatik i pagesave</h2>
+        <p className="small" style={{ margin: '0 0 14px' }}>Porosia shënohet "Paguar" vetëm kur paratë kanë ardhur vërtet, jo nga një screenshot. Fotot e pagesës mbeten vetëm si ndihmë.</p>
+        {searchParams.ok === 'checks' && <div className="ok">Kontrolli u bë.</div>}
+        <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 16 }}>
+          <li>
+            <strong><Dot on={whopEnabled() && whopWebhookEnabled()} />Whop (kartë, Apple Pay etj.)</strong>
+            <div className="small" style={{ marginTop: 4, display: 'grid', gap: 4 }}>
+              <span><Dot on={whopEnabled()} />Çelësi API në Vercel: <span className="mono">WHOP_API_KEY</span> {whopEnabled() ? '· u gjet' : '· mungon (Whop → Developer → API keys, me lejet për checkout)'}</span>
+              <span><Dot on={whopWebhookEnabled()} />Webhook në Vercel: <span className="mono">WHOP_WEBHOOK_SECRET</span> {whopWebhookEnabled() ? '· u gjet' : '· mungon'}</span>
+              <span>Te Whop → Developer → <strong>Create webhook</strong>, vendos adresën <span className="mono" style={{ userSelect: 'all', color: '#F4F3F0' }}>{site}/api/whop/webhook</span> dhe zgjidh eventin <span className="mono">payment.succeeded</span>. Sekretin që të jep (ws_…) vendose në Vercel si <span className="mono">WHOP_WEBHOOK_SECRET</span>.</span>
+              <span>Planet te robotët: {whopRobots.map((r) => <span key={r.name} style={{ marginRight: 10 }}><Dot on={!!r.whop_plan_id} />{r.name}</span>)} <a href="/admin/robots">ndrysho →</a></span>
+            </div>
+          </li>
+          <li>
+            <strong><Dot on={!!st.wallet_TRC20} />USDT TRC20: kontroll automatik në blockchain</strong>
+            <div className="small" style={{ marginTop: 4 }}>{st.wallet_TRC20 ? <>Çdo porosi merr shumë unike (p.sh. 594.37 USDT). Kur kjo shumë arrin te portofoli, porosia shënohet "Paguar" vetë. Kontrolli i fundit: {ago(st.trc20_checked_at)}.</> : 'Vendos adresën TRC20 më sipër.'} ERC20 dhe BEP20 kontrollohen me dorë te portofoli.</div>
+          </li>
+          <li>
+            <strong><Dot on={true} />Pastrimi automatik</strong>
+            <div className="small" style={{ marginTop: 4 }}>Porositë pa pagesë dhe pa foto anulohen vetë pas {CANCEL_AFTER_HOURS} orësh (FREE pas 14 ditësh). Nëse një pagesë TRC20 vjen më vonë, porosia rikthehet "Paguar" vetë. Pastrimi i fundit: {ago(st.cleanup_at)}.</div>
+          </li>
+        </ol>
+        <form action={runChecksNow} style={{ marginTop: 14 }}><button className="btn btn-sm">Kontrollo tani</button></form>
+      </div>
       <div id="telegram" className="card" style={{ maxWidth: 900, marginTop: 18 }}>
         <h2 style={{ fontSize: 17, marginBottom: 6 }}>Telegram: njoftime në grupin e stafit <span className="small">(opsionale)</span></h2>
         <p className="small" style={{ margin: '0 0 14px' }}>Nëse e aktivizon, çdo porosi e re hap një temë në grupin e stafit me të dhënat dhe <strong>foton e pagesës</strong>, që ta shihni menjëherë në Telegram. Klienti vazhdon t'i shkruajë direkt supportit (llogaria më sipër). Pa këtë pjesë, porositë dhe fotot i shihni vetëm te paneli.</p>

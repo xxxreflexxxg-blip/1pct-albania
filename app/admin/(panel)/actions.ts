@@ -72,7 +72,7 @@ export async function newOrder(fd: FormData) {
   const s = await requireUser();
   const v = z.object({
     robot: z.coerce.number().int().positive(), name: z.string().min(1).max(120), email: z.string().email(), telegram: z.string().min(1).max(100),
-    mt5: z.string().max(40).optional(), method: z.enum(['POK', 'CRYPTO', 'FREE', 'MANUAL']), paid: z.string().optional(), note: z.string().max(2000).optional(),
+    mt5: z.string().max(40).optional(), method: z.enum(['WHOP', 'POK', 'CRYPTO', 'FREE', 'MANUAL']), paid: z.string().optional(), note: z.string().max(2000).optional(),
   }).parse(Object.fromEntries(fd));
   const o = await createOrder({ robotId: v.robot, name: v.name, email: v.email, telegram: v.telegram, mt5Id: v.mt5, method: v.method, source: 'MANUAL', userId: s.uid, notes: v.note || null });
   if (v.paid === 'on') {
@@ -93,17 +93,29 @@ export async function deleteSamples() {
 // ---------- Robotët (vetëm owner) ----------
 const robotSchema = z.object({
   name: z.string().min(1).max(80), entries: z.coerce.number().int().min(1).max(100), pair: z.string().min(1).max(20),
-  price: z.coerce.number().min(0).max(100000), pok: z.string().max(500).optional(), crypto: z.string().max(500).optional(),
+  price: z.coerce.number().min(0).max(100000), whop: z.string().max(500).optional(), crypto: z.string().max(500).optional(),
   image: z.string().max(500).optional(), sort: z.coerce.number().int().optional(), active: z.string().optional(),
 });
 const url = (s?: string) => { const t = (s || '').trim(); if (!t) return null; if (!/^https:\/\//i.test(t) && !t.startsWith('/')) throw new Error('Linku duhet të fillojë me https://'); return t; };
+
+/** Fusha e Whop pranon "plan_xxx" ose linkun e checkout-it (https://whop.com/checkout/plan_xxx). */
+function whopFields(s?: string) {
+  const t = (s || '').trim();
+  if (!t) return { plan: null, link: null };
+  const m = t.match(/plan_[A-Za-z0-9]+/);
+  const plan = m ? m[0] : null;
+  if (/^https:\/\//i.test(t)) return { plan, link: t };
+  if (plan) return { plan, link: `https://whop.com/checkout/${plan}` };
+  throw new Error('Whop: vendos plan ID (plan_…) ose linkun e checkout-it (https://whop.com/checkout/…)');
+}
 
 export async function saveRobot(fd: FormData) {
   await requireOwner();
   const rid = id(fd);
   const v = robotSchema.parse(Object.fromEntries(fd));
-  await q(`UPDATE robots SET name=$2, entries=$3, pair=$4, price_cents=$5, pay_link_pok=$6, pay_link_crypto=$7, image_url=$8, sort_order=$9, active=$10, updated_at=now() WHERE id=$1`,
-    [rid, v.name, v.entries, v.pair, Math.round(v.price * 100), url(v.pok), url(v.crypto), url(v.image), v.sort ?? 0, v.active === 'on']);
+  const w = whopFields(v.whop);
+  await q(`UPDATE robots SET name=$2, entries=$3, pair=$4, price_cents=$5, pay_link_pok=$6, pay_link_crypto=$7, image_url=$8, sort_order=$9, active=$10, whop_plan_id=$11, updated_at=now() WHERE id=$1`,
+    [rid, v.name, v.entries, v.pair, Math.round(v.price * 100), w.link, url(v.crypto), url(v.image), v.sort ?? 0, v.active === 'on', w.plan]);
   revalidatePath('/admin/robots');
   redirect('/admin/robots?ok=1');
 }
@@ -112,8 +124,9 @@ export async function addRobot(fd: FormData) {
   await requireOwner();
   const v = robotSchema.parse(Object.fromEntries(fd));
   const slug = v.name.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-');
-  await q(`INSERT INTO robots (slug, name, entries, pair, price_cents, pay_link_pok, pay_link_crypto, image_url, sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [slug, v.name, v.entries, v.pair, Math.round(v.price * 100), url(v.pok), url(v.crypto), url(v.image), v.sort ?? 99]);
+  const w = whopFields(v.whop);
+  await q(`INSERT INTO robots (slug, name, entries, pair, price_cents, pay_link_pok, pay_link_crypto, image_url, sort_order, whop_plan_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [slug, v.name, v.entries, v.pair, Math.round(v.price * 100), w.link, url(v.crypto), url(v.image), v.sort ?? 99, w.plan]);
   revalidatePath('/admin/robots');
   redirect('/admin/robots?ok=1');
 }
@@ -230,4 +243,14 @@ export async function unlinkTgGroup() {
   await setSetting('tg_group_title', null);
   revalidatePath('/admin/settings');
   redirect('/admin/settings#telegram');
+}
+
+export async function runChecksNow() {
+  await requireUser();
+  const { checkTrc20 } = await import('@/lib/trc20');
+  const { runCleanup } = await import('@/lib/cleanup');
+  await checkTrc20({ force: true }).catch(() => {});
+  await runCleanup({ force: true }).catch(() => {});
+  revalidatePath('/admin', 'layout');
+  redirect('/admin/settings?ok=checks#verifikimi');
 }

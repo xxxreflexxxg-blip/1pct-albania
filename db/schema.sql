@@ -110,3 +110,28 @@ CREATE INDEX IF NOT EXISTS payment_proofs_order_idx ON payment_proofs(order_id);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS telegram_topic_chat TEXT;
 CREATE INDEX IF NOT EXISTS orders_tg_chat_idx ON orders(telegram_chat_id);
 CREATE INDEX IF NOT EXISTS orders_tg_topic_idx ON orders(telegram_topic_chat, telegram_topic_id);
+
+-- v5: Whop, verifikimi automatik, pastrimi, mbrojtja e login-it
+ALTER TABLE robots ADD COLUMN IF NOT EXISTS whop_plan_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS whop_checkout_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS auto_cancelled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS client_ip TEXT;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check CHECK (payment_method IN ('POK','CRYPTO','FREE','MANUAL','WHOP'));
+CREATE INDEX IF NOT EXISTS orders_tx_hash_idx ON orders(tx_hash);
+CREATE INDEX IF NOT EXISTS orders_whop_checkout_idx ON orders(whop_checkout_id);
+CREATE INDEX IF NOT EXISTS orders_client_ip_idx ON orders(client_ip, created_at);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id         SERIAL PRIMARY KEY,
+  ip         TEXT,
+  email      TEXT,
+  ok         BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_attempts_idx ON login_attempts(created_at);
+CREATE TABLE IF NOT EXISTS webhook_events (
+  id         TEXT PRIMARY KEY,
+  source     TEXT NOT NULL,
+  type       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

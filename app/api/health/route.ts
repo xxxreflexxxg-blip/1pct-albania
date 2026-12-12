@@ -1,6 +1,7 @@
 // Kontroll i shpejtë: a lidhet faqja me databazën? Nuk tregon kurrë fjalëkalimin.
 import { NextResponse } from 'next/server';
 import { q } from '@/lib/db';
+import { getSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,13 @@ function describeUrl() {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  // Detajet shfaqen vetëm për stafin e kyçur ose me ?token=SETUP_TOKEN. Të tjerët shohin vetëm ok/jo.
+  const token = new URL(req.url).searchParams.get('token');
+  const allowed = (!!process.env.SETUP_TOKEN && token === process.env.SETUP_TOKEN) || !!(await getSession().catch(() => null));
+  if (!allowed) {
+    try { await q('SELECT 1'); return NextResponse.json({ ok: true }); } catch { return NextResponse.json({ ok: false }, { status: 500 }); }
+  }
   const info = { url: describeUrl(), setupToken: !!process.env.SETUP_TOKEN, sessionSecret: (process.env.SESSION_SECRET || '').length >= 32 };
   try {
     const r = await q<{ now: string }>('SELECT now() AS now');

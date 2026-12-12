@@ -1,44 +1,62 @@
 // Faqja publike thërret këtë kur klienti shtyp "Vazhdo te pagesa" (ose dërgon MT5 ID për FREE).
-import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createOrder } from '@/lib/orders';
-import { one } from '@/lib/db';
+import { createOrder, logEvent } from '@/lib/orders';
+import { one, q } from '@/lib/db';
 import { corsHeaders } from '@/lib/cors';
 import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount, type Network } from '@/lib/settings';
+import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
+import { createCheckout, parsePlanId, whopEnabled } from '@/lib/whop';
 
 export const dynamic = 'force-dynamic';
-
-const hits = new Map<string, number[]>();
-function limited(ip: string) {
-  const now = Date.now(); const arr = (hits.get(ip) || []).filter((t) => now - t < 10 * 60_000);
-  arr.push(now); hits.set(ip, arr);
-  return arr.length > 10; // max 10 porosi / 10 min nga e njëjta IP
-}
 
 const Body = z.object({
   robot: z.string().min(1).max(60),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(200),
   telegram: z.string().trim().min(2).max(100),
-  method: z.enum(['POK', 'CRYPTO', 'FREE']).default('POK'),
+  method: z.enum(['WHOP', 'POK', 'CRYPTO', 'FREE']).default('WHOP'),
   network: z.enum(NETWORKS).optional(),
   mt5: z.string().trim().regex(/^\d{4,15}$/).optional(),
+  website: z.string().optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
 });
 
 export async function OPTIONS(req: Request) {
   return new NextResponse(null, { status: 204, headers: corsHeaders(req.headers.get('origin')) });
 }
 
+/** Shumë unike në USDT: p.sh. 594.37, që asnjë porosi tjetër e hapur të mos ketë të njëjtën. */
+async function uniqueAmount(base: number, net: string) {
+  const taken = new Set((await q<{ c: string }>(
+    `SELECT crypto_amount::text AS c FROM orders WHERE crypto_network = $1 AND payment_status = 'PENDING' AND created_at > now() - interval '7 days'`, [net])).map((r) => Number(r.c).toFixed(2)));
+  for (let i = 0; i < 60; i++) {
+    const v = (base + (1 + Math.floor(Math.random() * 99)) / 100).toFixed(2);
+    if (!taken.has(v)) return Number(v);
+  }
+  for (let c = 1; c < 100; c++) { const v = (base + c / 100).toFixed(2); if (!taken.has(v)) return Number(v); }
+  return Number((base + 1 + Math.floor(Math.random() * 99) / 100).toFixed(2));
+}
+
 export async function POST(req: Request) {
   const h = corsHeaders(req.headers.get('origin'));
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
-  if (limited(ip)) return NextResponse.json({ error: 'Shumë kërkesa. Provo pas pak minutash.' }, { status: 429, headers: h });
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: 'Të dhëna të pavlefshme', details: parsed.error.flatten().fieldErrors }, { status: 400, headers: h });
   const b = parsed.data;
+  if (b.website) return NextResponse.json({ error: 'Kërkesa u refuzua.' }, { status: 400, headers: h });
+  if (b.method === 'POK') b.method = 'WHOP';
+
+  // kufij kundër spam-it
+  const recent = await one<{ n: number }>(`SELECT count(*)::int AS n FROM orders WHERE client_ip = $1 AND created_at > now() - interval '1 hour'`, [ip]);
+  if ((recent?.n ?? 0) >= 5) return NextResponse.json({ error: 'Shumë porosi nga e njëjta lidhje. Provo pas pak, ose na shkruaj në Telegram.' }, { status: 429, headers: h });
+  const open = await one<{ n: number }>(
+    `SELECT count(*)::int AS n FROM orders WHERE payment_status = 'PENDING' AND created_at > now() - interval '48 hours'
+       AND (lower(customer_email) = lower($1) OR lower(customer_telegram) = lower($2))`, [b.email, b.telegram.startsWith('@') ? b.telegram : '@' + b.telegram]);
+  if ((open?.n ?? 0) >= 3) return NextResponse.json({ error: 'Ke tashmë disa porosi të papaguara. Përfundo njërën prej tyre ose na shkruaj në Telegram.' }, { status: 429, headers: h });
+
   try {
-    const r = await one<{ pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number }>('SELECT pay_link_pok, pay_link_crypto, price_cents FROM robots WHERE slug = $1 AND active', [b.robot]);
+    const r = await one<{ id: number; name: string; whop_plan_id: string | null; pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number }>(
+      'SELECT id, name, whop_plan_id, pay_link_pok, pay_link_crypto, price_cents FROM robots WHERE slug = $1 AND active', [b.robot]);
     if (!r) throw new Error('Roboti nuk u gjet');
 
     let crypto: { network: Network; amount: number; address: string } | null = null;
@@ -47,22 +65,44 @@ export async function POST(req: Request) {
       const st = await getSettings();
       const address = (st[`wallet_${net}`] || '').trim();
       if (!address) return NextResponse.json({ error: `Pagesa me ${NETWORK_INFO[net].label} nuk është aktive për momentin. Zgjidh një rrjet tjetër.` }, { status: 400, headers: h });
-      crypto = { network: net, amount: usdtAmount(r.price_cents, Number(st.usdt_rate || '1')), address };
+      crypto = { network: net, amount: await uniqueAmount(usdtAmount(r.price_cents, Number(st.usdt_rate || '1')), net), address };
+    }
+    const plan = r.whop_plan_id || parsePlanId(r.pay_link_pok);
+    if (b.method === 'WHOP' && r.price_cents > 0 && !plan && !r.pay_link_pok) {
+      return NextResponse.json({ error: 'Pagesa me kartë nuk është aktive për këtë robot. Zgjidh USDT ose na shkruaj në Telegram.' }, { status: 400, headers: h });
     }
 
-    const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto });
+    const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto, ip });
+
+    // Whop: checkout i veçantë për këtë porosi → konfirmim automatik
+    let payUrl: string | null = null, auto = false;
+    if (o.method === 'WHOP') {
+      payUrl = r.pay_link_pok || (plan ? `https://whop.com/checkout/${plan}` : null);
+      if (plan && whopEnabled()) {
+        const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
+        const proto = req.headers.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
+        try {
+          const ch = await createCheckout(plan, { order_key: o.token, order: `GG-${o.number}` }, `${proto}://${host}/pagesa?porosia=${o.token}`);
+          await q('UPDATE orders SET whop_checkout_id = $2 WHERE id = $1', [o.id, ch.id]);
+          payUrl = ch.url; auto = true;
+        } catch (e) {
+          await logEvent(o.id, 'NOTE', 'Checkout-i i Whop nuk u krijua (' + (e as Error).message + '). U përdor linku i zakonshëm.', null);
+        }
+      }
+    }
+
     const sup = await supportUsername();
-    const rname = await one<{ name: string }>('SELECT name FROM robots WHERE slug = $1', [b.robot]);
     const firstMsg = b.method === 'FREE'
       ? `Përshëndetje! Kërkesa ime për GG BOT FREE: GG-${o.number}. MT5 ID: ${b.mt5 || ''}`
-      : `Përshëndetje! Porosia ime: GG-${o.number} (${rname?.name || ''}). Sapo dërgova pagesën.`;
+      : `Përshëndetje! Porosia ime: GG-${o.number} (${r.name}). Sapo dërgova pagesën.`;
     return NextResponse.json({
       order: `GG-${o.number}`,
       supportTg: sup ? '@' + sup : null,
       firstMsg,
-      key: o.token, // përdoret vetëm për të dërguar hash-in e transaksionit për këtë porosi
-      payUrl: o.method === 'POK' ? r.pay_link_pok : o.method === 'CRYPTO' && !crypto ? r.pay_link_crypto : null,
-      crypto: crypto && { network: crypto.network, label: NETWORK_INFO[crypto.network].label, chain: NETWORK_INFO[crypto.network].chain, amount: crypto.amount, currency: 'USDT', address: crypto.address },
+      key: o.token, // për foton e pagesës dhe kontrollin e statusit të kësaj porosie
+      payUrl: o.method === 'WHOP' ? payUrl : o.method === 'CRYPTO' && !crypto ? r.pay_link_crypto : null,
+      auto: auto || (crypto?.network === 'TRC20'), // pagesa konfirmohet vetë
+      crypto: crypto && { network: crypto.network, label: NETWORK_INFO[crypto.network].label, chain: NETWORK_INFO[crypto.network].chain, amount: crypto.amount.toFixed(2), currency: 'USDT', address: crypto.address },
       telegramUrl: sup ? supportChatUrl(sup, firstMsg) : await botStartUrl(o.token),
     }, { status: 201, headers: h });
   } catch (e) {

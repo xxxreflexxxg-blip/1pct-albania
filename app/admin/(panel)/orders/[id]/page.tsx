@@ -12,7 +12,7 @@ import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '..
 const EV: Record<string, string> = {
   CREATED: 'Porosia u krijua', PAID: 'Pagesa u konfirmua', PAYMENT_PENDING: 'Pagesa u kthye në pritje', PAYMENT_CANCELLED: 'Porosia u anulua',
   PAYMENT_REFUNDED: 'Pagesa u rimbursua', INSTALL_STARTED: 'Instalimi nisi', INSTALLED: 'Roboti u instalua', INSTALL_RESET: 'Instalimi u kthye në pritje',
-  ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
+  ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', AUTO_CANCELLED: 'Anulim automatik', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
 export default async function OrderPage({ params }: { params: { id: string } }) {

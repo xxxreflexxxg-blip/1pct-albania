@@ -7,7 +7,7 @@ import { NETWORKS, getSettings } from '@/lib/settings';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const robots = await q(`SELECT slug, name, entries, pair, price_cents, currency, image_url, (pay_link_pok IS NOT NULL) AS has_pok, (pay_link_crypto IS NOT NULL) AS has_crypto
+  const robots = await q(`SELECT slug, name, entries, pair, price_cents, currency, image_url, (whop_plan_id IS NOT NULL OR pay_link_pok IS NOT NULL) AS has_whop, (pay_link_crypto IS NOT NULL) AS has_crypto
                           FROM robots WHERE active ORDER BY sort_order`);
   const results = await q(`SELECT r.slug, x.period, x.source, x.return_pct::float AS return_pct, x.max_dd_pct::float AS max_dd_pct, x.trades, x.win_pct::float AS win_pct,
                                   x.lot, x.from_date, x.to_date, x.verify_url, x.updated_at
