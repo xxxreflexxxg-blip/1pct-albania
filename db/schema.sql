@@ -146,3 +146,68 @@ UPDATE orders SET paid_by = 'BLOCKCHAIN' WHERE paid_by IS NULL AND payment_statu
 
 -- v8: sesionet e vjetra bëhen të pavlefshme kur ndryshon fjalëkalimi
 ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INT NOT NULL DEFAULT 0;
+
+-- v9: Kushtet e shërbimit — kopjet e versioneve dhe pranimet e klientëve
+CREATE TABLE IF NOT EXISTS terms_snapshots (
+  sha256      TEXT PRIMARY KEY,
+  version     TEXT NOT NULL,
+  content     TEXT NOT NULL,              -- JSON i saktë i kushteve që u shfaqën (sq + ar + njoftimi + kutia)
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS terms_acceptances (
+  id                       SERIAL PRIMARY KEY,
+  order_id                 INT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE RESTRICT,
+  customer_name            TEXT NOT NULL,
+  customer_email           TEXT NOT NULL,
+  product                  TEXT NOT NULL,
+  amount_cents             INT NOT NULL,
+  currency                 TEXT NOT NULL,
+  crypto_amount            NUMERIC(12,2),
+  payment_method           TEXT NOT NULL,
+  terms_version            TEXT NOT NULL,
+  terms_sha256             TEXT NOT NULL REFERENCES terms_snapshots(sha256),
+  notice_text              TEXT NOT NULL,
+  checkbox_text            TEXT NOT NULL,
+  accepted                 BOOLEAN NOT NULL CHECK (accepted),
+  accepted_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+  client_ip                TEXT,
+  user_agent               TEXT,
+  page_language            TEXT,
+  installation_activated_at TIMESTAMPTZ,
+  installation_activated_by INT REFERENCES users(id),
+  activation_notified_at   TIMESTAMPTZ,
+  activation_notified_by   INT REFERENCES users(id),
+  activation_channel       TEXT,
+  activation_message       TEXT,
+  refund_type              TEXT CHECK (refund_type IN ('CHANGE_OF_MIND','DEFECT','NON_DELIVERY','STATUTORY','BEFORE_WORK','WORK_STARTED')),
+  refund_requested_at      TIMESTAMPTZ,
+  refund_taxes_cents       INT NOT NULL DEFAULT 0,
+  refund_tax_note          TEXT,
+  refund_work_cents        INT,
+  refund_manual_cents      INT,
+  refund_status            TEXT NOT NULL DEFAULT 'NONE' CHECK (refund_status IN ('NONE','REQUESTED','INELIGIBLE','MANUAL_REVIEW','APPROVED','REJECTED','REFUNDED')),
+  refund_notes             TEXT,
+  refund_decided_by        INT REFERENCES users(id),
+  refund_decided_at        TIMESTAMPTZ,
+  updated_at               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS terms_acc_email_idx ON terms_acceptances(lower(customer_email));
+CREATE INDEX IF NOT EXISTS terms_acc_accepted_idx ON terms_acceptances(accepted_at);
+-- kopja e pranimit nuk ndryshohet më pas (as nga paneli)
+CREATE OR REPLACE FUNCTION terms_acceptance_lock() RETURNS trigger AS $$
+BEGIN
+  IF NEW.order_id <> OLD.order_id OR NEW.customer_name <> OLD.customer_name OR NEW.customer_email <> OLD.customer_email
+     OR NEW.product <> OLD.product OR NEW.amount_cents <> OLD.amount_cents OR NEW.currency <> OLD.currency
+     OR NEW.terms_version <> OLD.terms_version OR NEW.terms_sha256 <> OLD.terms_sha256 OR NEW.notice_text <> OLD.notice_text
+     OR NEW.checkbox_text <> OLD.checkbox_text OR NEW.accepted <> OLD.accepted OR NEW.accepted_at <> OLD.accepted_at THEN
+    RAISE EXCEPTION 'terms acceptance record is immutable';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS terms_acceptance_lock_trg ON terms_acceptances;
+CREATE TRIGGER terms_acceptance_lock_trg BEFORE UPDATE ON terms_acceptances FOR EACH ROW EXECUTE FUNCTION terms_acceptance_lock();
+CREATE OR REPLACE FUNCTION terms_snapshot_lock() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'terms snapshot is immutable'; END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS terms_snapshot_lock_trg ON terms_snapshots;
+CREATE TRIGGER terms_snapshot_lock_trg BEFORE UPDATE OR DELETE ON terms_snapshots FOR EACH ROW EXECUTE FUNCTION terms_snapshot_lock();
+ALTER TABLE webhook_events ADD COLUMN IF NOT EXISTS note TEXT;

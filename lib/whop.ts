@@ -107,7 +107,12 @@ export async function handleWhopPayment(p: Pay) {
      WHERE ($1 <> '' AND o.telegram_token = $1) OR ($2 <> '' AND o.whop_checkout_id = $2)
      ORDER BY (o.telegram_token = $1) DESC, o.created_at DESC LIMIT 1`,
     [String(md.order_key || ''), ch]);
-  if (!o) return { ok: false, reason: 'porosia nuk u gjet' };
+  if (!o) {
+    // pagesë në Whop që nuk lidhet me asnjë porosi nga faqja (p.sh. blerje direkte te Whop, pa pranimin e kushteve)
+    await q(`INSERT INTO webhook_events (id, source, type, note) VALUES ($1,'whop','payment.unmatched',$2) ON CONFLICT (id) DO NOTHING`,
+      ['unmatched_' + (p.id || Date.now()), JSON.stringify({ payment: p.id, plan: p.plan?.id || p.plan_id || p.variant?.id || null, total: p.total ?? null, currency: p.currency ?? null })]);
+    return { ok: false, reason: 'porosia nuk u gjet' };
+  }
   if (o.payment_status === 'PAID') return { ok: true, reason: 'tashmë e paguar' };
   const plan = p.plan?.id || p.plan_id || p.variant?.id || p.variant_id;
   if (plan && o.whop_plan_id && plan !== o.whop_plan_id) {
@@ -119,6 +124,8 @@ export async function handleWhopPayment(p: Pay) {
      WHERE id = $1 AND payment_status <> 'PAID' RETURNING id`, [o.id, p.id || null]);
   if (upd) {
     await logEvent(o.id, 'PAID', `Konfirmuar automatikisht nga Whop (${p.id || 'pagesë'})`, null);
+    const acc = await one('SELECT 1 FROM terms_acceptances WHERE order_id = $1', [o.id]);
+    if (!acc) await logEvent(o.id, 'NOTE', '⚠️ Pagesa erdhi, por porosia nuk ka pranim të kushteve të shërbimit.', null);
     await onPaid(o.id, 'Whop (automatikisht)').catch(() => {});
   }
   return { ok: true };

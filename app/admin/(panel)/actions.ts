@@ -270,11 +270,24 @@ export async function deleteOrders(fd: FormData) {
   if (fd.get('confirm') !== 'on') redirect(safeBack + (safeBack.includes('?') ? '&' : '?') + 'ok=confirm');
   const raw = [...fd.getAll('ids'), ...String(fd.get('all') || '').split(',')];
   const ids = [...new Set(raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
+  let skipped = 0;
   if (ids.length) {
-    // historiku dhe fotot e pagesës fshihen bashkë me porosinë (ON DELETE CASCADE)
-    await q(`DELETE FROM orders WHERE id IN (${ids.map((_, i) => '$' + (i + 1)).join(',')})`, ids);
+    const ph = ids.map((_, i) => '$' + (i + 1)).join(',');
+    // porositë e paguara me pranim kushtesh ruhen si provë për mosmarrëveshje pagesash
+    const keep = await q<{ id: number }>(`SELECT o.id FROM orders o JOIN terms_acceptances a ON a.order_id = o.id WHERE o.id IN (${ph}) AND o.payment_status IN ('PAID','REFUNDED')`, ids);
+    const keepSet = new Set(keep.map((k) => k.id)); skipped = keepSet.size;
+    const del = ids.filter((i) => !keepSet.has(i));
+    if (del.length) {
+      const ph2 = del.map((_, i) => '$' + (i + 1)).join(',');
+      await q(`DELETE FROM terms_acceptances WHERE order_id IN (${ph2})`, del);
+      // historiku dhe fotot e pagesës fshihen bashkë me porosinë (ON DELETE CASCADE)
+      await q(`DELETE FROM orders WHERE id IN (${ph2})`, del);
+    }
+    ids.length = 0; ids.push(...del);
   }
   revalidatePath('/admin', 'layout');
   const clean = safeBack.replace(/[?&]ok=[^&]*/g, '');
-  redirect(clean.startsWith('/admin/orders/') && /\/\d+$/.test(clean) ? '/admin/orders?ok=deleted&n=' + ids.length : clean + (clean.includes('?') ? '&' : '?') + 'ok=deleted&n=' + ids.length);
+  const sk = skipped ? '&skip=' + skipped : '';
+  if (clean.startsWith('/admin/orders/') && /\/\d+$/.test(clean)) redirect(skipped && !ids.length ? clean + '?ok=kept' : '/admin/orders?ok=deleted&n=' + ids.length + sk);
+  redirect(clean + (clean.includes('?') ? '&' : '?') + 'ok=deleted&n=' + ids.length + sk);
 }

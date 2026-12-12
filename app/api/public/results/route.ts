@@ -4,6 +4,7 @@ import { q } from '@/lib/db';
 import { corsHeaders } from '@/lib/cors';
 import { NETWORKS, getSettings } from '@/lib/settings';
 import { whopCompanyId, whopEnabled } from '@/lib/whop';
+import { TERMS_VERSION } from '@/lib/terms';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,5 +18,5 @@ export async function GET(req: Request) {
   if (whopEnabled() && (await whopCompanyId())) for (const r of robots as { has_whop?: boolean }[]) r.has_whop = true;
   // në faqe shfaqet vetëm USDT TRC20 (konfirmohet automatikisht)
   const networks = NETWORKS.filter((n) => n === 'TRC20' && (st[`wallet_${n}`] || '').trim());
-  return NextResponse.json({ robots, results, networks }, { headers: { ...corsHeaders(req.headers.get('origin')), 'Cache-Control': 's-maxage=60, stale-while-revalidate=300' } });
+  return NextResponse.json({ robots, results, networks, termsVersion: TERMS_VERSION }, { headers: { ...corsHeaders(req.headers.get('origin')), 'Cache-Control': 's-maxage=60, stale-while-revalidate=300' } });
 }

@@ -35,6 +35,26 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 .proof-drop:hover, .proof-drop:focus-within { border-color: #FF4A53; background: #0B0F15; }
 .proof-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 </style>
+<style>
+.tos-box{display:grid;gap:12px;padding:16px 18px;border-radius:18px;background:#0A0E14;border:1px solid #1E2631}
+.tos-notice{margin:0;color:#AEB6C0;font-size:13.5px;line-height:1.65}
+.tos-check{display:flex;gap:12px;align-items:flex-start;margin:0;font-size:14.5px;font-weight:500;line-height:1.5;color:#F4F3F0;cursor:pointer}
+.tos-cb{flex-shrink:0;width:22px!important;height:22px;min-height:22px!important;margin:1px 0 0;padding:0;border-radius:6px;accent-color:#D9262F;cursor:pointer}
+.tos-cb:focus-visible{outline:2px solid #FF4A53;outline-offset:2px;box-shadow:none}
+.tos-check a{color:#FF8A90;text-decoration:underline;text-underline-offset:3px}.tos-check a:focus-visible{outline:2px solid #FF4A53;outline-offset:2px;border-radius:4px}
+.tos-req{margin:0;color:#8E97A3;font-size:12.5px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none}
+.tos-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.tos-backdrop{position:absolute;inset:0;background:#02030599;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tos-dialog{position:relative;width:min(860px,100%);height:min(86vh,900px);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:#080B10;border:1px solid #1E2631;box-shadow:0 40px 120px -30px #000}
+.tos-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 14px 22px;border-bottom:1px solid #1A212B;color:#F4F3F0;font-size:15px}
+.tos-newtab{font-size:13px;color:#C6CBD2;text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid #232B37}
+.tos-close{width:38px;height:38px;border-radius:999px;border:1px solid #232B37;background:#0B0F15;color:#F4F3F0;font-size:15px;cursor:pointer}
+.tos-close:focus-visible,.tos-newtab:focus-visible{outline:2px solid #FF4A53;outline-offset:2px}
+.tos-frame{flex:1;width:100%;border:0;background:#080B10}
+@media (max-width:560px){.tos-modal{padding:0}.tos-dialog{height:100%;border-radius:0}.tos-newtab{display:none}}
+</style>
+<script src="/js/terms.js"></script>
 </head>
 <body>
 <div id="app" v-cloak>
@@ -101,9 +121,16 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </button>
 </template>
 </div></div>
+<div class="tos-box" data-noi18n>
+<p class="tos-notice">{{ V.termsNotice }}</p>
+<label class="tos-check">
+<input type="checkbox" class="tos-cb" :checked="V.agree" @change="V.setAgree($event)" aria-describedby="tos-req">
+<span>{{ V.cbPre }}<a href="/terms-of-service" target="_blank" rel="noopener" @click="V.openTerms($event)">{{ V.cbLink }}</a>{{ V.cbPost }}</span>
+</label>
+<p id="tos-req" class="tos-req" v-if="!V.agree">{{ V.lang === 'sq' ? 'E detyrueshme para pagesës. Kushtet e plota janë në shqip dhe arabisht.' : 'Required before payment. The full terms are available in Albanian and Arabic.' }}</p>
+</div>
 <p v-if="V.showErr" role="alert" class="slide" style="margin: 0; color: #FF8A90; font-size: 14px">{{ V.errMsg }}</p>
-<button type="button" class="btn btn-red" @click="V.toPay($event)" :disabled="V.busy" style="width: 100%; margin-top: 8px">{{ V.busy ? 'Duke regjistruar…' : 'Vazhdo te pagesa' }} <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
-<p style="margin: 0; font-size: 13px; color: #6F7883; text-align: center">Duke vazhduar pranon <a href="#">kushtet e shitjes</a> dhe <a href="#">paralajmërimin e rrezikut</a>.</p>
+<button type="button" class="btn btn-red" @click="V.toPay($event)" :disabled="V.busy || !V.agree" :aria-disabled="V.busy || !V.agree ? 'true' : 'false'" style="width: 100%; margin-top: 8px">{{ V.busy ? 'Duke regjistruar…' : 'Vazhdo te pagesa' }} <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
 </div>
 </div>
 
@@ -175,6 +202,19 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </div>
 </div>
 
+<div v-if="V.termsOpen" class="tos-modal" role="dialog" aria-modal="true" aria-labelledby="tos-title">
+<div class="tos-backdrop" @click="V.closeTerms($event)"></div>
+<div class="tos-dialog">
+<div class="tos-head">
+<strong id="tos-title" class="disp">Kushtet e shërbimit &amp; rimbursimit</strong>
+<div style="display: flex; gap: 8px; align-items: center">
+<a class="tos-newtab" href="/terms-of-service" target="_blank" rel="noopener">Hap në skedë të re ↗</a>
+<button type="button" class="tos-close" @click="V.closeTerms($event)" aria-label="Mbyll">✕</button>
+</div>
+</div>
+<iframe class="tos-frame" src="/terms-of-service?embed=1" title="Kushtet e shërbimit &amp; rimbursimit"></iframe>
+</div>
+</div>
 <!-- SUMMARY -->
 <aside class="panel rise co-sum" style="flex: 1 1 320px; min-width: 0; padding: 24px; animation-delay: .2s">
 <div class="sum-img" style="position: relative; border-radius: 22px; overflow: hidden; margin-bottom: 20px">
@@ -195,14 +235,28 @@ input:focus{outline:none;border-color:#FF4A53;box-shadow:0 0 0 4px #FF4A5326}
 </div>
 </div>
 </div>
+<footer class="gg-legal" style="border-top: 1px solid #10151C; margin-top: 40px">
+<div style="max-width: 1180px; margin: 0 auto; padding: 22px 20px 28px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center; font-size: 13px; color: #6F7883">
+<span class="mono">© 2026 THEONEPERCENT · 1% ALBANIA</span>
+<a href="/terms-of-service" style="color: #9AA3AE; text-decoration: none">Kushtet e shërbimit &amp; rimbursimit</a>
+</div>
+</footer>
 </div>
 <script src="js/petite-vue.iife.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="js/dc-shim.js"></script>
 <script>
+const TOS_PARTS = (function () {
+  const t = (window.GG_TERMS || {}).checkbox || '';
+  const i = t.indexOf('the Terms of Service');
+  if (i < 0) return ['', t, ''];
+  const start = i + 4, end = t.length - (t.endsWith('.') ? 1 : 0);
+  return [t.slice(0, start), t.slice(start, end), t.slice(end)];
+})();
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
+constructor(props) { super(props); this.state = { step: 1, sel: 2, name: '', email: '', tg: '', website: '', agree: false, termsOpen: false, termsVersion: (window.GG_TERMS || {}).version || '1.0', auto: false, paid: false, method: 'WHOP', net: 'TRC20', err: '', shake: 0, busy: false, order: '', key: '', payUrl: null, tgUrl: null, crypto: null, supportTg: null, firstMsg: '', codeCopied: false, proof: null, proofUrl: '', proofErr: '', copied: false, prices: {}, networks: ['TRC20', 'ERC20', 'BEP20'] }; }
 componentDidMount() {
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.state.termsOpen) this.closeTerms(); });
   const back = new URLSearchParams(location.search).get('porosia');
   if (back && /^[0-9a-f]{24}$/.test(back)) this.restore(back);
   fetch('/api/public/results').then((r) => r.ok ? r.json() : null).then((d) => {
@@ -214,9 +268,10 @@ async submit() {
   const st = this.state, cur = this.P()[st.sel + 1];
   const valid = st.name.trim().length > 1 && /.+@.+\..+/.test(st.email) && st.tg.trim().length > 1;
   if (!valid) return this.setState({ err: 'Plotëso emrin, një email të saktë dhe Telegramin.', shake: st.shake + 1 });
+  if (!st.agree) return this.setState({ err: 'Duhet të pranosh kushtet e shërbimit dhe të rimbursimit para pagesës.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: window.GG_LANG || 'en' };
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: window.GG_LANG || 'en', terms: st.agree ? { accepted: true, version: st.termsVersion } : undefined };
     if (st.method === 'CRYPTO') body.network = st.net;
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
@@ -282,6 +337,18 @@ startPoll() {
   this._poll = setInterval(tick, 6000);
   setTimeout(tick, 2000);
 }
+openTerms(e) {
+  if (e) e.preventDefault();
+  this._lastFocus = document.activeElement;
+  this.setState({ termsOpen: true });
+  setTimeout(() => { const b = document.querySelector('.tos-close'); if (b) b.focus(); }, 30);
+  try { document.body.style.overflow = 'hidden'; } catch (x) {}
+}
+closeTerms() {
+  this.setState({ termsOpen: false });
+  try { document.body.style.overflow = ''; } catch (x) {}
+  if (this._lastFocus) try { this._lastFocus.focus(); } catch (x) {}
+}
 copyCode() {
   const t = this.state.firstMsg || this.state.order;
   const done = () => { this.setState({ codeCopied: true }); setTimeout(() => this.setState({ codeCopied: false }), 2000); };
@@ -336,7 +403,12 @@ renderVals() {
     name: st.name, email: st.email, tg: st.tg, showErr: !!st.err, errMsg: st.err, busy: st.busy,
     shakeCls: st.err ? (st.shake % 2 ? 'shake' : 'shake2') : '',
     methodLabel: st.method === 'CRYPTO' ? 'USDT ' + st.net : 'kartë (Whop)',
-    isWhop: st.method === 'WHOP' || st.method === 'POK', auto: st.auto, paid: st.paid, website: st.website,
+    isWhop: st.method === 'WHOP' || st.method === 'POK',
+    agree: st.agree, setAgree: (e) => this.setState({ agree: !!e.target.checked, err: '' }),
+    termsOpen: st.termsOpen, openTerms: (e) => this.openTerms(e), closeTerms: () => this.closeTerms(),
+    lang: window.GG_LANG || 'en',
+    termsNotice: (window.GG_TERMS || {}).notice || '',
+    cbPre: TOS_PARTS[0], cbLink: TOS_PARTS[1], cbPost: TOS_PARTS[2], auto: st.auto, paid: st.paid, website: st.website,
     setWeb: (e) => this.setState({ website: e.target.value }),
     payIntro: st.crypto
       ? (st.auto ? 'Dërgo saktësisht shumën më poshtë te adresa. Pagesa konfirmohet automatikisht.' : 'Dërgo USDT te adresa më poshtë, pastaj na dërgo foton (screenshot) e pagesës.')

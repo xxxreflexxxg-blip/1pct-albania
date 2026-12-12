@@ -25,6 +25,6 @@ export async function runCleanup(opts: { force?: boolean } = {}) {
   await q(`DELETE FROM payment_proofs p USING orders o WHERE p.order_id = o.id AND o.payment_status = 'CANCELLED' AND o.updated_at < now() - interval '30 days'`);
   // 3) regjistrat e vjetër
   await q(`DELETE FROM login_attempts WHERE created_at < now() - interval '30 days'`);
-  await q(`DELETE FROM webhook_events WHERE created_at < now() - interval '30 days'`);
+  await q(`DELETE FROM webhook_events WHERE created_at < now() - interval '30 days' AND type <> 'payment.unmatched'`);
   return { cancelled: cancelled.length };
 }

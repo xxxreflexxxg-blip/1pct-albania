@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const pages = ['rezultatet', 'robot', 'pagesa', 'falas'];
+const pages = ['rezultatet', 'robot', 'pagesa', 'falas', 'terms-of-service'];
 const nextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   poweredByHeader: false,

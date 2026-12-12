@@ -5,6 +5,7 @@ import { money } from '@/lib/format';
 import { activateBot, newTgCode, saveSettings, unlinkTgGroup } from '../actions';
 import { linkGroupCode, tg, tgEnabled } from '@/lib/telegram';
 import { whopEnabled, whopWebhookEnabled } from '@/lib/whop';
+import { emailEnabled } from '@/lib/terms-notify';
 import { CANCEL_AFTER_HOURS } from '@/lib/cleanup';
 import { headers } from 'next/headers';
 import { runChecksNow } from '../actions';
@@ -84,6 +85,10 @@ export default async function Settings(props: { searchParams: Promise<{ ok?: str
           <li>
             <strong><Dot on={!!st.wallet_TRC20} />USDT TRC20: kontroll automatik në blockchain</strong>
             <div className="small" style={{ marginTop: 4 }}>{st.wallet_TRC20 ? <>Çdo porosi merr shumë unike (p.sh. 594.37 USDT). Kur kjo shumë arrin te portofoli, porosia shënohet "Paguar" vetë. Kontrolli i fundit: {ago(st.trc20_checked_at)}.</> : 'Vendos adresën TRC20 më sipër.'} ERC20 dhe BEP20 kontrollohen me dorë te portofoli.</div>
+          </li>
+          <li>
+            <strong><Dot on={emailEnabled()} />Email për njoftimin e aktivizimit (Terms Acceptance)</strong>
+            <div className="small" style={{ marginTop: 4 }}>{emailEnabled() ? 'Aktiv: njoftimi me shkrim dërgohet automatikisht me email.' : <>Opsionale. Vendos në Vercel <span className="mono">RESEND_API_KEY</span> dhe <span className="mono">MAIL_FROM</span> (nga resend.com, me domain-in tuaj të verifikuar). Pa to, njoftimi dërgohet me dorë dhe koha regjistrohet te paneli.</>}</div>
           </li>
           <li>
             <strong><Dot on={true} />Pastrimi automatik</strong>

@@ -6,7 +6,7 @@ import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
 import { deleteOrders, deleteSamples, setInstall, setPayment } from '../actions';
 
-type SP = { pay?: string; install?: string; method?: string; robot?: string; q?: string; mine?: string; ok?: string; n?: string; err?: string };
+type SP = { pay?: string; install?: string; method?: string; robot?: string; q?: string; mine?: string; ok?: string; n?: string; err?: string; skip?: string };
 
 export default async function Orders(props: { searchParams: Promise<SP> }) {
   const sp = await props.searchParams;
@@ -27,7 +27,7 @@ export default async function Orders(props: { searchParams: Promise<SP> }) {
   const samples = rows.some((r) => r.is_sample) || (await q('SELECT 1 FROM orders WHERE is_sample LIMIT 1')).length > 0;
 
   const link = (patch: Partial<SP>) => {
-    const u = new URLSearchParams(Object.entries({ ...sp, ok: undefined, n: undefined, err: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
+    const u = new URLSearchParams(Object.entries({ ...sp, ok: undefined, n: undefined, err: undefined, skip: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
     return '/admin/orders' + (u.toString() ? '?' + u : '');
   };
   const here = link({});
@@ -43,12 +43,12 @@ export default async function Orders(props: { searchParams: Promise<SP> }) {
         </div>
       </div>
       {sp.ok === 'samples' && <div className="ok">Porositë shembull u fshinë.</div>}
-      {sp.ok === 'deleted' && <div className="ok">U fshinë {sp.n || 0} porosi.</div>}
+      {sp.ok === 'deleted' && <div className="ok">U fshinë {sp.n || 0} porosi.{sp.skip ? ` ${sp.skip} porosi të paguara u ruajtën, sepse kanë pranimin e kushteve (provë për mosmarrëveshje pagesash).` : ''}</div>}
       {sp.err === 'auto' && <div className="alert">Pagesat me Whop dhe USDT konfirmohen vetëm automatikisht. Me dorë mund t'i ndryshojë vetëm owner-i.</div>}
       {sp.ok === 'confirm' && <div className="alert">Për të fshirë, shëno kutinë "Po, fshiji përgjithmonë".</div>}
 
       <form className="row" style={{ marginBottom: 12 }}>
-        {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'ok' && k !== 'n' && k !== 'err').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+        {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'ok' && k !== 'n' && k !== 'err' && k !== 'skip').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <input name="q" defaultValue={sp.q} placeholder="Kërko: emër, email, Telegram, nr. porosie, MT5 ID" aria-label="Kërko" style={{ maxWidth: 420 }} />
         <button className="btn">Kërko</button>
       </form>
@@ -66,10 +66,18 @@ export default async function Orders(props: { searchParams: Promise<SP> }) {
       {s.role === 'OWNER' && rows.length > 0 && (
         <form id="bulk" key={`${rows.length}-${sp.ok || ""}-${sp.n || ""}`} action={deleteOrders} className="card row" style={{ gap: 12, marginBottom: 12, padding: '12px 16px', alignItems: 'center', flexWrap: 'wrap' }}>
           <input type="hidden" name="back" value={here} />
-          <span className="small">Fshirja: shëno porositë në tabelë, ose fshi të gjitha që shfaqen me filtrat aktualë ({rows.length}).</span>
+          <span className="small">Fshirja: shëno porositë në tabelë.</span>
           <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshiji përgjithmonë</label>
           <button className="btn btn-sm">Fshi të shënuarat</button>
-          <button className="btn btn-sm" name="all" value={rows.map((r) => r.id).join(',')} style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi të gjitha që shfaqen ({rows.length})</button>
+        </form>
+      )}
+      {s.role === 'OWNER' && rows.length > 0 && (
+        <form key={`all-${rows.length}-${sp.ok || ''}`} action={deleteOrders} className="card row" style={{ gap: 12, marginBottom: 12, padding: '10px 16px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input type="hidden" name="back" value={here} />
+          <input type="hidden" name="all" value={rows.map((r) => r.id).join(',')} />
+          <span className="small">Ose fshi të gjitha porositë që shfaqen me filtrat aktualë.</span>
+          <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshiji të gjitha përgjithmonë</label>
+          <button className="btn btn-sm" style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi të gjitha që shfaqen ({rows.length})</button>
         </form>
       )}
 

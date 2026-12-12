@@ -6,6 +6,7 @@ import { one, q } from '@/lib/db';
 import { corsHeaders } from '@/lib/cors';
 import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount, type Network } from '@/lib/settings';
 import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
+import { TERMS_VERSION, recordAcceptance } from '@/lib/terms';
 import { createCheckout, parsePlanId, whopCompanyId, whopEnabled, type WhopPlan } from '@/lib/whop';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,9 @@ const Body = z.object({
   network: z.enum(NETWORKS).optional(),
   mt5: z.string().trim().regex(/^\d{4,15}$/).optional(),
   website: z.string().optional(),
-  lang: z.enum(['en', 'sq']).optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
+  lang: z.enum(['en', 'sq']).optional(),
+  // pranimi i kushteve: i detyrueshëm për çdo blerje me pagesë
+  terms: z.object({ accepted: z.literal(true), version: z.string().max(20) }).optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
 });
 
 export async function OPTIONS(req: Request) {
@@ -47,6 +50,10 @@ export async function POST(req: Request) {
   const b = parsed.data;
   if (b.website) return NextResponse.json({ error: 'Kërkesa u refuzua.' }, { status: 400, headers: h });
   if (b.method === 'POK') b.method = 'WHOP';
+  if (b.method !== 'FREE') {
+    if (!b.terms || b.terms.accepted !== true) return NextResponse.json({ error: 'Duhet të pranosh kushtet e shërbimit dhe të rimbursimit para pagesës.', code: 'TERMS_REQUIRED' }, { status: 400, headers: h });
+    if (b.terms.version !== TERMS_VERSION) return NextResponse.json({ error: 'Kushtet e shërbimit janë përditësuar. Rifresko faqen dhe lexoji përsëri.', code: 'TERMS_OUTDATED' }, { status: 409, headers: h });
+  }
 
   // kufij kundër spam-it
   const recent = await one<{ n: number }>(`SELECT count(*)::int AS n FROM orders WHERE client_ip = $1 AND created_at > now() - interval '1 hour'`, [ip]);
@@ -79,6 +86,17 @@ export async function POST(req: Request) {
     }
 
     const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto, ip });
+
+    // pranimi ruhet PARA se të krijohet linku i pagesës; pa të porosia nuk vazhdon
+    if (o.method !== 'FREE') {
+      try {
+        await recordAcceptance({ orderId: o.id, name: b.name, email: b.email, product: r.name, amountCents: o.price_cents, currency: r.currency || 'EUR',
+          cryptoAmount: crypto ? crypto.amount : null, method: o.method, ip, userAgent: req.headers.get('user-agent'), lang: b.lang || 'en' });
+      } catch (e) {
+        await q('DELETE FROM orders WHERE id = $1', [o.id]).catch(() => {});
+        throw e;
+      }
+    }
 
     // Whop: checkout i veçantë për këtë porosi → konfirmim automatik
     let payUrl: string | null = null, auto = false;

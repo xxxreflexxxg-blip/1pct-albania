@@ -15,7 +15,7 @@ const EV: Record<string, string> = {
   ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', AUTO_CANCELLED: 'Anulim automatik', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
-export default async function OrderPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string }> }) {
+export default async function OrderPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; ok?: string }> }) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   const me = await requireUser();
@@ -54,6 +54,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
       {o.payment_status === 'PENDING' && ['WHOP', 'CRYPTO'].includes(o.payment_method) && (
         <div className="alert" style={{ background: '#241C0B', borderColor: '#5A4718', color: '#F2C766' }}>⏳ Ende pa pagesë. Kur klienti paguan, porosia bëhet "PAGUAR" vetë (Whop / blockchain). Mos e instaloni pa u bërë PAGUAR.</div>
       )}
+      {searchParams?.ok === 'kept' && <div className="alert">Kjo porosi është e paguar dhe ka pranimin e kushteve: ruhet si provë për mosmarrëveshje pagesash dhe nuk fshihet.</div>}
       {searchParams?.err === 'auto' && <div className="alert">Pagesat me Whop dhe USDT konfirmohen vetëm automatikisht. Me dorë mund t'i ndryshojë vetëm owner-i.</div>}
 
       <div className="grid two">
