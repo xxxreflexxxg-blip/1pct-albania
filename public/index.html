@@ -26,6 +26,12 @@ body{margin:0;background:#04060A}a{color:#FF6B72}a:hover{color:#FF959A}*{box-siz
 @keyframes marquee{to{transform:translateX(-50%)}}.marquee{display:flex;width:max-content;animation:marquee 40s linear infinite}
 @keyframes xfade{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}.xfade{animation:xfade .8s cubic-bezier(.2,.7,.2,1) both}
 .tab{min-height:48px;padding:0 18px;border-radius:999px;font:600 14px Inter,sans-serif;cursor:pointer;transition:all .35s}
+/* telefon: 4 butonat në një rresht të barabartë, pa u thyer në dy rreshta */
+@media (max-width:640px){
+.robot-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px!important;padding:5px!important;border-radius:22px!important}
+.robot-tabs .tab{min-height:52px;padding:6px 4px;border-radius:17px;font-size:13.5px;line-height:1.15;white-space:normal;text-align:center;overflow-wrap:normal;word-break:keep-all}
+}
+@media (max-width:380px){.robot-tabs .tab{font-size:11.5px;letter-spacing:-.01em;min-height:48px;border-radius:15px;padding:6px 2px}}
 .outline{color:transparent;-webkit-text-stroke:1px #1F2732}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.draw{stroke-dashoffset:0}.late{opacity:1}}
 </style>
@@ -124,7 +130,7 @@ EXPERT ADVISOR · METATRADER 5 · XAUUSD</p>
 <p class="mono" style="margin: 0 0 16px; color: #FF6B72; font-size: 12px; font-weight: 600; letter-spacing: 3px">01 / KOLEKSIONI</p>
 <h2 class="disp" style="margin: 0; font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98">Një motor.<br><span style="color: #4A5361">Katër robotë.</span></h2>
 </div>
-<div role="tablist" aria-label="Zgjidh robotin" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; background: #0B0F15; border: 1px solid #1A212B">
+<div role="tablist" class="robot-tabs" aria-label="Zgjidh robotin" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; background: #0B0F15; border: 1px solid #1A212B">
 <template v-for="(t, $index) in V.tabs">
 <button type="button" role="tab" class="tab" :aria-selected="t.sel" @click="t.pick($event)" :style="`cursor: pointer; ${t.style}`">{{ t.label }}</button>
 </template>
