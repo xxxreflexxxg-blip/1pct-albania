@@ -88,7 +88,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { err?
                 <td>{o.customer_name}<div className="small">{o.customer_telegram}</div></td>
                 <td>{o.robot_name}</td>
                 <td className="mono">{money(o.amount_cents, o.currency)}</td>
-                <td><PayBadge s={o.payment_status} m={o.payment_method} /></td>
+                <td><PayBadge s={o.payment_status} m={o.payment_method} by={o.paid_by} /></td>
                 <td><InstallBadge s={o.install_status} /></td>
                 <td className="small">{dt(o.created_at)}</td>
               </tr>

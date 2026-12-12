@@ -14,7 +14,7 @@ export function day(d: string | Date | null | undefined) {
 }
 
 export const PAY_LABEL: Record<string, string> = { PENDING: 'Në pritje', PAID: 'Paguar', CANCELLED: 'Anuluar', REFUNDED: 'Rimbursuar' };
-export const INSTALL_LABEL: Record<string, string> = { PENDING: 'Në pritje', IN_PROGRESS: 'Në proces', DONE: 'Instaluar' };
+export const INSTALL_LABEL: Record<string, string> = { PENDING: 'Pa instaluar', IN_PROGRESS: 'Në proces', DONE: 'Instaluar' };
 export const METHOD_LABEL: Record<string, string> = { WHOP: 'Whop', POK: 'POK', CRYPTO: 'Kripto', FREE: 'Falas (FP Trading)', MANUAL: 'Manual' };
 export const SOURCE_LABEL: Record<string, string> = { REAL: 'Real', DEMO: 'Demo', BACKTEST: 'Backtest' };
 export const PERIOD_LABEL: Record<string, string> = { '30D': '30 ditë', '90D': '90 ditë', YEAR: 'Viti' };

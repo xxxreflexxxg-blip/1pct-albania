@@ -7,7 +7,9 @@ import { supportChatUrl, supportUsername, botStartUrl } from '@/lib/telegram';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const key = new URL(req.url).searchParams.get('key') || '';
+  const sp = new URL(req.url).searchParams;
+  const key = sp.get('key') || '';
+  const en = sp.get('lang') !== 'sq';
   if (!/^[0-9a-f]{24}$/.test(key)) return NextResponse.json({ error: 'Kod i pavlefshëm' }, { status: 400 });
   const sel = `SELECT o.id, o.number, o.customer_name, o.customer_telegram, o.payment_method, o.payment_status, o.crypto_network, r.name AS robot, r.slug
                FROM orders o JOIN robots r ON r.id = o.robot_id WHERE o.telegram_token = $1`;
@@ -18,7 +20,10 @@ export async function GET(req: Request) {
     o = (await one<typeof o>(sel, [key]))!;
   }
   const sup = await supportUsername();
-  const firstMsg = `Përshëndetje! Porosia ime: GG-${o.number} (${o.robot}).${o.payment_status === 'PAID' ? ' Pagesa u konfirmua.' : ' Sapo dërgova pagesën.'}`;
+  const paid = o.payment_status === 'PAID';
+  const firstMsg = en
+    ? `Hi! My order: GG-${o.number} (${o.robot}).${paid ? ' Payment confirmed.' : ' I just sent the payment.'}`
+    : `Përshëndetje! Porosia ime: GG-${o.number} (${o.robot}).${paid ? ' Pagesa u konfirmua.' : ' Sapo dërgova pagesën.'}`;
   return NextResponse.json({
     order: `GG-${o.number}`, status: o.payment_status, paid: o.payment_status === 'PAID', method: o.payment_method,
     name: o.customer_name, telegram: o.customer_telegram, robot: o.slug, supportTg: sup ? '@' + sup : null, firstMsg,

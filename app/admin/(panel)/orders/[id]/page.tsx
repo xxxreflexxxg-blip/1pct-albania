@@ -7,7 +7,7 @@ import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
 import { NETWORK_INFO, type Network } from '@/lib/settings';
 import { botUsername } from '@/lib/telegram';
-import { addNote, assignOrder, setInstall, setPayment, updateCustomer } from '../../actions';
+import { addNote, assignOrder, deleteOrders, setInstall, setPayment, updateCustomer } from '../../actions';
 
 const EV: Record<string, string> = {
   CREATED: 'Porosia u krijua', PAID: 'Pagesa u konfirmua', PAYMENT_PENDING: 'Pagesa u kthye në pritje', PAYMENT_CANCELLED: 'Porosia u anulua',
@@ -15,8 +15,8 @@ const EV: Record<string, string> = {
   ASSIGNED: 'Caktim supporti', TX_SUBMITTED: 'Klienti dërgoi TXID-në', PROOF_UPLOADED: 'Klienti dërgoi foton e pagesës', AUTO_CANCELLED: 'Anulim automatik', NOTE: 'Shënim', EDITED: 'Ndryshim', TELEGRAM_LINKED: 'Klienti hapi botin në Telegram',
 };
 
-export default async function OrderPage({ params }: { params: { id: string } }) {
-  await requireUser();
+export default async function OrderPage({ params, searchParams }: { params: { id: string }; searchParams?: { err?: string } }) {
+  const me = await requireUser();
   const o = await one<OrderRow>(`${ORDER_SELECT} WHERE o.id = $1`, [Number(params.id)]);
   if (!o) notFound();
   const events = await q<{ id: number; type: string; message: string | null; created_at: string; name: string | null }>(
@@ -33,14 +33,26 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
         <div>
           <Link href="/admin/orders" className="small">← Porositë</Link>
           <h1 style={{ marginTop: 6 }}>#GG-{o.number} · {o.robot_name}</h1>
-          <div className="row" style={{ marginTop: 8 }}><PayBadge s={o.payment_status} m={o.payment_method} /><InstallBadge s={o.install_status} /><MethodBadge m={o.payment_method} n={o.crypto_network} />{o.is_sample && <span className="b b-gray">SHEMBULL</span>}</div>
+          <div className="row" style={{ marginTop: 8 }}><PayBadge s={o.payment_status} m={o.payment_method} by={o.paid_by} /><InstallBadge s={o.install_status} /><MethodBadge m={o.payment_method} n={o.crypto_network} />{o.is_sample && <span className="b b-gray">SHEMBULL</span>}</div>
         </div>
         <div className="row">
-          {o.payment_status !== 'PAID' && <form action={setPayment}>{H('id', o.id)}{H('status', 'PAID')}<button className="btn btn-red">{o.payment_method === 'FREE' ? 'Verifiko llogarinë FP' : 'Shëno paguar'}</button></form>}
+          {o.payment_status !== 'PAID' && (me.role === 'OWNER' || !['WHOP', 'CRYPTO'].includes(o.payment_method)) && <form action={setPayment}>{H('id', o.id)}{H('status', 'PAID')}<button className="btn btn-red">{o.payment_method === 'FREE' ? 'Verifiko llogarinë FP' : 'Shëno paguar'}</button></form>}
           {o.payment_status === 'PAID' && o.install_status === 'PENDING' && <form action={setInstall}>{H('id', o.id)}{H('status', 'IN_PROGRESS')}<button className="btn btn-red">Nis instalimin</button></form>}
           {o.payment_status === 'PAID' && o.install_status === 'IN_PROGRESS' && <form action={setInstall}>{H('id', o.id)}{H('status', 'DONE')}<button className="btn btn-red">Shëno instaluar</button></form>}
         </div>
       </div>
+
+      {o.payment_status === 'PAID' && (o.paid_by === 'WHOP' || o.paid_by === 'BLOCKCHAIN') && (
+        <div className="ok" style={{ fontSize: 16, fontWeight: 700, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 22 }}>✅</span>
+          <span>PAGUAR · konfirmuar automatikisht {o.paid_by === 'WHOP' ? 'nga Whop' : 'në blockchain (USDT TRC20)'}{o.paid_at ? ` · ${dt(o.paid_at)}` : ''}</span>
+          <span className="small" style={{ fontWeight: 500 }}>Paratë kanë ardhur, nuk ka nevojë për kontroll. Vazhdo me instalimin.</span>
+        </div>
+      )}
+      {o.payment_status === 'PENDING' && ['WHOP', 'CRYPTO'].includes(o.payment_method) && (
+        <div className="alert" style={{ background: '#241C0B', borderColor: '#5A4718', color: '#F2C766' }}>⏳ Ende pa pagesë. Kur klienti paguan, porosia bëhet "PAGUAR" vetë (Whop / blockchain). Mos e instaloni pa u bërë PAGUAR.</div>
+      )}
+      {searchParams?.err === 'auto' && <div className="alert">Pagesat me Whop dhe USDT konfirmohen vetëm automatikisht. Me dorë mund t'i ndryshojë vetëm owner-i.</div>}
 
       <div className="grid two">
         <div className="grid" style={{ alignContent: 'start' }}>
@@ -136,6 +148,14 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
           </div>
         </div>
       </div>
+      {me.role === 'OWNER' && (
+        <form action={deleteOrders} className="card row" style={{ marginTop: 18, gap: 12, alignItems: 'center', flexWrap: 'wrap', borderColor: '#3A1A1E' }}>
+          {H('ids', o.id)}{H('back', `/admin/orders/${o.id}`)}
+          <span className="small">Fshi këtë porosi përgjithmonë, bashkë me historikun dhe fotot e pagesës.</span>
+          <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshije</label>
+          <button className="btn btn-sm" style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi porosinë</button>
+        </form>
+      )}
     </>
   );
 }

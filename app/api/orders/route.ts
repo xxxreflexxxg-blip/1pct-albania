@@ -18,7 +18,8 @@ const Body = z.object({
   method: z.enum(['WHOP', 'POK', 'CRYPTO', 'FREE']).default('WHOP'),
   network: z.enum(NETWORKS).optional(),
   mt5: z.string().trim().regex(/^\d{4,15}$/).optional(),
-  website: z.string().optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
+  website: z.string().optional(),
+  lang: z.enum(['en', 'sq']).optional(), // kurth për botët: fushë e fshehur që njerëzit nuk e shohin
 });
 
 export async function OPTIONS(req: Request) {
@@ -62,6 +63,7 @@ export async function POST(req: Request) {
     let crypto: { network: Network; amount: number; address: string } | null = null;
     if (b.method === 'CRYPTO' && r.price_cents > 0) {
       const net = b.network || 'TRC20';
+      if (net !== 'TRC20') return NextResponse.json({ error: 'Për USDT pranojmë vetëm rrjetin TRC20.' }, { status: 400, headers: h });
       const st = await getSettings();
       const address = (st[`wallet_${net}`] || '').trim();
       if (!address) return NextResponse.json({ error: `Pagesa me ${NETWORK_INFO[net].label} nuk është aktive për momentin. Zgjidh një rrjet tjetër.` }, { status: 400, headers: h });
@@ -95,9 +97,10 @@ export async function POST(req: Request) {
     }
 
     const sup = await supportUsername();
+    const en = b.lang !== 'sq';
     const firstMsg = b.method === 'FREE'
-      ? `Përshëndetje! Kërkesa ime për GG BOT FREE: GG-${o.number}. MT5 ID: ${b.mt5 || ''}`
-      : `Përshëndetje! Porosia ime: GG-${o.number} (${r.name}). Sapo dërgova pagesën.`;
+      ? (en ? `Hi! My request for GG BOT FREE: GG-${o.number}. MT5 ID: ${b.mt5 || ''}` : `Përshëndetje! Kërkesa ime për GG BOT FREE: GG-${o.number}. MT5 ID: ${b.mt5 || ''}`)
+      : (en ? `Hi! My order: GG-${o.number} (${r.name}). I just sent the payment.` : `Përshëndetje! Porosia ime: GG-${o.number} (${r.name}). Sapo dërgova pagesën.`);
     return NextResponse.json({
       order: `GG-${o.number}`,
       supportTg: sup ? '@' + sup : null,

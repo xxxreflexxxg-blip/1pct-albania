@@ -120,7 +120,7 @@ async function onGroup(m: Msg) {
     return say(chat, summary(full, st.site_url || ''), thread);
   }
   if (cmd === '/paguar') {
-    await q(`UPDATE orders SET payment_status = 'PAID', paid_at = COALESCE(paid_at, now()), updated_at = now() WHERE id = $1`, [o.id]);
+    await q(`UPDATE orders SET payment_status = 'PAID', paid_at = COALESCE(paid_at, now()), paid_by = COALESCE(paid_by, 'MANUAL'), updated_at = now() WHERE id = $1`, [o.id]);
     await logEvent(o.id, 'PAID', 'Nga Telegram: ' + who, null);
     revalidatePath('/admin', 'layout');
     return onPaid(o.id, who);

@@ -114,7 +114,7 @@ export async function handleWhopPayment(p: Pay) {
     return { ok: false, reason: 'plan tjetër' };
   }
   const upd = await one<{ id: number }>(
-    `UPDATE orders SET payment_status = 'PAID', paid_at = now(), payment_ref = $2, auto_cancelled = FALSE, updated_at = now()
+    `UPDATE orders SET payment_status = 'PAID', paid_at = now(), payment_ref = $2, paid_by = 'WHOP', auto_cancelled = FALSE, updated_at = now()
      WHERE id = $1 AND payment_status <> 'PAID' RETURNING id`, [o.id, p.id || null]);
   if (upd) {
     await logEvent(o.id, 'PAID', `Konfirmuar automatikisht nga Whop (${p.id || 'pagesë'})`, null);

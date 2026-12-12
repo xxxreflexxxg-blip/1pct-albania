@@ -138,3 +138,8 @@ CREATE TABLE IF NOT EXISTS webhook_events (
 
 -- v6: produkti i robotit në Whop (krijohet vetë herën e parë)
 ALTER TABLE robots ADD COLUMN IF NOT EXISTS whop_product_id TEXT;
+
+-- v7: kush e konfirmoi pagesën (WHOP / BLOCKCHAIN = automatikisht, MANUAL = me dorë)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_by TEXT;
+UPDATE orders SET paid_by = 'WHOP' WHERE paid_by IS NULL AND payment_status = 'PAID' AND payment_ref LIKE 'pay\_%';
+UPDATE orders SET paid_by = 'BLOCKCHAIN' WHERE paid_by IS NULL AND payment_status = 'PAID' AND tx_hash IS NOT NULL AND tx_hash = payment_ref;

@@ -52,7 +52,7 @@ export async function checkTrc20(opts: { force?: boolean } = {}) {
       if (i < 0) continue;
       const o = open.splice(i, 1)[0];
       const upd = await one<{ id: number }>(
-        `UPDATE orders SET payment_status = 'PAID', paid_at = now(), tx_hash = $2, payment_ref = $2, auto_cancelled = FALSE, updated_at = now()
+        `UPDATE orders SET payment_status = 'PAID', paid_at = now(), tx_hash = $2, payment_ref = $2, paid_by = 'BLOCKCHAIN', auto_cancelled = FALSE, updated_at = now()
          WHERE id = $1 AND payment_status <> 'PAID' RETURNING id`, [o.id, tx.transaction_id]);
       if (!upd) continue;
       matched++;

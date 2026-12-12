@@ -9,7 +9,7 @@ export type OrderRow = {
   paid_at: string | null; install_status: string; installed_at: string | null;
   telegram_token: string; telegram_chat_id: string | null; telegram_topic_id: string | null; telegram_topic_chat: string | null;
   crypto_network: string | null; crypto_amount: string | null; crypto_address: string | null; tx_hash: string | null; proofs: number;
-  whop_checkout_id: string | null; auto_cancelled: boolean;
+  whop_checkout_id: string | null; auto_cancelled: boolean; paid_by: string | null;
   assigned_to: number | null; assigned_name: string | null; notes: string | null; source: string; is_sample: boolean;
   created_at: string; updated_at: string;
 };

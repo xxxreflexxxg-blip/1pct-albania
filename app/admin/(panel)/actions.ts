@@ -16,8 +16,11 @@ export async function setPayment(fd: FormData) {
   const oid = id(fd); const status = String(fd.get('status'));
   if (!['PENDING', 'PAID', 'CANCELLED', 'REFUNDED'].includes(status)) throw new Error('Status i pavlefshëm');
   const ref = String(fd.get('ref') || '').trim() || null;
-  const before = await one<{ payment_status: string }>('SELECT payment_status FROM orders WHERE id = $1', [oid]);
+  const before = await one<{ payment_status: string; payment_method: string }>('SELECT payment_status, payment_method FROM orders WHERE id = $1', [oid]);
+  // Whop dhe USDT konfirmohen automatikisht; me dorë i shënon vetëm owner-i
+  if (s.role !== 'OWNER' && before && ['WHOP', 'CRYPTO'].includes(before.payment_method) && status !== before.payment_status) { const u = back(fd, `/admin/orders/${oid}`); redirect(u + (u.includes('?') ? '&' : '?') + 'err=auto'); }
   await q(`UPDATE orders SET payment_status = $2, paid_at = CASE WHEN $2 = 'PAID' THEN COALESCE(paid_at, now()) ELSE NULL END,
+           paid_by = CASE WHEN $2 = 'PAID' THEN COALESCE(paid_by, 'MANUAL') ELSE NULL END,
            payment_ref = COALESCE($3, payment_ref), updated_at = now() WHERE id = $1`, [oid, status, ref]);
   await logEvent(oid, status === 'PAID' ? 'PAID' : 'PAYMENT_' + status, ref ? 'Ref: ' + ref : null, s.uid);
   if (status === 'PAID' && before?.payment_status !== 'PAID') await onPaid(oid, s.name).catch(() => {});
@@ -256,4 +259,21 @@ export async function runChecksNow() {
   await runCleanup({ force: true }).catch(() => {});
   revalidatePath('/admin', 'layout');
   redirect('/admin/settings?ok=checks#verifikimi');
+}
+
+// ---------- Fshirja e porosive (vetëm owner) ----------
+export async function deleteOrders(fd: FormData) {
+  await requireOwner();
+  const back = String(fd.get('back') || '/admin/orders');
+  const safeBack = back.startsWith('/admin/orders') ? back : '/admin/orders';
+  if (fd.get('confirm') !== 'on') redirect(safeBack + (safeBack.includes('?') ? '&' : '?') + 'ok=confirm');
+  const raw = [...fd.getAll('ids'), ...String(fd.get('all') || '').split(',')];
+  const ids = [...new Set(raw.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
+  if (ids.length) {
+    // historiku dhe fotot e pagesës fshihen bashkë me porosinë (ON DELETE CASCADE)
+    await q(`DELETE FROM orders WHERE id IN (${ids.map((_, i) => '$' + (i + 1)).join(',')})`, ids);
+  }
+  revalidatePath('/admin', 'layout');
+  const clean = safeBack.replace(/[?&]ok=[^&]*/g, '');
+  redirect(clean.startsWith('/admin/orders/') && /\/\d+$/.test(clean) ? '/admin/orders?ok=deleted&n=' + ids.length : clean + (clean.includes('?') ? '&' : '?') + 'ok=deleted&n=' + ids.length);
 }

@@ -29,7 +29,7 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
   const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#7FE0A8' : '#5A6472', marginRight: 8 }} />;
   return (
     <>
-      <div className="top"><div><h1>Cilësimet</h1><p className="sub">Adresat ku klientët dërgojnë USDT. Rrjetet pa adresë nuk shfaqen si opsion në faqe.</p></div></div>
+      <div className="top"><div><h1>Cilësimet</h1><p className="sub">Në faqe shfaqen vetëm dy mënyra pagese, të dyja me konfirmim automatik: Whop (kartë) dhe USDT TRC20.</p></div></div>
       {searchParams.ok && <div className="ok">U ruajt.</div>}
       {err === 'rate' && <div className="alert">Kursi duhet të jetë një numër midis 0.5 dhe 2 (p.sh. 1.08).</div>}
       {err === 'biz' && <div className="alert">Company ID e Whop duhet të fillojë me biz_ (ngjit edhe gjithë adresën e dashboard-it, e nxjerr vetë).</div>}
@@ -42,7 +42,7 @@ export default async function Settings({ searchParams }: { searchParams: { ok?: 
         <div style={{ display: 'grid', gap: 14 }}>
           {NETWORKS.map((n) => (
             <div key={n}>
-              <label htmlFor={n}>{NETWORK_INFO[n].label} <span className="small">· rrjeti {NETWORK_INFO[n].chain}{n === 'TRC20' ? ' · adresa fillon me T' : ' · adresa fillon me 0x'}</span></label>
+              <label htmlFor={n}>{NETWORK_INFO[n].label} <span className="small">{n !== 'TRC20' ? '· jo aktiv në faqe · ' : '· '}rrjeti {NETWORK_INFO[n].chain}{n === 'TRC20' ? ' · adresa fillon me T' : ' · adresa fillon me 0x'}</span></label>
               <input id={n} name={`wallet_${n}`} defaultValue={st[`wallet_${n}`] || ''} placeholder={n === 'TRC20' ? 'T…' : '0x…'} className="mono" style={{ fontFamily: 'JetBrains Mono, monospace' }} />
               {st[`wallet_${n}`] && <div className="small" style={{ marginTop: 4 }}><a href={NETWORK_INFO[n].addr(st[`wallet_${n}`])} target="_blank" rel="noopener">Shiko adresën te eksploruesi →</a></div>}
             </div>

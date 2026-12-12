@@ -1,6 +1,9 @@
 import { INSTALL_LABEL, METHOD_LABEL, PAY_LABEL } from '@/lib/format';
 
-export function PayBadge({ s, m }: { s: string; m?: string }) {
+export function PayBadge({ s, m, by }: { s: string; m?: string; by?: string | null }) {
+  if (s === 'PAID' && (by === 'WHOP' || by === 'BLOCKCHAIN')) {
+    return <span className="b b-green" title={by === 'WHOP' ? 'Konfirmuar automatikisht nga Whop' : 'Konfirmuar automatikisht në blockchain'} style={{ fontWeight: 800 }}>PAGUAR ✓ {by === 'WHOP' ? 'WHOP' : 'TRC20'}</span>;
+  }
   const c = s === 'PAID' ? 'b-green' : s === 'PENDING' ? 'b-gold' : 'b-red';
   const label = m === 'FREE' ? (s === 'PAID' ? 'Verifikuar' : s === 'PENDING' ? 'Pa verifikuar' : PAY_LABEL[s]) : PAY_LABEL[s];
   return <span className={'b ' + c}>{label || s}</span>;

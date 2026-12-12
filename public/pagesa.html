@@ -216,7 +216,7 @@ async submit() {
   if (!valid) return this.setState({ err: 'Plotëso emrin, një email të saktë dhe Telegramin.', shake: st.shake + 1 });
   this.setState({ busy: true, err: '' });
   try {
-    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website };
+    const body = { robot: cur.slug, name: st.name, email: st.email, telegram: st.tg, method: st.method, website: st.website, lang: window.GG_LANG || 'en' };
     if (st.method === 'CRYPTO') body.network = st.net;
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
@@ -255,7 +255,7 @@ shrink(file) {
 }
 async restore(key) {
   try {
-    const r = await fetch('/api/orders/status?key=' + key, { cache: 'no-store' });
+    const r = await fetch('/api/orders/status?key=' + key + '&lang=' + (window.GG_LANG || 'en'), { cache: 'no-store' });
     const d = await r.json(); if (!r.ok) return;
     const sel = Math.max(0, this.P().findIndex((p) => p.slug === d.robot) - 1);
     this.setState({ step: 3, key, sel, order: d.order, name: d.name, tg: d.telegram, method: d.method, paid: d.paid, auto: true,
@@ -270,7 +270,7 @@ startPoll() {
   const tick = async () => {
     if (++n > 400 || this.state.paid) { clearInterval(this._poll); this._poll = null; return; }
     try {
-      const r = await fetch('/api/orders/status?key=' + this.state.key, { cache: 'no-store' });
+      const r = await fetch('/api/orders/status?key=' + this.state.key + '&lang=' + (window.GG_LANG || 'en'), { cache: 'no-store' });
       const d = await r.json();
       if (r.ok && d.paid) {
         clearInterval(this._poll); this._poll = null;
@@ -360,5 +360,6 @@ renderVals() {
 }
 mountDC(Component, {"telegramLink": "#"});
 </script>
+<script src="/js/i18n.js"></script>
 </body>
 </html>

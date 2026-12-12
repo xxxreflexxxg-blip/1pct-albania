@@ -4,9 +4,9 @@ import { q } from '@/lib/db';
 import { dt, money } from '@/lib/format';
 import { ORDER_SELECT, type OrderRow } from '@/lib/orders';
 import { InstallBadge, MethodBadge, PayBadge, Tg } from '@/components/ui';
-import { deleteSamples, setInstall, setPayment } from '../actions';
+import { deleteOrders, deleteSamples, setInstall, setPayment } from '../actions';
 
-type SP = { pay?: string; install?: string; method?: string; robot?: string; q?: string; mine?: string; ok?: string };
+type SP = { pay?: string; install?: string; method?: string; robot?: string; q?: string; mine?: string; ok?: string; n?: string; err?: string };
 
 export default async function Orders({ searchParams: sp }: { searchParams: SP }) {
   const s = await requireUser();
@@ -26,7 +26,7 @@ export default async function Orders({ searchParams: sp }: { searchParams: SP })
   const samples = rows.some((r) => r.is_sample) || (await q('SELECT 1 FROM orders WHERE is_sample LIMIT 1')).length > 0;
 
   const link = (patch: Partial<SP>) => {
-    const u = new URLSearchParams(Object.entries({ ...sp, ok: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
+    const u = new URLSearchParams(Object.entries({ ...sp, ok: undefined, n: undefined, err: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
     return '/admin/orders' + (u.toString() ? '?' + u : '');
   };
   const here = link({});
@@ -42,9 +42,12 @@ export default async function Orders({ searchParams: sp }: { searchParams: SP })
         </div>
       </div>
       {sp.ok === 'samples' && <div className="ok">Porositë shembull u fshinë.</div>}
+      {sp.ok === 'deleted' && <div className="ok">U fshinë {sp.n || 0} porosi.</div>}
+      {sp.err === 'auto' && <div className="alert">Pagesat me Whop dhe USDT konfirmohen vetëm automatikisht. Me dorë mund t'i ndryshojë vetëm owner-i.</div>}
+      {sp.ok === 'confirm' && <div className="alert">Për të fshirë, shëno kutinë "Po, fshiji përgjithmonë".</div>}
 
       <form className="row" style={{ marginBottom: 12 }}>
-        {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'ok').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+        {Object.entries(sp).filter(([k, v]) => v && k !== 'q' && k !== 'ok' && k !== 'n' && k !== 'err').map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <input name="q" defaultValue={sp.q} placeholder="Kërko: emër, email, Telegram, nr. porosie, MT5 ID" aria-label="Kërko" style={{ maxWidth: 420 }} />
         <button className="btn">Kërko</button>
       </form>
@@ -59,22 +62,33 @@ export default async function Orders({ searchParams: sp }: { searchParams: SP })
         {robots.map((r) => chip(r.name, { robot: sp.robot === String(r.id) ? undefined : String(r.id) }, sp.robot === String(r.id)))}
       </div>
 
+      {s.role === 'OWNER' && rows.length > 0 && (
+        <form id="bulk" key={`${rows.length}-${sp.ok || ""}-${sp.n || ""}`} action={deleteOrders} className="card row" style={{ gap: 12, marginBottom: 12, padding: '12px 16px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input type="hidden" name="back" value={here} />
+          <span className="small">Fshirja: shëno porositë në tabelë, ose fshi të gjitha që shfaqen me filtrat aktualë ({rows.length}).</span>
+          <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshiji përgjithmonë</label>
+          <button className="btn btn-sm">Fshi të shënuarat</button>
+          <button className="btn btn-sm" name="all" value={rows.map((r) => r.id).join(',')} style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi të gjitha që shfaqen ({rows.length})</button>
+        </form>
+      )}
+
       <div className="tblwrap">
         <table className="tbl">
-          <thead><tr><th>Nr.</th><th>Klienti</th><th>Roboti</th><th>Pagesa</th><th>Instalimi</th><th>Supporti</th><th>Data</th><th></th></tr></thead>
+          <thead><tr>{s.role === 'OWNER' && <th style={{ width: 28 }}><span className="sr-only">Zgjidh</span></th>}<th>Nr.</th><th>Klienti</th><th>Roboti</th><th>Pagesa</th><th>Instalimi</th><th>Supporti</th><th>Data</th><th></th></tr></thead>
           <tbody>
             {rows.map((o) => (
               <tr key={o.id}>
+                {s.role === 'OWNER' && <td><input type="checkbox" form="bulk" name="ids" value={o.id} aria-label={`Zgjidh #GG-${o.number}`} style={{ width: 16, minHeight: 16 }} /></td>}
                 <td><Link href={`/admin/orders/${o.id}`} className="mono">#GG-{o.number}</Link>{o.is_sample && <div className="small">shembull</div>}</td>
                 <td><div>{o.customer_name}</div><div className="small"><Tg v={o.customer_telegram} linked={!!o.telegram_chat_id} /></div>{o.mt5_id && <div className="small mono">MT5 {o.mt5_id}</div>}</td>
                 <td>{o.robot_name}<div className="small mono">{money(o.amount_cents, o.currency)}{o.crypto_amount ? ` · ${Number(o.crypto_amount)} USDT` : ''}</div>{o.proofs > 0 && o.payment_status === 'PENDING' && <div><span className="b b-blue" style={{ marginTop: 4 }}>FOTO E PAGESËS ✓</span></div>}</td>
-                <td><div className="row" style={{ gap: 6 }}><PayBadge s={o.payment_status} m={o.payment_method} /><MethodBadge m={o.payment_method} n={o.crypto_network} /></div></td>
+                <td><div className="row" style={{ gap: 6 }}><PayBadge s={o.payment_status} m={o.payment_method} by={o.paid_by} /><MethodBadge m={o.payment_method} n={o.crypto_network} /></div></td>
                 <td><InstallBadge s={o.install_status} /></td>
                 <td className="small">{o.assigned_name || '—'}</td>
                 <td className="small">{dt(o.created_at)}</td>
                 <td>
                   <div className="row" style={{ justifyContent: 'flex-end' }}>
-                    {o.payment_status === 'PENDING' && (
+                    {o.payment_status === 'PENDING' && (s.role === 'OWNER' || !['WHOP', 'CRYPTO'].includes(o.payment_method)) && (
                       <form action={setPayment}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="PAID" /><input type="hidden" name="back" value={here} /><button className="btn btn-sm btn-red">{o.payment_method === 'FREE' ? 'Verifiko' : 'Shëno paguar'}</button></form>
                     )}
                     {o.payment_status === 'PAID' && o.install_status !== 'DONE' && (
@@ -85,7 +99,7 @@ export default async function Orders({ searchParams: sp }: { searchParams: SP })
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={8} className="small">Asnjë porosi me këto filtra.</td></tr>}
+            {!rows.length && <tr><td colSpan={9} className="small">Asnjë porosi me këto filtra.</td></tr>}
           </tbody>
         </table>
       </div>

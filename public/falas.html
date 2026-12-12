@@ -195,7 +195,7 @@ async submit() {
   this.setState({ busy: true, err: '' });
   try {
     const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ robot: 'gg-bot-free', name: st.name, email: st.email, telegram: st.tg, method: 'FREE', mt5: st.mt5, website: st.website || '' }) });
+      body: JSON.stringify({ robot: 'gg-bot-free', name: st.name, email: st.email, telegram: st.tg, method: 'FREE', mt5: st.mt5, website: st.website || '', lang: window.GG_LANG || 'en' }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Gabim');
     this.setState({ busy: false, sent: true, order: d.order, tgUrl: d.telegramUrl });
@@ -219,5 +219,6 @@ renderVals() {
 }
 mountDC(Component, {"telegramLink": "#"});
 </script>
+<script src="/js/i18n.js"></script>
 </body>
 </html>
