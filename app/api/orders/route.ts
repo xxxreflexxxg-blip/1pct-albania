@@ -55,8 +55,8 @@ export async function POST(req: Request) {
   if ((open?.n ?? 0) >= 3) return NextResponse.json({ error: 'Ke tashmë disa porosi të papaguara. Përfundo njërën prej tyre ose na shkruaj në Telegram.' }, { status: 429, headers: h });
 
   try {
-    const r = await one<{ id: number; slug: string; name: string; whop_plan_id: string | null; pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number; currency: string }>(
-      'SELECT id, slug, name, whop_plan_id, pay_link_pok, pay_link_crypto, price_cents, currency FROM robots WHERE slug = $1 AND active', [b.robot]);
+    const r = await one<{ id: number; slug: string; name: string; whop_plan_id: string | null; whop_product_id: string | null; pay_link_pok: string | null; pay_link_crypto: string | null; price_cents: number; currency: string }>(
+      'SELECT id, slug, name, whop_plan_id, whop_product_id, pay_link_pok, pay_link_crypto, price_cents, currency FROM robots WHERE slug = $1 AND active', [b.robot]);
     if (!r) throw new Error('Roboti nuk u gjet');
 
     let crypto: { network: Network; amount: number; address: string } | null = null;
@@ -69,7 +69,8 @@ export async function POST(req: Request) {
     }
     const plan = r.whop_plan_id || parsePlanId(r.pay_link_pok);
     const company = whopEnabled() ? await whopCompanyId() : '';
-    const wplan: WhopPlan | null = plan ? { planId: plan } : company ? { companyId: company, priceCents: r.price_cents, currency: r.currency || 'EUR', robotSlug: r.slug, robotName: r.name } : null;
+    const wplan: WhopPlan | null = plan ? { planId: plan, companyId: company || undefined }
+      : company ? { companyId: company, priceCents: r.price_cents, currency: r.currency || 'EUR', robotId: r.id, robotName: r.name, productId: r.whop_product_id } : null;
     if (b.method === 'WHOP' && r.price_cents > 0 && !(wplan && whopEnabled()) && !r.pay_link_pok) {
       return NextResponse.json({ error: 'Pagesa me kartë nuk është aktive për këtë robot. Zgjidh USDT ose na shkruaj në Telegram.' }, { status: 400, headers: h });
     }

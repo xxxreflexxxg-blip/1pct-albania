@@ -135,3 +135,6 @@ CREATE TABLE IF NOT EXISTS webhook_events (
   type       TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- v6: produkti i robotit në Whop (krijohet vetë herën e parë)
+ALTER TABLE robots ADD COLUMN IF NOT EXISTS whop_product_id TEXT;

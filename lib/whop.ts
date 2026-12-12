@@ -24,28 +24,57 @@ export async function whopCompanyId() {
   return ((await getSettings()).whop_company_id || '').trim();
 }
 
-/** Plani: ose një plan ekzistues (plan_…), ose çmimi i robotit direkt nga paneli (plani dhe produkti krijohen vetë në Whop). */
-export type WhopPlan = { planId: string } | { companyId: string; priceCents: number; currency: string; robotSlug: string; robotName: string };
+/** Plani: ose një variant/plan ekzistues (plan_…), ose çmimi i robotit direkt nga paneli. */
+export type WhopPlan = { planId: string; companyId?: string } | { companyId: string; priceCents: number; currency: string; robotId: number; robotName: string; productId: string | null };
 
-export async function createCheckout(plan: WhopPlan, metadata: Record<string, string>, redirectUrl: string) {
-  const body = 'planId' in plan
-    ? { plan_id: plan.planId, metadata, redirect_url: redirectUrl }
-    : {
-        mode: 'payment', metadata, redirect_url: redirectUrl,
-        plan: {
-          company_id: plan.companyId, currency: plan.currency.toLowerCase(), plan_type: 'one_time', release_method: 'buy_now', visibility: 'hidden',
-          initial_price: plan.priceCents / 100, title: plan.robotName,
-          product: { external_identifier: `gg-robot-${plan.robotSlug}`, title: plan.robotName },
-        },
-      };
-  const r = await fetch(`${API}/checkout_configurations`, {
+async function whopFetch(path: string, body: unknown) {
+  const r = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.WHOP_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     cache: 'no-store',
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.purchase_url) throw new Error('Whop: ' + (d?.error?.message || d?.message || 'HTTP ' + r.status));
+  if (!r.ok) throw new Error('Whop: ' + (d?.error?.message || d?.message || 'HTTP ' + r.status));
+  return d;
+}
+
+/** Produkti i robotit në Whop: krijohet një herë (i fshehur nga dyqani) dhe ruhet te robotët. */
+async function ensureProduct(companyId: string, robotId: number, robotName: string, productId: string | null) {
+  if (productId) return productId;
+  const d = await whopFetch('/products', { account_id: companyId, title: robotName.slice(0, 80), visibility: 'hidden' });
+  const id = String(d.id || '');
+  if (!id.startsWith('prod_')) throw new Error('Whop: produkti nuk u krijua');
+  await q('UPDATE robots SET whop_product_id = $2 WHERE id = $1', [robotId, id]);
+  return id;
+}
+
+export async function createCheckout(plan: WhopPlan, metadata: Record<string, string>, redirectUrl: string) {
+  let body: Record<string, unknown>;
+  if ('planId' in plan) {
+    body = { mode: 'payment', variant_id: plan.planId, metadata, redirect_url: redirectUrl, ...(plan.companyId ? { account_id: plan.companyId } : {}) };
+  } else {
+    const productId = await ensureProduct(plan.companyId, plan.robotId, plan.robotName, plan.productId);
+    body = {
+      mode: 'payment', account_id: plan.companyId, metadata, redirect_url: redirectUrl,
+      variant: {
+        product_id: productId, billing_type: 'one_time', initial_price: plan.priceCents / 100, currency: plan.currency.toLowerCase(),
+        release_method: 'buy_now', visibility: 'hidden', title: plan.robotName.slice(0, 80),
+      },
+    };
+  }
+  let d: any;
+  try {
+    d = await whopFetch('/checkout_configurations', body);
+  } catch (e) {
+    // produkti i ruajtur mund të jetë fshirë te Whop: krijo një të ri një herë
+    if (!('planId' in plan) && plan.productId && /product/i.test((e as Error).message)) {
+      await q('UPDATE robots SET whop_product_id = NULL WHERE id = $1', [plan.robotId]);
+      return createCheckout({ ...plan, productId: null }, metadata, redirectUrl);
+    }
+    throw e;
+  }
+  if (!d.purchase_url) throw new Error('Whop: checkout pa link');
   return { id: String(d.id || ''), url: String(d.purchase_url) };
 }
 
@@ -67,7 +96,7 @@ export function verifyWhop(raw: string, h: Headers) {
   });
 }
 
-type Pay = { id?: string; status?: string; metadata?: Record<string, unknown> | null; plan?: { id?: string } | null; plan_id?: string;
+type Pay = { id?: string; status?: string; variant?: { id?: string } | null; variant_id?: string; metadata?: Record<string, unknown> | null; plan?: { id?: string } | null; plan_id?: string;
   checkout_configuration?: { id?: string } | null; checkout_configuration_id?: string; total?: number | string; currency?: string };
 
 export async function handleWhopPayment(p: Pay) {
@@ -79,7 +108,7 @@ export async function handleWhopPayment(p: Pay) {
     [String(md.order_key || ''), ch]);
   if (!o) return { ok: false, reason: 'porosia nuk u gjet' };
   if (o.payment_status === 'PAID') return { ok: true, reason: 'tashmë e paguar' };
-  const plan = p.plan?.id || p.plan_id;
+  const plan = p.plan?.id || p.plan_id || p.variant?.id || p.variant_id;
   if (plan && o.whop_plan_id && plan !== o.whop_plan_id) {
     await logEvent(o.id, 'NOTE', `⚠️ Whop: pagesë (${p.id}) për një plan tjetër (${plan}). Kontrolloje me dorë.`, null);
     return { ok: false, reason: 'plan tjetër' };
