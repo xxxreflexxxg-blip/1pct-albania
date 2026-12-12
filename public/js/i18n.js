@@ -398,7 +398,7 @@
       img.width = 18; img.height = 13;
       img.style.cssText = 'display:block;width:18px;height:13px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px #0006';
       b.appendChild(img);
-      b.appendChild(document.createTextNode(o[0] === 'en' ? 'EN' : 'SQ'));
+      var t = document.createElement('span'); t.className = 'gg-lang-t'; t.textContent = o[0] === 'en' ? 'EN' : 'SQ'; b.appendChild(t);
       b.addEventListener('click', function () {
         if (lang === o[0]) return;
         try { localStorage.setItem(KEY, o[0]); } catch (e) {}
@@ -406,13 +406,6 @@
       });
       box.appendChild(b);
     });
-    if (!document.getElementById('gg-lang-css')) {
-      var st = document.createElement('style');
-      st.id = 'gg-lang-css';
-      // në telefon: flamujt në të njëjtin rresht me logon, menuja poshtë
-      st.textContent = '@media (max-width: 720px){header > div > #gg-lang{order:1;margin-left:auto}header > div > :not(a):not(#gg-lang){order:2}#gg-lang button{padding:4px 7px!important}}';
-      document.head.appendChild(st);
-    }
     if (host) host.appendChild(box);
     else { box.style.position = 'fixed'; box.style.top = '12px'; box.style.right = '12px'; box.style.zIndex = '50'; document.body.appendChild(box); }
   }

@@ -1,0 +1,125 @@
+/* 1% Albania — header responsive: në ekrane të vogla menuja kthehet në buton (hamburger) me dropdown. */
+(function () {
+  var BP = 900; // nën këtë gjerësi shfaqet menuja me buton
+  var row = document.querySelector('header > div');
+  if (!row) return;
+  var nav = row.querySelector(':scope > nav');
+
+  var css = document.createElement('style');
+  css.textContent = [
+    '#gg-menu-btn{display:none;flex-shrink:0;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:999px;cursor:pointer;background:#06080C;border:1px solid #1E2631;color:#F4F3F0;transition:background .2s,border-color .2s}',
+    '#gg-menu-btn:hover{background:#0E131A;border-color:#2A3340}',
+    '#gg-menu-btn:focus-visible,#gg-dd a:focus-visible,#gg-lang button:focus-visible{outline:2px solid #FF4A53;outline-offset:2px}',
+    '#gg-menu-btn .bar{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease}',
+    '#gg-menu-btn .bars{display:grid;gap:4px}',
+    '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(1){transform:translateY(6px) rotate(45deg)}',
+    '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(2){opacity:0}',
+    '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(3){transform:translateY(-6px) rotate(-45deg)}',
+    '#gg-dd{position:absolute;left:0;right:0;top:calc(100% + 10px);z-index:40;display:grid;gap:4px;padding:10px;border-radius:24px;background:#0B0F15;border:1px solid #1E2631;box-shadow:0 30px 70px -30px #000;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top center;pointer-events:none;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}',
+    '#gg-dd.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .2s ease,transform .2s ease,visibility 0s}',
+    '#gg-dd a.lnk{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;color:#C6CBD2;text-decoration:none;font:500 16px Inter,system-ui,sans-serif;transition:background .15s,color .15s}',
+    '#gg-dd a.lnk:hover,#gg-dd a.lnk[aria-current="page"]{background:#11161E;color:#F4F3F0}',
+    '#gg-dd a.lnk::after{content:"";width:7px;height:7px;border-right:1.6px solid #4A5361;border-top:1.6px solid #4A5361;transform:rotate(45deg);margin-right:4px}',
+    '#gg-dd a.cta{margin-top:6px;justify-content:center;text-align:center;width:100%}',
+    '@media (max-width:' + BP + 'px){',
+    '  header > div{flex-wrap:nowrap!important;position:relative;gap:10px!important}',
+    '  header > div > nav{display:none!important}',
+    '  #gg-menu-btn{display:inline-flex}',
+    '  header > div > #gg-lang{margin-left:auto}',
+    '  header > div > a{min-width:0;flex-shrink:1}',
+    '}',
+    '@media (min-width:' + (BP + 1) + 'px){#gg-dd{display:none}}',
+    // pagesa: "Pagesë e sigurt" mbetet vetëm me ikonën e drynit në telefon
+    '@media (max-width:560px){header > div > span{font-size:0!important;gap:0!important}}',
+    // ekrane shumë të ngushta: flamujt pa tekst
+    '@media (max-width:400px){#gg-lang .gg-lang-t{display:none}#gg-lang button{padding:5px 6px!important}}',
+    // telefonat më të ngushtë (≈320px): logo më kompakte, pa nëntitull
+    '@media (max-width:360px){header{padding-left:10px!important;padding-right:10px!important}header > div{gap:8px!important}header > div > a{gap:8px!important}header > div > a > span:first-child{width:38px!important;height:38px!important;font-size:14px!important;border-radius:12px!important}header > div > a > span:last-child > span:first-child{letter-spacing:2.5px!important;font-size:14px!important}header > div > a > span:last-child > span:last-child{display:none}#gg-menu-btn{width:38px;height:38px}}',
+  ].join('\n');
+  document.head.appendChild(css);
+
+  // pa menu (p.sh. faqja e pagesës): vetëm rregullimet e mësipërme
+  if (!nav) return;
+
+  var btn = document.createElement('button');
+  btn.id = 'gg-menu-btn';
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'gg-dd');
+  btn.innerHTML = '<span class="bars" aria-hidden="true"><span class="bar"></span><span class="bar"></span><span class="bar"></span></span>';
+
+  var dd = document.createElement('div');
+  dd.id = 'gg-dd';
+  dd.setAttribute('role', 'menu');
+
+  var lang = window.GG_LANG || 'en';
+  function label() { btn.setAttribute('aria-label', btn.getAttribute('aria-expanded') === 'true' ? (lang === 'en' ? 'Close menu' : 'Mbyll menunë') : (lang === 'en' ? 'Open menu' : 'Hap menunë')); }
+  label();
+
+  var built = false;
+  function build() {
+    if (built) return;
+    built = true;
+    var here = (location.pathname.split('/').pop() || 'index').replace('.html', '') || 'index';
+    nav.querySelectorAll('a').forEach(function (a) {
+      var n = document.createElement('a');
+      n.href = a.getAttribute('href');
+      n.textContent = a.textContent.replace(/\s+/g, ' ').trim();
+      n.setAttribute('role', 'menuitem');
+      if (/\bbtn\b/.test(a.className)) {
+        n.className = a.className + ' cta';
+        n.setAttribute('style', a.getAttribute('style') || '');
+        n.style.width = '100%';
+        n.style.justifyContent = 'center';
+        n.style.margin = '6px 0 0';
+        n.style.boxSizing = 'border-box';
+        n.style.maxWidth = '100%';
+      } else {
+        n.className = 'lnk';
+        var target = (n.getAttribute('href') || '').split('#')[0].replace('.html', '');
+        if (target && target === here && !(n.getAttribute('href') || '').includes('#')) n.setAttribute('aria-current', 'page');
+      }
+      if (a.target) n.target = a.target;
+      n.addEventListener('click', function () { close(false); });
+      dd.appendChild(n);
+    });
+  }
+
+  function open() {
+    build();
+    dd.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    label();
+    var first = dd.querySelector('a');
+    if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 60);
+  }
+  function close(returnFocus) {
+    if (!dd.classList.contains('open')) return;
+    dd.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+    label();
+    if (returnFocus) btn.focus({ preventScroll: true });
+  }
+  btn.addEventListener('click', function (e) { e.stopPropagation(); dd.classList.contains('open') ? close(false) : open(); });
+  document.addEventListener('click', function (e) { if (!dd.contains(e.target) && e.target !== btn) close(false); });
+  document.addEventListener('keydown', function (e) {
+    if (!dd.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var items = Array.prototype.slice.call(dd.querySelectorAll('a'));
+      var i = items.indexOf(document.activeElement);
+      e.preventDefault();
+      var next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      items[next].focus();
+    }
+  });
+  window.addEventListener('resize', function () { if (window.innerWidth > BP) close(false); });
+
+  // butoni i menusë del në fund të rreshtit (djathtas), pas flamujve
+  row.appendChild(btn);
+  row.appendChild(dd);
+  // flamujt shtohen nga i18n.js; nëse shtohen më vonë, mbaje butonin të fundit
+  new MutationObserver(function () {
+    if (row.lastElementChild !== dd || dd.previousElementSibling !== btn) { row.appendChild(btn); row.appendChild(dd); }
+  }).observe(row, { childList: true });
+})();
