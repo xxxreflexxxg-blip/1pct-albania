@@ -202,3 +202,17 @@ details>summary{min-height:32px}
   .gw-search input{flex:1;min-width:0!important}
   .main .top h1{font-size:24px}
 }
+
+/* PWA e panelit */
+.gw-install{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 12px;border-radius:12px;border:1px dashed #5A4718;background:#241C0B66;color:#F2C766;font:600 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.gw-install img{border-radius:6px}
+.gw-install:hover{background:#241C0B;border-style:solid}
+@media (max-width:860px){.gw-install{margin-top:0;padding:8px 12px;font-size:13px;flex-shrink:0}}
+/* brenda aplikacionit: hapësirë për "notch"-in e iPhone-it dhe pa zgjedhje teksti të rastësishme te butonat */
+@media (display-mode: standalone){
+  .side{padding-top:max(12px, env(safe-area-inset-top))}
+  .main{padding-bottom:max(48px, env(safe-area-inset-bottom))}
+  @media (min-width:861px){.side{padding-top:max(20px, env(safe-area-inset-top))}}
+  .btn,.nav a{-webkit-user-select:none;user-select:none}
+  body{overscroll-behavior-y:none}
+}

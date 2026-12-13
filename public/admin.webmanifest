@@ -1,0 +1,24 @@
+{
+  "id": "/admin",
+  "name": "1% Albania — Paneli",
+  "short_name": "1% Paneli",
+  "description": "Paneli i administrimit: porositë, klientët, partnerët dhe giveaways.",
+  "start_url": "/admin?source=pwa",
+  "scope": "/admin",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#05070A",
+  "theme_color": "#080B10",
+  "lang": "sq",
+  "icons": [
+    { "src": "/admin-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/admin-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Porositë", "url": "/admin/orders", "icons": [{ "src": "/admin-icon-192.png", "sizes": "192x192" }] },
+    { "name": "Terms Acceptance", "url": "/admin/terms", "icons": [{ "src": "/admin-icon-192.png", "sizes": "192x192" }] },
+    { "name": "Giveaways", "url": "/admin/giveaways", "icons": [{ "src": "/admin-icon-192.png", "sizes": "192x192" }] }
+  ]
+}

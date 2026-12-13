@@ -19,6 +19,10 @@ const nextConfig = {
       { source: '/account/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/account', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/admin/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
+      // PWA e panelit: service worker-i lejohet për /admin dhe nuk ruhet në cache (përditësimet arrijnë menjëherë)
+      { source: '/admin-sw.js', headers: [{ key: 'Service-Worker-Allowed', value: '/admin' }, { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }, { key: 'Content-Type', value: 'application/javascript; charset=utf-8' }] },
+      { source: '/admin.webmanifest', headers: [{ key: 'Content-Type', value: 'application/manifest+json' }, { key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/admin-offline.html', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/setup', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
       { source: '/affiliate/:path+', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];

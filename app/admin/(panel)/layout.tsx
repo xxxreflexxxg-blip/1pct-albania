@@ -1,6 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import { logout } from '../login/actions';
 import Nav from './nav';
+import { InstallButton } from '../pwa';
 import { runCleanup } from '@/lib/cleanup';
 import { checkTrc20 } from '@/lib/trc20';
 
@@ -16,6 +17,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <aside className="side">
         <div className="brand"><span className="logo">1%</span><div><div style={{ fontFamily: 'Sora', fontWeight: 700, letterSpacing: 3 }}>ALBANIA</div><div className="small mono">PANELI</div></div></div>
         <Nav owner={s.role === 'OWNER'} />
+        <InstallButton />
         <div className="who">
           <div style={{ fontWeight: 600 }}>{s.name}</div>
           <div className="small">{s.email}</div>
