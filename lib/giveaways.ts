@@ -20,6 +20,13 @@ export const G_COLS = `g.id, g.slug, g.title, g.prize_name, g.prize_description,
   g.starts_at, g.ends_at, g.show_countdown, g.require_email_verification, g.claim_days, g.next_ticket, g.banner_mime, g.banner_v,
   g.closed_at, g.completed_at, g.archived_at, g.created_at, g.updated_at`;
 
+/* ---------- JSON nga databaza: disa drivera e kthejnë si tekst ---------- */
+export function json<T>(v: unknown, fallback: T): T {
+  let x = v;
+  for (let i = 0; i < 2 && typeof x === 'string'; i++) { try { x = JSON.parse(x); } catch { return fallback; } }
+  return (x ?? fallback) as T;
+}
+
 /* ---------- formatim dhe privatësi ---------- */
 export const ticketStr = (n: number) => '#' + String(n).padStart(6, '0');
 export const firstName = (full: string) => (full.trim().split(/\s+/)[0] || '').slice(0, 40);
@@ -64,7 +71,7 @@ export function phaseOf(g: Pick<Giveaway, 'status' | 'starts_at' | 'ends_at'>, n
 }
 
 export async function audit(t: Tx | null, giveawayId: number | null, action: string, detail: Record<string, unknown> = {}, userId: number | null = null, entryId: number | null = null) {
-  const sql = 'INSERT INTO giveaway_audit (giveaway_id, entry_id, user_id, action, detail) VALUES ($1,$2,$3,$4,$5)';
+  const sql = 'INSERT INTO giveaway_audit (giveaway_id, entry_id, user_id, action, detail) VALUES ($1,$2,$3,$4,$5::text::jsonb)';
   const p = [giveawayId, entryId, userId, action, JSON.stringify(detail)];
   if (t) await t.query(sql, p); else await q(sql, p);
 }
@@ -162,7 +169,7 @@ export async function enterGiveaway(i: EnterInput): Promise<EnterResult> {
       const pending = g.require_email_verification;
       const token = pending ? crypto.randomBytes(24).toString('base64url') : null;
       const e = await txOne<{ id: number }>(t, `INSERT INTO giveaway_entries (giveaway_id, ticket, full_name, email, email_norm, telegram, telegram_norm, status, verify_token_hash, verified_at, ip_hash, user_agent, risk_score, risk_flags, consent_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, now()) RETURNING id`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::text::jsonb, now()) RETURNING id`,
         [g.id, tk!.ticket, name, em.email, em.norm, tg.tg, tg.norm, pending ? 'PENDING_VERIFICATION' : 'ACTIVE', token ? sha(token) : null, pending ? null : new Date().toISOString(),
           ipHash, i.ua.slice(0, 300), score, JSON.stringify(flags)]);
       if (score > 0) await audit(t, g.id, 'ENTRY_FLAGGED', { flags, score }, null, e!.id);
@@ -237,7 +244,7 @@ async function pickSlots(t: Tx, giveawayId: number, userId: number, slots: { slo
     const idx = crypto.randomInt(pool.length); // CSPRNG, shpërndarje e barabartë (pa anim modulo)
     const w = pool.splice(idx, 1)[0];
     const d = await txOne<{ id: number }>(t, `INSERT INTO giveaway_draws (giveaway_id, round, slot, prize_id, entry_id, ticket, eligible_count, eligible_ids, eligible_sha256, random_index, rng, drawn_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'node:crypto.randomInt (pa përsëritje)',$11) RETURNING id`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9,$10,'node:crypto.randomInt (pa përsëritje)',$11) RETURNING id`,
       [giveawayId, round, s.slot, s.prizeId, w.id, w.ticket, list.length, JSON.stringify(ids), fingerprint, idx, userId]);
     await audit(t, giveawayId, 'DRAW', { round, slot: s.slot, prize_id: s.prizeId, draw_id: d!.id, ticket: w.ticket, eligible: list.length, remaining: pool.length + 1, random_index: idx, eligible_sha256: fingerprint }, userId, w.id);
     n++;

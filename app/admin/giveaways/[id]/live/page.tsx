@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { requireOwner } from '@/lib/auth';
 import { one, q } from '@/lib/db';
-import { bannerUrl, eligibleCount, firstName, G_COLS, maskTelegram, money, prizesOf, ticketStr, totalWinners, type Giveaway } from '@/lib/giveaways';
+import { bannerUrl, eligibleCount, firstName, G_COLS, json, maskTelegram, money, prizesOf, ticketStr, totalWinners, type Giveaway } from '@/lib/giveaways';
 import { pickWinner } from '@/app/admin/(panel)/giveaways/actions';
 import { DrawButton } from '@/app/admin/(panel)/giveaways/client';
 import { Stage } from './stage';
@@ -42,7 +42,7 @@ export default async function Live(props: { params: Promise<{ id: string }> }) {
   // pjesëmarrësit për rrotullimin: emra dhe Telegram të maskuar + bileta (maks. 160, të përzier)
   // lista e plotë nga raundi i parë (për redraw-të shtohen edhe listat e tyre)
   const winIds = new Set(ws.map((x) => x.entry_id));
-  const ids = [...new Set(ws.flatMap((x) => x.eligible_ids))].filter((x) => !winIds.has(x));
+  const ids = [...new Set(ws.flatMap((x) => json<number[]>(x.eligible_ids, [])))].filter((x) => !winIds.has(x));
   for (let i = ids.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
   const sample = ids.slice(0, 160);
   const rows = sample.length ? await q<{ full_name: string; telegram: string; ticket: number }>('SELECT full_name, telegram, ticket FROM giveaway_entries WHERE id = ANY($1::int[])', [sample]) : [];

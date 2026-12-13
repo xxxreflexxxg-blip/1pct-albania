@@ -1,7 +1,7 @@
 // Eksporti CSV i pjesëmarrësve të një giveaway. Vetëm owner-i.
 import { requireOwner } from '@/lib/auth';
 import { one, q } from '@/lib/db';
-import { audit, ticketStr } from '@/lib/giveaways';
+import { audit, json, ticketStr } from '@/lib/giveaways';
 
 export const dynamic = 'force-dynamic';
 const cell = (v: unknown) => { let s = v == null ? '' : String(v); if (/^[=+@\t\r]/.test(s) || /^-(?![\d.])/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -15,7 +15,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       (SELECT d.status || COALESCE(' · ' || p.name, '') FROM giveaway_draws d LEFT JOIN giveaway_prizes p ON p.id = d.prize_id WHERE d.entry_id = e.id ORDER BY d.round DESC LIMIT 1) AS draw_status
      FROM giveaway_entries e WHERE e.giveaway_id = $1 ORDER BY e.ticket`, [id]);
   const head = ['ticket', 'full_name', 'email', 'telegram', 'status', 'registered_at', 'email_verified_at', 'risk_score', 'risk_flags', 'same_network_entries', 'disqualify_reason', 'winner'];
-  const body = [head, ...rows.map((r) => [ticketStr(Number(r.ticket)), r.full_name, r.email, r.telegram, r.status, r.created_at, r.verified_at, r.risk_score, (r.risk_flags as string[]).join(' '), r.same_network, r.disqualify_reason, r.draw_status ?? ''])]
+  const body = [head, ...rows.map((r) => [ticketStr(Number(r.ticket)), r.full_name, r.email, r.telegram, r.status, r.created_at, r.verified_at, r.risk_score, json<string[]>(r.risk_flags, []).join(' '), r.same_network, r.disqualify_reason, r.draw_status ?? ''])]
     .map((r) => r.map(cell).join(',')).join('\n');
   await audit(null, id, 'EXPORT_CSV', { rows: rows.length }, s.uid);
   return new Response('﻿' + body, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="giveaway-${g.slug}-participants.csv"`, 'Cache-Control': 'no-store' } });

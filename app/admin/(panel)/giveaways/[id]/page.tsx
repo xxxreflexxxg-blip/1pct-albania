@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireOwner } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { dtDubai } from '@/lib/format';
-import { eligibleCount, G_COLS, money, phaseOf, prizesOf, ticketStr, totalWinners, type DrawRow, type Giveaway } from '@/lib/giveaways';
+import { eligibleCount, G_COLS, json, money, phaseOf, prizesOf, ticketStr, totalWinners, type DrawRow, type Giveaway } from '@/lib/giveaways';
 import { emailEnabled } from '@/lib/terms-notify';
 import { CopyButton } from '@/components/aff/client';
 import { disqualifyEntry, launchGiveaway, pickWinner, redrawWinner, reinstateEntry, setClaim, setGiveawayStatus, togglePublish } from '../actions';
@@ -57,10 +57,12 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
   const entries = await q<Entry>(`SELECT e.id, e.ticket, e.full_name, e.email, e.telegram, e.status, e.created_at, e.verified_at, e.risk_score, e.risk_flags, e.disqualify_reason,
       (SELECT count(*) FROM giveaway_entries x WHERE x.giveaway_id = e.giveaway_id AND x.ip_hash = e.ip_hash)::int AS same_net,
       (SELECT d.status FROM giveaway_draws d WHERE d.entry_id = e.id ORDER BY d.round DESC LIMIT 1) AS won
-     FROM giveaway_entries e WHERE ${cond.join(' AND ')} ORDER BY e.ticket DESC LIMIT ${per} OFFSET ${(page - 1) * per}`, params);
+     FROM giveaway_entries e WHERE ${cond.join(' AND ')} ORDER BY e.ticket DESC LIMIT ${per} OFFSET ${(page - 1) * per}`, params)
+    .then((rs) => rs.map((e) => ({ ...e, risk_flags: json<string[]>(e.risk_flags, []) })));
   const log = await q<{ action: string; detail: Record<string, unknown>; created_at: string; user_name: string | null; ticket: number | null }>(
     `SELECT a.action, a.detail, a.created_at, u.name AS user_name, e.ticket FROM giveaway_audit a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN giveaway_entries e ON e.id = a.entry_id
-     WHERE a.giveaway_id = $1 AND a.action <> 'ENTRY_FLAGGED' ORDER BY a.created_at DESC LIMIT 60`, [id]);
+     WHERE a.giveaway_id = $1 AND a.action <> 'ENTRY_FLAGGED' ORDER BY a.created_at DESC LIMIT 60`, [id])
+    .then((rs) => rs.map((a) => ({ ...a, detail: json<Record<string, unknown>>(a.detail, {}) })));
 
   const [sl, sc] = humanStatus(g, ph);
   const link = (o: Record<string, string | number>) => `/admin/giveaways/${id}?${new URLSearchParams({ f, ...(term ? { q: term } : {}), ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])) })}#participants`;

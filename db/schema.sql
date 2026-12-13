@@ -679,3 +679,7 @@ CREATE TABLE IF NOT EXISTS giveaway_hits (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS giveaway_hits_idx ON giveaway_hits(ip_hash, kind, created_at);
+
+-- v15: vlerat JSON të ruajtura gabimisht si tekst (driveri i Supabase) → listë/objekt i vërtetë
+UPDATE giveaway_entries SET risk_flags = (risk_flags #>> '{}')::jsonb WHERE jsonb_typeof(risk_flags) = 'string';
+UPDATE aff_risk_flags SET evidence = (evidence #>> '{}')::jsonb WHERE jsonb_typeof(evidence) = 'string';

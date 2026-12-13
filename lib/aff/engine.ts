@@ -53,14 +53,14 @@ async function event(t: Tx, cid: number, from: string | null, to: string, reason
   await t.query('INSERT INTO aff_commission_events (commission_id, from_status, to_status, amount_cents, reason, user_id) VALUES ($1,$2,$3,$4,$5,$6)', [cid, from, to, amount, reason, userId]);
 }
 export async function audit(action: string, detail: Record<string, unknown>, o: { affiliateId?: number | null; userId?: number | null; actorAffiliate?: number | null } = {}, t?: Tx) {
-  const sql = 'INSERT INTO aff_audit (affiliate_id, actor_user, actor_affiliate, action, detail) VALUES ($1,$2,$3,$4,$5::jsonb)';
+  const sql = 'INSERT INTO aff_audit (affiliate_id, actor_user, actor_affiliate, action, detail) VALUES ($1,$2,$3,$4,$5::text::jsonb)';
   const p = [o.affiliateId ?? null, o.userId ?? null, o.actorAffiliate ?? null, action, JSON.stringify(detail)];
   if (t) await t.query(sql, p); else await q(sql, p);
 }
 
 // ───────────────────────── rreziku ─────────────────────────
 export async function addFlag(affId: number | null, signal: string, points: number, evidence: Record<string, unknown> = {}, orderId: number | null = null, t?: Tx) {
-  const sql = 'INSERT INTO aff_risk_flags (affiliate_id, order_id, signal, points, evidence) VALUES ($1,$2,$3,$4,$5::jsonb)';
+  const sql = 'INSERT INTO aff_risk_flags (affiliate_id, order_id, signal, points, evidence) VALUES ($1,$2,$3,$4,$5::text::jsonb)';
   const p = [affId, orderId, signal, points, JSON.stringify(evidence)];
   if (t) await t.query(sql, p); else await q(sql, p);
   if (affId) await recomputeRisk(affId, t);

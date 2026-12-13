@@ -59,7 +59,7 @@ export default async function AffProfile(props: { params: Promise<{ id: string }
           <button className="btn btn-sm" style={{ justifySelf: 'start' }}>Korrigjo (vetëm për të ardhmen)</button></form></div>
     </div>
     <div className="sect" style={{ marginTop: 18 }}><h2>Sinjalet e rrezikut</h2></div>
-    <div className="tblwrap"><table className="tbl"><tbody>{flags.map((f) => <tr key={f.id}><td>{dt(f.created_at)}</td><td className="mono">{f.signal}</td><td>+{f.points}</td><td>{f.status}</td><td className="small mono" style={{ maxWidth: 300, overflowWrap: 'anywhere' }}>{JSON.stringify(f.evidence)}</td><td className="small">{f.resolution}</td>
+    <div className="tblwrap"><table className="tbl"><tbody>{flags.map((f) => <tr key={f.id}><td>{dt(f.created_at)}</td><td className="mono">{f.signal}</td><td>+{f.points}</td><td>{f.status}</td><td className="small mono" style={{ maxWidth: 300, overflowWrap: 'anywhere' }}>{(typeof f.evidence === 'string' ? f.evidence : JSON.stringify(f.evidence))}</td><td className="small">{f.resolution}</td>
       <td>{f.status === 'OPEN' && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><form action={reviewFlag} className="row" style={{ gap: 6 }}>{H('id', f.id)}{H('back', `/admin/affiliates/${a.id}`)}<input name="reason" placeholder="Zgjidhja" required />{H('decision', 'CONFIRMED')}<button className="btn btn-sm">Konfirmo</button></form><form action={reviewFlag} className="row" style={{ gap: 6 }}>{H('id', f.id)}{H('back', `/admin/affiliates/${a.id}`)}<input name="reason" placeholder="Zgjidhja" required />{H('decision', 'DISMISSED')}<button className="btn btn-sm">Hidh poshtë</button></form></div>}</td></tr>)}
       {flags.length === 0 && <tr><td className="small">Asnjë sinjal.</td></tr>}</tbody></table></div>
     <div className="sect" style={{ marginTop: 18 }}><h2>Të ftuarit direktë ({invited.length})</h2></div>
@@ -68,6 +68,6 @@ export default async function AffProfile(props: { params: Promise<{ id: string }
     <div className="tblwrap"><table className="tbl"><tbody>{comms.map((c) => <tr key={c.public_id}><td className="mono">{c.public_id}</td><td>#GG-{c.number}</td><td>N{c.level}</td><td className="mono">{eur(c.amount_cents)}</td><td>{c.status}</td><td>{dt(c.sale_at)}</td></tr>)}</tbody></table></div>
     <div className="sect" style={{ marginTop: 18 }}><h2>Rangjet dhe auditimi</h2></div>
     <div className="tblwrap"><table className="tbl"><tbody>{ranks.map((r, i) => <tr key={'r' + i}><td>{dt(r.created_at)}</td><td>{r.from_rank || '—'} → {r.to_rank}</td><td className="small">{r.basis}</td></tr>)}
-      {logs.map((l, i) => <tr key={'l' + i}><td>{dt(l.created_at)}</td><td className="mono">{l.action}</td><td className="small mono">{JSON.stringify(l.detail)}</td></tr>)}</tbody></table></div>
+      {logs.map((l, i) => <tr key={'l' + i}><td>{dt(l.created_at)}</td><td className="mono">{l.action}</td><td className="small mono">{(typeof l.detail === 'string' ? l.detail : JSON.stringify(l.detail))}</td></tr>)}</tbody></table></div>
   </>);
 }
