@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireOwner } from '@/lib/auth';
 import { one, q, tx, txOne } from '@/lib/db';
-import { audit, drawWinner, redraw, slugify, type GStatus } from '@/lib/giveaways';
+import { audit, drawWinner, prizesLabel, redraw, slugify, type GStatus } from '@/lib/giveaways';
 
 const num = (v: FormDataEntryValue | null) => Number(v);
 const str = (fd: FormData, k: string, max = 5000) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -26,13 +26,26 @@ export async function saveGiveaway(fd: FormData) {
   const id = num(fd.get('id')) || null;
   const where = id ? `/admin/giveaways/${id}?` : '/admin/giveaways/new?';
   const err = (e: string): never => redirect(`${where}err=${e}#edit`);
-  const title = str(fd, 'title', 140), prize = str(fd, 'prize_name', 140);
+  const title = str(fd, 'title', 140);
   if (title.length < 3) err('title');
-  if (prize.length < 2) err('prize');
+  // dhuratat: emri, sa fitues (×) dhe vlera opsionale
+  const locked = id ? !!(await one('SELECT 1 FROM giveaway_draws WHERE giveaway_id = $1 LIMIT 1', [id])) : false;
+  const names = locked ? (await q<{ name: string }>('SELECT name FROM giveaway_prizes WHERE giveaway_id = $1 ORDER BY sort_order, id', [id])).map((x) => x.name) : fd.getAll('p_name').map((v) => String(v).trim().slice(0, 140));
+  const qtys = locked ? (await q<{ quantity: number }>('SELECT quantity FROM giveaway_prizes WHERE giveaway_id = $1 ORDER BY sort_order, id', [id])).map((x) => x.quantity) : fd.getAll('p_qty').map((v) => Math.round(Number(v) || 1));
+  const pvals = locked ? (await q<{ v: number | null }>('SELECT value_cents AS v FROM giveaway_prizes WHERE giveaway_id = $1 ORDER BY sort_order, id', [id])).map((x) => (x.v == null ? '' : String(x.v / 100))) : fd.getAll('p_value').map((v) => String(v).trim().replace(',', '.'));
+  const prizes: { name: string; quantity: number; value: number | null }[] = [];
+  names.forEach((name, i) => {
+    if (!name) return;
+    const v = pvals[i] ? Math.round(Number(pvals[i]) * 100) : null;
+    if (v != null && (!Number.isFinite(v) || v < 0 || v > 100_000_000)) err('value');
+    prizes.push({ name, quantity: Math.min(1000, Math.max(1, qtys[i] || 1)), value: v });
+  });
+  if (!prizes.length) err('prize');
+  if (prizes.length > 50 || prizes.reduce((n, p) => n + p.quantity, 0) > 1000) err('too_many');
+  const prize = prizesLabel(prizes).slice(0, 140);
+  const value = prizes.reduce((n, p) => n + (p.value ?? 0) * p.quantity, 0);
   let slug = slugify(str(fd, 'slug', 80) || title);
   if (RESERVED.has(slug)) slug += '-giveaway';
-  const value = Math.round(Number(str(fd, 'prize_value', 20).replace(',', '.') || '0') * 100);
-  if (!Number.isFinite(value) || value < 0 || value > 100_000_000) err('value');
   const starts = dubai(str(fd, 'starts_at', 20)), ends = dubai(str(fd, 'ends_at', 20));
   if ((starts && isNaN(+starts)) || (ends && isNaN(+ends))) err('date');
   if (starts && ends && ends <= starts) err('dates');
@@ -68,6 +81,13 @@ export async function saveGiveaway(fd: FormData) {
       await q(`UPDATE giveaways SET status = 'ACTIVE', published = TRUE WHERE id = $1`, [gid]);
       await audit(null, gid, 'STATUS', { from: 'DRAFT', to: 'ACTIVE', published: true }, s.uid);
     }
+  }
+  // dhuratat ndryshojnë vetëm para shortit (pas shortit fituesit janë të lidhur me to)
+  if (!locked) {
+    await tx(async (t) => {
+      await t.query('DELETE FROM giveaway_prizes WHERE giveaway_id = $1', [gid]);
+      for (const [i, p] of prizes.entries()) await t.query('INSERT INTO giveaway_prizes (giveaway_id, name, quantity, value_cents, sort_order) VALUES ($1,$2,$3,$4,$5)', [gid, p.name, p.quantity, p.value, i]);
+    });
   }
   if (banner) {
     await q('UPDATE giveaways SET banner = $2, banner_mime = $3, banner_v = banner_v + 1, updated_at = now() WHERE id = $1', [gid, banner.buf, banner.mime]);
@@ -164,7 +184,7 @@ export async function pickWinner(fd: FormData): Promise<{ ok: boolean; url?: str
 export async function redrawWinner(fd: FormData): Promise<{ ok: boolean; url?: string; message?: string }> {
   const s = await requireOwner();
   const id = num(fd.get('id'));
-  const r = await redraw(id, s.uid, str(fd, 'cause', 20) as 'DISQUALIFIED' | 'UNCLAIMED', str(fd, 'reason', 500));
+  const r = await redraw(id, s.uid, num(fd.get('slot')), str(fd, 'cause', 20) as 'DISQUALIFIED' | 'UNCLAIMED', str(fd, 'reason', 500));
   revalidatePath('/giveaways', 'layout');
   if (!r.ok) return { ok: false, message: r.message };
   return { ok: true, url: `/admin/giveaways/${id}/live` };
@@ -172,11 +192,11 @@ export async function redrawWinner(fd: FormData): Promise<{ ok: boolean; url?: s
 
 export async function setClaim(fd: FormData) {
   const s = await requireOwner();
-  const id = num(fd.get('id')), to = str(fd, 'to', 20);
+  const id = num(fd.get('id')), slot = num(fd.get('slot')), to = str(fd, 'to', 20);
   if (!['CLAIMED', 'DELIVERED'].includes(to)) back(id, 'err=state');
-  const r = await one<{ round: number }>(`UPDATE giveaway_draws SET claim_status = $2,
-      claimed_at = COALESCE(claimed_at, now()), delivered_at = CASE WHEN $2 = 'DELIVERED' THEN now() ELSE delivered_at END
-      WHERE giveaway_id = $1 AND status = 'WINNER' AND (claim_status = 'UNCLAIMED' OR ($2 = 'DELIVERED' AND claim_status = 'CLAIMED')) RETURNING round`, [id, to]);
-  if (r) await audit(null, id, to === 'CLAIMED' ? 'PRIZE_CLAIMED' : 'PRIZE_DELIVERED', { round: r.round }, s.uid);
+  const r = await one<{ round: number; entry_id: number }>(`UPDATE giveaway_draws SET claim_status = $3,
+      claimed_at = COALESCE(claimed_at, now()), delivered_at = CASE WHEN $3 = 'DELIVERED' THEN now() ELSE delivered_at END
+      WHERE giveaway_id = $1 AND slot = $2 AND status = 'WINNER' AND (claim_status = 'UNCLAIMED' OR ($3 = 'DELIVERED' AND claim_status = 'CLAIMED')) RETURNING round, entry_id`, [id, slot, to]);
+  if (r) await audit(null, id, to === 'CLAIMED' ? 'PRIZE_CLAIMED' : 'PRIZE_DELIVERED', { round: r.round, slot }, s.uid, r.entry_id);
   back(id, 'ok=claim#winner');
 }

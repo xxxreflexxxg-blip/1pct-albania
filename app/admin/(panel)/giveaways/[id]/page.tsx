@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireOwner } from '@/lib/auth';
 import { one, q } from '@/lib/db';
 import { dtDubai } from '@/lib/format';
-import { bannerUrl, eligibleCount, G_COLS, money, phaseOf, ticketStr, type DrawRow, type Giveaway } from '@/lib/giveaways';
+import { eligibleCount, G_COLS, money, phaseOf, prizesOf, ticketStr, totalWinners, type DrawRow, type Giveaway } from '@/lib/giveaways';
 import { emailEnabled } from '@/lib/terms-notify';
 import { CopyButton } from '@/components/aff/client';
 import { disqualifyEntry, launchGiveaway, pickWinner, redrawWinner, reinstateEntry, setClaim, setGiveawayStatus, togglePublish } from '../actions';
@@ -32,10 +32,13 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
   const counts = (await one<Record<string, number>>(`SELECT count(*)::int AS total, count(*) FILTER (WHERE status = 'ACTIVE')::int AS active, count(*) FILTER (WHERE status = 'PENDING_VERIFICATION')::int AS pending,
       count(*) FILTER (WHERE status = 'DISQUALIFIED')::int AS dq, count(*) FILTER (WHERE risk_score > 0 AND status <> 'DISQUALIFIED')::int AS flagged FROM giveaway_entries WHERE giveaway_id = $1`, [id]))!;
   const eligible = await eligibleCount(id);
-  const draws = await q<DrawRow & { full_name: string; email: string; telegram: string; reg_at: string; drawn_by_name: string | null; voided_by_name: string | null }>(
-    `SELECT d.*, e.full_name, e.email, e.telegram, e.created_at AS reg_at, u.name AS drawn_by_name, v.name AS voided_by_name FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id
-     LEFT JOIN users u ON u.id = d.drawn_by LEFT JOIN users v ON v.id = d.voided_by WHERE d.giveaway_id = $1 ORDER BY d.round DESC`, [id]);
-  const winner = draws.find((d) => d.status === 'WINNER');
+  const draws = await q<DrawRow & { full_name: string; email: string; telegram: string; reg_at: string; prize: string | null; drawn_by_name: string | null; voided_by_name: string | null }>(
+    `SELECT d.*, e.full_name, e.email, e.telegram, e.created_at AS reg_at, p.name AS prize, u.name AS drawn_by_name, v.name AS voided_by_name FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id
+     LEFT JOIN giveaway_prizes p ON p.id = d.prize_id LEFT JOIN users u ON u.id = d.drawn_by LEFT JOIN users v ON v.id = d.voided_by WHERE d.giveaway_id = $1 ORDER BY d.round DESC, d.slot`, [id]);
+  const winners = draws.filter((d) => d.status === 'WINNER').sort((a, b) => a.slot - b.slot);
+  const winner = winners[0];
+  const prizes = await prizesOf(id);
+  const nWin = totalWinners(prizes);
 
   // pjesëmarrësit: kërkim + filtër + faqe
   const f = sp.f || 'all', term = (sp.q || '').trim().slice(0, 100), page = Math.max(1, Number(sp.p) || 1), per = 100;
@@ -63,8 +66,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
   const link = (o: Record<string, string | number>) => `/admin/giveaways/${id}?${new URLSearchParams({ f, ...(term ? { q: term } : {}), ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)])) })}#participants`;
   const act = (a: string, label: string, cls = 'btn btn-sm', confirmText?: string) => <form action={setGiveawayStatus}>{H('id', id)}{H('act', a)}<SubmitOnce className={cls} confirmText={confirmText}>{label}</SubmitOnce></form>;
   const claimDue = winner ? new Date(new Date(winner.drawn_at).getTime() + g.claim_days * 86400_000) : null;
-  const tgUser = winner?.telegram.replace(/^@/, '');
-  const winnerText = winner ? `Fituesi — ${g.title}\nEmri: ${winner.full_name}\nEmail: ${winner.email}\nTelegram: ${winner.telegram}\nBileta: ${ticketStr(winner.ticket)}\nRegjistruar: ${dtDubai(winner.reg_at)}\nShorti: ${dtDubai(winner.drawn_at)}\nPjesëmarrës të vlefshëm: ${winner.eligible_count}\nÇmimi: ${g.prize_name}` : '';
+  const winnersText = `Fituesit — ${g.title}\n` + winners.map((w) => `${w.prize}: ${w.full_name} · ${w.telegram} · ${w.email} · ${ticketStr(w.ticket)}`).join('\n');
 
   return (<>
     <div className="top">
@@ -94,7 +96,8 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
           <div className="small" style={{ textAlign: 'right' }}>{ph === 'OPEN' ? (g.ends_at ? <>Mbyllet {dtDubai(g.ends_at)}</> : 'Pa datë mbarimi: e mbyll ti me short') : ph === 'UPCOMING' ? <>Hapet {dtDubai(g.starts_at)}</> : g.status === 'PAUSED' ? 'Regjistrimet në pauzë' : 'Regjistrimet mbyllur'}</div>
         </div>
         {!g.published && <form action={launchGiveaway} className="row">{H('id', id)}<span className="small">Nuk shihet në faqe.</span><SubmitOnce className="btn btn-sm btn-red">Shfaqe në faqe</SubmitOnce></form>}
-        <DrawButton id={id} eligible={eligible} action={pickWinner} />
+        <div className="small">Dhuratat: <b style={{ color: 'var(--text)' }}>{prizes.map((p) => (p.quantity > 1 ? `${p.quantity}× ${p.name}` : p.name)).join(' · ')}</b>{nWin > 1 ? ` (${nWin} fitues)` : ''}</div>
+        <DrawButton id={id} eligible={eligible} winners={nWin} action={pickWinner} />
         <div className="row">
           {g.status === 'ACTIVE' && act('pause', '⏸ Pauzo regjistrimet')}
           {g.status === 'PAUSED' && act('resume', '▶ Rifillo regjistrimet', 'btn btn-sm btn-red')}
@@ -103,23 +106,28 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
       </>)}
 
       {winner && (<div className="gw-win-card" style={{ margin: -20, padding: 22, borderRadius: 20 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 20 }}>🏆 Fituesi</h2><span className={`b ${winner.claim_status === 'DELIVERED' ? 'b-green' : winner.claim_status === 'CLAIMED' ? 'b-blue' : 'b-gold'}`}>{winner.claim_status === 'DELIVERED' ? 'Çmimi u dorëzua' : winner.claim_status === 'CLAIMED' ? 'Çmimi u mor' : 'Pa marrë ende'}</span></div>
-        <div style={{ font: '800 30px Sora', marginTop: 10 }}>{winner.full_name}</div>
-        <div className="mono" style={{ marginTop: 4 }}>{winner.telegram} · {winner.email}</div>
-        <div className="small" style={{ marginTop: 6 }}>Bileta <b className="mono" style={{ color: 'var(--gold)' }}>{ticketStr(winner.ticket)}</b> · nga {winner.eligible_count.toLocaleString('en')} pjesëmarrës · {dtDubai(winner.drawn_at)} · duhet ta marrë deri më {dtDubai(claimDue)}</div>
-        <div className="row" style={{ marginTop: 16 }}>
-          <a className="btn btn-red" href={`https://t.me/${tgUser}`} target="_blank" rel="noreferrer">✈ Shkruaji në Telegram</a>
-          {winner.claim_status === 'UNCLAIMED' && <form action={setClaim}>{H('id', id)}{H('to', 'CLAIMED')}<SubmitOnce className="btn">✓ E mori çmimin</SubmitOnce></form>}
-          {winner.claim_status === 'CLAIMED' && <form action={setClaim}>{H('id', id)}{H('to', 'DELIVERED')}<SubmitOnce className="btn">✓ Çmimi u dorëzua</SubmitOnce></form>}
-          <a className="btn" href={`/admin/giveaways/${id}/live`}>▶ Shorti live</a>
-          <CopyButton text={winnerText} label="Kopjo të dhënat" done="U kopjuan" />
+        <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 20 }}>🏆 {winners.length > 1 ? `Fituesit (${winners.length})` : 'Fituesi'}</h2>
+          <div className="row"><a className="btn btn-sm" href={`/admin/giveaways/${id}/live`}>▶ Shorti live</a><CopyButton text={winnersText} label="Kopjo listën" done="U kopjua" /></div></div>
+        <p className="small" style={{ margin: '6px 0 0' }}>Shorti {dtDubai(winner.drawn_at)} nga {winner.eligible_count.toLocaleString('en')} pjesëmarrës · dhuratat merren deri më {dtDubai(claimDue)}</p>
+        <div style={{ display: 'grid', gap: 10, marginTop: 14 }} data-winners>
+          {winners.map((w) => (
+            <div key={w.id} style={{ padding: 14, borderRadius: 16, background: '#0B0F15', border: '1px solid var(--line2)' }} data-winner={w.slot}>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <div><div className="small" style={{ color: 'var(--gold)', fontWeight: 600 }}>🎁 {w.prize}</div>
+                  <div style={{ font: '700 19px Sora' }}>{w.full_name} <span className="mono small" style={{ color: 'var(--gold)' }}>{ticketStr(w.ticket)}</span></div>
+                  <div className="mono small">{w.telegram} · {w.email}</div></div>
+                <span className={`b ${w.claim_status === 'DELIVERED' ? 'b-green' : w.claim_status === 'CLAIMED' ? 'b-blue' : 'b-gold'}`}>{w.claim_status === 'DELIVERED' ? 'U dorëzua' : w.claim_status === 'CLAIMED' ? 'E mori' : 'Pa marrë ende'}</span>
+              </div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <a className="btn btn-sm btn-red" href={`https://t.me/${w.telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer">✈ Telegram</a>
+                {w.claim_status === 'UNCLAIMED' && <form action={setClaim}>{H('id', id)}{H('slot', w.slot)}{H('to', 'CLAIMED')}<SubmitOnce>✓ E mori dhuratën</SubmitOnce></form>}
+                {w.claim_status === 'CLAIMED' && <form action={setClaim}>{H('id', id)}{H('slot', w.slot)}{H('to', 'DELIVERED')}<SubmitOnce>✓ U dorëzua</SubmitOnce></form>}
+                {w.claim_status !== 'DELIVERED' && <details><summary className="small" style={{ cursor: 'pointer', padding: '6px 4px' }}>Short i ri për këtë dhuratë</summary>
+                  <RedrawForm id={id} slot={w.slot} claimDays={g.claim_days} eligible={eligible} action={redrawWinner} /></details>}
+              </div>
+            </div>
+          ))}
         </div>
-        {winner.claim_status !== 'DELIVERED' && (
-          <details style={{ marginTop: 14 }}>
-            <summary className="small" style={{ cursor: 'pointer' }}>Fituesi nuk u përgjigj ose theu rregullat? Bëj short të ri</summary>
-            <RedrawForm id={id} claimDays={g.claim_days} eligible={eligible} action={redrawWinner} />
-          </details>
-        )}
       </div>)}
       {g.status === 'ARCHIVED' && <p className="small" style={{ margin: 0 }}>Ky giveaway është arkivuar.</p>}
     </div>
@@ -159,7 +167,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
     {/* TË TJERAT: të fshehura */}
     <details className="card" style={{ marginTop: 22 }} open={!!sp.err && !ERR[sp.err]}>
       <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700 }}>✎ Ndrysho giveaway-n</summary>
-      <div style={{ marginTop: 16 }}><GiveawayForm g={g} err={sp.err} /></div>
+      <div style={{ marginTop: 16 }}><GiveawayForm g={g} err={sp.err} prizes={prizes} locked={draws.length > 0} /></div>
     </details>
     <details className="card" style={{ marginTop: 12 }}>
       <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700 }}>⋯ Më shumë: fshih, mbyll, arkivo, historia</summary>
@@ -173,9 +181,9 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
       {draws.length > 0 && (<>
         <h3 style={{ fontSize: 15, margin: '20px 0 8px' }}>Historia e shortit</h3>
         <div className="tblwrap" data-history><table className="tbl" style={{ minWidth: 600 }}>
-          <thead><tr><th>Raundi</th><th>Fituesi</th><th>Bileta</th><th>Koha</th><th>Statusi</th></tr></thead>
+          <thead><tr><th>Raundi</th><th>Dhurata</th><th>Fituesi</th><th>Bileta</th><th>Koha</th><th>Statusi</th></tr></thead>
           <tbody>{draws.map((d) => <tr key={d.id}>
-            <td className="mono">#{d.round}</td><td>{d.full_name}</td><td className="mono">{ticketStr(d.ticket)}</td>
+            <td className="mono">#{d.round}</td><td>{d.prize}</td><td>{d.full_name}</td><td className="mono">{ticketStr(d.ticket)}</td>
             <td className="small">{dtDubai(d.drawn_at, true)} · {d.eligible_count} pjesëmarrës</td>
             <td>{d.status === 'WINNER' ? <span className="b b-gold">Fitues</span> : <><span className="b b-red">Anuluar · {d.void_cause === 'UNCLAIMED' ? 'pa marrë' : 'skualifikuar'}</span><div className="small">{d.void_reason}</div></>}</td>
           </tr>)}</tbody>

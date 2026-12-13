@@ -194,12 +194,21 @@ export async function verifyEntry(token: string): Promise<{ ok: boolean; slug?: 
   });
 }
 
+/* ---------- dhuratat ---------- */
+export type Prize = { id: number; name: string; quantity: number; value_cents: number | null; sort_order: number };
+export async function prizesOf(giveawayId: number) {
+  return q<Prize>('SELECT id, name, quantity, value_cents, sort_order FROM giveaway_prizes WHERE giveaway_id = $1 ORDER BY sort_order, id', [giveawayId]);
+}
+export const totalWinners = (ps: Pick<Prize, 'quantity'>[]) => ps.reduce((n, p) => n + p.quantity, 0);
+/** "500$ CASH, 2× PS5, iPhone" */
+export const prizesLabel = (ps: Pick<Prize, 'name' | 'quantity'>[]) => ps.map((p) => (p.quantity > 1 ? `${p.quantity}× ${p.name}` : p.name)).join(', ');
+
 /* ---------- shorti ---------- */
-export type DrawRow = { id: number; giveaway_id: number; round: number; entry_id: number; ticket: number; eligible_count: number; random_index: number; eligible_sha256: string; rng: string;
+export type DrawRow = { id: number; giveaway_id: number; round: number; slot: number; prize_id: number | null; entry_id: number; ticket: number; eligible_count: number; random_index: number; eligible_sha256: string; rng: string;
   status: 'WINNER' | 'VOID'; void_cause: string | null; void_reason: string | null; voided_at: string | null; claim_status: 'UNCLAIMED' | 'CLAIMED' | 'DELIVERED'; claimed_at: string | null; delivered_at: string | null; drawn_at: string; drawn_by: number | null };
 
 async function eligibleList(t: Tx, giveawayId: number) {
-  // pjesëmarrësit aktivë, pa fituesit e anuluar të raundeve të mëparshme, sipas biletës
+  // pjesëmarrësit aktivë që nuk kanë fituar (as fituesit e anuluar) në këtë giveaway, sipas biletës
   return (await t.query(`SELECT e.id, e.ticket FROM giveaway_entries e
       WHERE e.giveaway_id = $1 AND e.status = 'ACTIVE'
         AND NOT EXISTS (SELECT 1 FROM giveaway_draws d WHERE d.giveaway_id = $1 AND d.entry_id = e.id)
@@ -211,71 +220,86 @@ export async function eligibleCount(giveawayId: number) {
   return r?.n ?? 0;
 }
 
-async function pick(t: Tx, giveawayId: number, userId: number) {
+/**
+ * Zgjedh fituesit për vendet e dhëna. Lista ngrihet një herë; për çdo vend zgjidhet me crypto.randomInt
+ * një biletë nga ata që mbeten (pa përsëritje), pra çdo pjesëmarrës ka të njëjtin shans dhe fiton maksimumi një dhuratë.
+ */
+async function pickSlots(t: Tx, giveawayId: number, userId: number, slots: { slot: number; prizeId: number }[]) {
   const list = await eligibleList(t, giveawayId);
-  if (!list.length) return null;
-  const idx = crypto.randomInt(list.length); // CSPRNG, shpërndarje e barabartë (pa anim modulo)
-  const w = list[idx];
+  if (!list.length || !slots.length) return 0;
   const ids = list.map((x) => x.id);
   const fingerprint = sha(list.map((x) => `${x.ticket}:${x.id}`).join(','));
   const round = (await txOne<{ r: number }>(t, 'SELECT COALESCE(max(round), 0)::int + 1 AS r FROM giveaway_draws WHERE giveaway_id = $1', [giveawayId]))!.r;
-  const d = await txOne<{ id: number }>(t, `INSERT INTO giveaway_draws (giveaway_id, round, entry_id, ticket, eligible_count, eligible_ids, eligible_sha256, random_index, rng, drawn_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'node:crypto.randomInt',$9) RETURNING id`, [giveawayId, round, w.id, w.ticket, list.length, JSON.stringify(ids), fingerprint, idx, userId]);
-  await audit(t, giveawayId, 'DRAW', { round, draw_id: d!.id, ticket: w.ticket, eligible: list.length, random_index: idx, eligible_sha256: fingerprint }, userId, w.id);
-  return { drawId: d!.id, round, eligible: list.length };
+  const pool = [...list];
+  let n = 0;
+  for (const s of slots) {
+    if (!pool.length) break;
+    const idx = crypto.randomInt(pool.length); // CSPRNG, shpërndarje e barabartë (pa anim modulo)
+    const w = pool.splice(idx, 1)[0];
+    const d = await txOne<{ id: number }>(t, `INSERT INTO giveaway_draws (giveaway_id, round, slot, prize_id, entry_id, ticket, eligible_count, eligible_ids, eligible_sha256, random_index, rng, drawn_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'node:crypto.randomInt (pa përsëritje)',$11) RETURNING id`,
+      [giveawayId, round, s.slot, s.prizeId, w.id, w.ticket, list.length, JSON.stringify(ids), fingerprint, idx, userId]);
+    await audit(t, giveawayId, 'DRAW', { round, slot: s.slot, prize_id: s.prizeId, draw_id: d!.id, ticket: w.ticket, eligible: list.length, remaining: pool.length + 1, random_index: idx, eligible_sha256: fingerprint }, userId, w.id);
+    n++;
+  }
+  return n;
 }
 
-export type DrawOutcome = { ok: true; drawId: number; already: boolean } | { ok: false; code: 'NOT_FOUND' | 'DRAFT' | 'EMPTY' | 'ARCHIVED'; message: string };
-/** Mbyll regjistrimet, ngrin listën dhe zgjedh një fitues. Idempotent: nëse ka fitues, kthen të njëjtin. */
+export type DrawOutcome = { ok: true; winners: number; already: boolean } | { ok: false; code: 'NOT_FOUND' | 'DRAFT' | 'EMPTY' | 'ARCHIVED' | 'NO_PRIZES'; message: string };
+/** Mbyll regjistrimet, ngrin listën dhe zgjedh fituesit e të gjitha dhuratave. Idempotent: nëse shorti është bërë, nuk bën asgjë. */
 export async function drawWinner(giveawayId: number, userId: number): Promise<DrawOutcome> {
   try {
     return await tx(async (t) => {
       const g = await txOne<Giveaway>(t, `SELECT ${G_COLS} FROM giveaways g WHERE g.id = $1 FOR UPDATE`, [giveawayId]);
       if (!g) return { ok: false, code: 'NOT_FOUND', message: 'Giveaway nuk u gjet.' } as DrawOutcome;
-      const cur = await txOne<{ id: number }>(t, `SELECT id FROM giveaway_draws WHERE giveaway_id = $1 AND status = 'WINNER'`, [giveawayId]);
-      if (cur) return { ok: true, drawId: cur.id, already: true } as DrawOutcome;
+      const cur = await txOne<{ n: number }>(t, `SELECT count(*)::int AS n FROM giveaway_draws WHERE giveaway_id = $1`, [giveawayId]);
+      if (cur!.n > 0) return { ok: true, winners: cur!.n, already: true } as DrawOutcome;
       if (g.status === 'DRAFT') return { ok: false, code: 'DRAFT', message: 'Giveaway është ende draft.' } as DrawOutcome;
       if (g.status === 'ARCHIVED') return { ok: false, code: 'ARCHIVED', message: 'Giveaway është i arkivuar.' } as DrawOutcome;
-      const p = await pick(t, giveawayId, userId);
-      if (!p) return { ok: false, code: 'EMPTY', message: 'Nuk ka asnjë pjesëmarrës të vlefshëm. Shorti nuk u bë dhe asgjë nuk ndryshoi.' } as DrawOutcome;
+      const prizes = (await t.query('SELECT id, quantity FROM giveaway_prizes WHERE giveaway_id = $1 ORDER BY sort_order, id', [giveawayId])) as { id: number; quantity: number }[];
+      if (!prizes.length) return { ok: false, code: 'NO_PRIZES', message: 'Shto të paktën një dhuratë.' } as DrawOutcome;
+      const slots: { slot: number; prizeId: number }[] = [];
+      for (const p of prizes) for (let i = 0; i < p.quantity; i++) slots.push({ slot: slots.length + 1, prizeId: p.id });
+      const n = await pickSlots(t, giveawayId, userId, slots);
+      if (!n) return { ok: false, code: 'EMPTY', message: 'Nuk ka asnjë pjesëmarrës të vlefshëm. Shorti nuk u bë dhe asgjë nuk ndryshoi.' } as DrawOutcome;
       await t.query(`UPDATE giveaways SET status = 'COMPLETED', closed_at = COALESCE(closed_at, now()), completed_at = now(), updated_at = now() WHERE id = $1`, [giveawayId]);
-      return { ok: true, drawId: p.drawId, already: false } as DrawOutcome;
+      return { ok: true, winners: n, already: false } as DrawOutcome;
     });
   } catch (e) {
-    // dy kërkesa njëkohësisht: indeksi unik lejon vetëm një fitues → kthejmë atë që u ruajt
-    if (/giveaway_one_winner_uq|duplicate key/i.test(String((e as Error).message))) {
-      const cur = await one<{ id: number }>(`SELECT id FROM giveaway_draws WHERE giveaway_id = $1 AND status = 'WINNER'`, [giveawayId]);
-      if (cur) return { ok: true, drawId: cur.id, already: true };
+    // dy kërkesa njëkohësisht: indekset unike lejojnë vetëm një fitues për vend → shorti i parë mbetet
+    if (/giveaway_slot_winner_uq|giveaway_draws_round_slot_uq|giveaway_entry_winner_uq|duplicate key/i.test(String((e as Error).message))) {
+      const cur = await one<{ n: number }>(`SELECT count(*)::int AS n FROM giveaway_draws WHERE giveaway_id = $1 AND status = 'WINNER'`, [giveawayId]);
+      if (cur?.n) return { ok: true, winners: cur.n, already: true };
     }
     throw e;
   }
 }
 
-export type RedrawOutcome = { ok: true; drawId: number } | { ok: false; message: string };
-/** Short i ri vetëm nëse fituesi u skualifikua ose nuk e mori çmimin brenda afatit të rregullave. Historia ruhet e plotë. */
-export async function redraw(giveawayId: number, userId: number, cause: 'DISQUALIFIED' | 'UNCLAIMED', reason: string): Promise<RedrawOutcome> {
+export type RedrawOutcome = { ok: true } | { ok: false; message: string };
+/** Short i ri për një vend: vetëm nëse fituesi u skualifikua ose nuk e mori dhuratën brenda afatit. Historia ruhet e plotë. */
+export async function redraw(giveawayId: number, userId: number, slot: number, cause: 'DISQUALIFIED' | 'UNCLAIMED', reason: string): Promise<RedrawOutcome> {
   reason = reason.trim();
   if (reason.length < 5) return { ok: false, message: 'Shkruaj arsyen (të paktën 5 shkronja).' };
   if (!['DISQUALIFIED', 'UNCLAIMED'].includes(cause)) return { ok: false, message: 'Arsye e pavlefshme.' };
   return tx(async (t) => {
     const g = await txOne<Giveaway>(t, `SELECT ${G_COLS} FROM giveaways g WHERE g.id = $1 FOR UPDATE`, [giveawayId]);
     if (!g) return { ok: false, message: 'Giveaway nuk u gjet.' } as RedrawOutcome;
-    const d = await txOne<DrawRow>(t, `SELECT * FROM giveaway_draws WHERE giveaway_id = $1 AND status = 'WINNER' FOR UPDATE`, [giveawayId]);
+    const d = await txOne<DrawRow>(t, `SELECT * FROM giveaway_draws WHERE giveaway_id = $1 AND slot = $2 AND status = 'WINNER' FOR UPDATE`, [giveawayId, slot]);
     if (!d) return { ok: false, message: 'Nuk ka fitues për të zëvendësuar.' } as RedrawOutcome;
     if (cause === 'UNCLAIMED') {
-      if (d.claim_status !== 'UNCLAIMED') return { ok: false, message: 'Fituesi e ka marrë çmimin: nuk mund të bëhet short i ri për mosmarrje.' } as RedrawOutcome;
+      if (d.claim_status !== 'UNCLAIMED') return { ok: false, message: 'Fituesi e ka marrë dhuratën: nuk mund të bëhet short i ri për mosmarrje.' } as RedrawOutcome;
       const due = new Date(d.drawn_at).getTime() + g.claim_days * 86400_000;
-      if (Date.now() < due) return { ok: false, message: `Afati i marrjes së çmimit (${g.claim_days} ditë sipas rregullave) mbaron më ${new Date(due).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} (Dubai). Short i ri lejohet pas kësaj.` } as RedrawOutcome;
+      if (Date.now() < due) return { ok: false, message: `Afati i marrjes së dhuratës (${g.claim_days} ditë sipas rregullave) mbaron më ${new Date(due).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} (Dubai). Short i ri lejohet pas kësaj.` } as RedrawOutcome;
     } else {
-      if (d.claim_status === 'DELIVERED') return { ok: false, message: 'Çmimi është dorëzuar tashmë.' } as RedrawOutcome;
+      if (d.claim_status === 'DELIVERED') return { ok: false, message: 'Dhurata është dorëzuar tashmë.' } as RedrawOutcome;
       await t.query(`UPDATE giveaway_entries SET status = 'DISQUALIFIED', disqualified_at = now(), disqualified_by = $2, disqualify_reason = $3 WHERE id = $1`, [d.entry_id, userId, reason]);
-      await audit(t, giveawayId, 'DISQUALIFY', { reason, winner: true, round: d.round }, userId, d.entry_id);
+      await audit(t, giveawayId, 'DISQUALIFY', { reason, winner: true, slot, round: d.round }, userId, d.entry_id);
     }
     if (!(await eligibleList(t, giveawayId)).length) throw new Error('NO_ELIGIBLE');
     await t.query(`UPDATE giveaway_draws SET status = 'VOID', void_cause = $2, void_reason = $3, voided_by = $4, voided_at = now() WHERE id = $1`, [d.id, cause, reason, userId]);
-    await audit(t, giveawayId, 'DRAW_VOID', { round: d.round, cause, reason }, userId, d.entry_id);
-    const p = await pick(t, giveawayId, userId);
-    return { ok: true, drawId: p!.drawId } as RedrawOutcome;
+    await audit(t, giveawayId, 'DRAW_VOID', { round: d.round, slot, cause, reason }, userId, d.entry_id);
+    await pickSlots(t, giveawayId, userId, [{ slot, prizeId: d.prize_id! }]);
+    return { ok: true } as RedrawOutcome;
   }).catch((e) => {
     if (String(e.message) === 'NO_ELIGIBLE') return { ok: false, message: 'Nuk ka pjesëmarrës të tjerë të vlefshëm për short të ri. Asgjë nuk ndryshoi.' } as RedrawOutcome;
     throw e;
@@ -283,11 +307,12 @@ export async function redraw(giveawayId: number, userId: number, cause: 'DISQUAL
 }
 
 /* ---------- të dhënat publike (pa email, pa emër të plotë) ---------- */
-export type PublicWinner = { firstName: string; telegram: string; ticket: string; drawnAt: string; eligible: number };
-export async function publicWinner(giveawayId: number): Promise<PublicWinner | null> {
-  const r = await one<{ full_name: string; telegram: string; ticket: number; drawn_at: string; eligible_count: number }>(
-    `SELECT e.full_name, e.telegram, d.ticket, d.drawn_at, d.eligible_count FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id WHERE d.giveaway_id = $1 AND d.status = 'WINNER'`, [giveawayId]);
-  return r ? { firstName: firstName(r.full_name), telegram: maskTelegram(r.telegram), ticket: ticketStr(r.ticket), drawnAt: r.drawn_at, eligible: r.eligible_count } : null;
+export type PublicWinner = { slot: number; prize: string; firstName: string; telegram: string; ticket: string; drawnAt: string; eligible: number };
+export async function publicWinners(giveawayId: number): Promise<PublicWinner[]> {
+  const rows = await q<{ slot: number; prize: string | null; full_name: string; telegram: string; ticket: number; drawn_at: string; eligible_count: number }>(
+    `SELECT d.slot, p.name AS prize, e.full_name, e.telegram, d.ticket, d.drawn_at, d.eligible_count FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id
+     LEFT JOIN giveaway_prizes p ON p.id = d.prize_id WHERE d.giveaway_id = $1 AND d.status = 'WINNER' ORDER BY d.slot`, [giveawayId]);
+  return rows.map((r) => ({ slot: r.slot, prize: r.prize || '', firstName: firstName(r.full_name), telegram: maskTelegram(r.telegram), ticket: ticketStr(r.ticket), drawnAt: r.drawn_at, eligible: r.eligible_count }));
 }
 export async function participantCount(giveawayId: number) {
   return (await one<{ n: number }>(`SELECT count(*)::int AS n FROM giveaway_entries WHERE giveaway_id = $1 AND status = 'ACTIVE'`, [giveawayId]))?.n ?? 0;
@@ -297,9 +322,11 @@ export async function publicGiveaways() {
      FROM giveaways g WHERE g.published AND g.status <> 'DRAFT' ORDER BY COALESCE(g.completed_at, g.ends_at, g.created_at) DESC`);
   const active = rows.filter((g) => !['COMPLETED', 'ARCHIVED'].includes(g.status));
   const previous = rows.filter((g) => ['COMPLETED', 'ARCHIVED'].includes(g.status));
-  const winners = new Map<number, PublicWinner | null>();
-  for (const g of previous) winners.set(g.id, await publicWinner(g.id));
-  return { active, previous, winners };
+  const winners = new Map<number, PublicWinner[]>();
+  for (const g of previous) winners.set(g.id, await publicWinners(g.id));
+  const prizes = new Map<number, Prize[]>();
+  for (const g of rows) prizes.set(g.id, await prizesOf(g.id));
+  return { active, previous, winners, prizes };
 }
 export async function publicBySlug(slug: string) {
   if (!/^[a-z0-9-]{2,80}$/.test(slug)) return null;

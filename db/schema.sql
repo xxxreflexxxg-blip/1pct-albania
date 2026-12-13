@@ -596,6 +596,15 @@ CREATE TABLE IF NOT EXISTS giveaway_entries (
 );
 CREATE INDEX IF NOT EXISTS giveaway_entries_g_idx ON giveaway_entries(giveaway_id, status, ticket);
 CREATE INDEX IF NOT EXISTS giveaway_entries_ip_idx ON giveaway_entries(giveaway_id, ip_hash);
+CREATE TABLE IF NOT EXISTS giveaway_prizes (
+  id           SERIAL PRIMARY KEY,
+  giveaway_id  INT NOT NULL REFERENCES giveaways(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  quantity     INT NOT NULL DEFAULT 1 CHECK (quantity BETWEEN 1 AND 1000),
+  value_cents  INT CHECK (value_cents IS NULL OR value_cents >= 0),
+  sort_order   INT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS giveaway_prizes_g_idx ON giveaway_prizes(giveaway_id, sort_order);
 CREATE TABLE IF NOT EXISTS giveaway_draws (
   id                 SERIAL PRIMARY KEY,
   giveaway_id        INT NOT NULL REFERENCES giveaways(id) ON DELETE RESTRICT,
@@ -616,11 +625,21 @@ CREATE TABLE IF NOT EXISTS giveaway_draws (
   claimed_at         TIMESTAMPTZ,
   delivered_at       TIMESTAMPTZ,
   drawn_by           INT REFERENCES users(id),
-  drawn_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (giveaway_id, round)
+  drawn_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
--- vetëm një fitues i vlefshëm për giveaway (mbron edhe nga dy klikime njëkohësisht)
-CREATE UNIQUE INDEX IF NOT EXISTS giveaway_one_winner_uq ON giveaway_draws(giveaway_id) WHERE status = 'WINNER';
+-- v14: disa dhurata dhe disa fitues për giveaway (çdo vend/slot = një dhuratë)
+ALTER TABLE giveaway_draws ADD COLUMN IF NOT EXISTS slot INT NOT NULL DEFAULT 1;
+ALTER TABLE giveaway_draws ADD COLUMN IF NOT EXISTS prize_id INT REFERENCES giveaway_prizes(id);
+ALTER TABLE giveaway_draws DROP CONSTRAINT IF EXISTS giveaway_draws_giveaway_id_round_key;
+DROP INDEX IF EXISTS giveaway_one_winner_uq;
+CREATE UNIQUE INDEX IF NOT EXISTS giveaway_draws_round_slot_uq ON giveaway_draws(giveaway_id, round, slot);
+-- një fitues i vlefshëm për çdo vend, dhe një person fiton vetëm një herë në të njëjtin giveaway
+CREATE UNIQUE INDEX IF NOT EXISTS giveaway_slot_winner_uq ON giveaway_draws(giveaway_id, slot) WHERE status = 'WINNER';
+CREATE UNIQUE INDEX IF NOT EXISTS giveaway_entry_winner_uq ON giveaway_draws(giveaway_id, entry_id) WHERE status = 'WINNER';
+-- giveaway-t e vjetër (një çmim) marrin dhuratën e tyre si rresht
+INSERT INTO giveaway_prizes (giveaway_id, name, quantity, value_cents, sort_order)
+  SELECT g.id, g.prize_name, 1, NULLIF(g.prize_value_cents, 0), 0 FROM giveaways g WHERE NOT EXISTS (SELECT 1 FROM giveaway_prizes p WHERE p.giveaway_id = g.id);
+UPDATE giveaway_draws d SET prize_id = (SELECT p.id FROM giveaway_prizes p WHERE p.giveaway_id = d.giveaway_id ORDER BY p.sort_order, p.id LIMIT 1) WHERE d.prize_id IS NULL;
 -- shorti nuk ndryshohet: vetëm statusi (anulim me arsye) dhe dorëzimi i çmimit
 CREATE OR REPLACE FUNCTION giveaway_draw_lock() RETURNS trigger AS $$
 BEGIN
@@ -628,6 +647,7 @@ BEGIN
   IF NEW.giveaway_id <> OLD.giveaway_id OR NEW.round <> OLD.round OR NEW.entry_id <> OLD.entry_id OR NEW.ticket <> OLD.ticket
      OR NEW.eligible_count <> OLD.eligible_count OR NEW.eligible_ids <> OLD.eligible_ids OR NEW.eligible_sha256 <> OLD.eligible_sha256
      OR NEW.random_index <> OLD.random_index OR NEW.rng <> OLD.rng OR NEW.drawn_at <> OLD.drawn_at OR NEW.drawn_by IS DISTINCT FROM OLD.drawn_by
+     OR NEW.slot <> OLD.slot OR NEW.prize_id IS DISTINCT FROM OLD.prize_id
      OR (OLD.status = 'VOID' AND NEW.status <> 'VOID') THEN
     RAISE EXCEPTION 'giveaway draw is immutable';
   END IF;

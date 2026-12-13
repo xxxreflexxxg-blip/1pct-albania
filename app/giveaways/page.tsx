@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { bannerUrl, money, phaseOf, publicGiveaways, type Giveaway, type PublicWinner } from '@/lib/giveaways';
+import { bannerUrl, money, phaseOf, publicGiveaways, type Giveaway } from '@/lib/giveaways';
 import { Countdown, JoinGiveaway, LiveCount } from './ui';
-import { Badge, joinBlock } from './parts';
+import { Badge, joinBlock, PrizeChips, WinnerList } from './parts';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ function Img({ g }: { g: Giveaway }) {
 }
 
 export default async function Giveaways() {
-  const { active, previous, winners } = await publicGiveaways();
+  const { active, previous, winners, prizes } = await publicGiveaways();
   return (
     <>
       <section className="gw-hero gw-wrap">
@@ -38,9 +38,10 @@ export default async function Giveaways() {
                   <Img g={g} />
                   <div className="body">
                     <h3>{g.title}</h3>
+                    <PrizeChips prizes={prizes.get(g.id) || []} />
                     {g.prize_description && <p className="desc">{g.prize_description}</p>}
                     <div className="gw-meta">
-                      <span className="gw-value">🏆 {g.prize_name}{g.prize_value_cents ? ` · ${money(g.prize_value_cents, g.currency)}` : ''}</span>
+                      <span className="gw-value">{g.prize_value_cents ? `Total value ${money(g.prize_value_cents, g.currency)}` : ''}</span>
                       <LiveCount slug={g.slug} initial={g.participants} />
                     </div>
                     <div className="foot">
@@ -61,7 +62,7 @@ export default async function Giveaways() {
         {previous.length ? (
           <div className="gw-grid">
             {previous.map((g, i) => {
-              const w = winners.get(g.id) as PublicWinner | null;
+              const ws = winners.get(g.id) || [];
               return (
                 <article key={g.id} className="gw-card" style={{ animationDelay: `${i * 90}ms` }}>
                   <a href={`/giveaways/${g.slug}`} className="stretch" aria-label={g.title} />
@@ -69,15 +70,11 @@ export default async function Giveaways() {
                   <div className="body">
                     <h3>{g.title}</h3>
                     <div className="gw-meta">
-                      <span className="gw-value">🏆 {g.prize_name}{g.prize_value_cents ? ` · ${money(g.prize_value_cents, g.currency)}` : ''}</span>
-                      <span className="gw-count"><b>{(w?.eligible ?? g.participants).toLocaleString('en')}</b> participants</span>
+                      <span className="gw-count"><b>{(ws[0]?.eligible ?? g.participants).toLocaleString('en')}</b> participants</span>
+                      {ws[0] && <span className="gw-count">drawn {dDate(ws[0].drawnAt)}</span>}
                     </div>
-                    {w ? (
-                      <div className="gw-win">
-                        <span className="t" aria-hidden="true">🏆</span>
-                        <div><b>{w.firstName}</b> <span className="s">{w.telegram}</span><div className="s">Ticket {w.ticket} · drawn {dDate(w.drawnAt)}</div></div>
-                      </div>
-                    ) : <div className="gw-win"><span className="s">Completed</span></div>}
+                    {ws.length ? <WinnerList winners={ws.slice(0, 5)} /> : <div className="gw-win"><span className="s">Completed</span></div>}
+                    {ws.length > 5 && <a href={`/giveaways/${g.slug}`} className="gw-count" style={{ position: 'relative', zIndex: 2 }}>+ {ws.length - 5} more winners →</a>}
                   </div>
                 </article>
               );

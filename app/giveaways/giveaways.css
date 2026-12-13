@@ -140,3 +140,11 @@
 .gw-foot nav{display:flex;flex-wrap:wrap;gap:22px;font-size:14px}
 .gw-foot nav a{color:#9AA3AE;text-decoration:none}.gw-foot nav a:hover{color:#fff}
 @media (prefers-reduced-motion:reduce){.gw *{animation:none!important;transition:none!important}}
+.gw-prizes{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.gw-prizes li{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#E9B94912;border:1px solid #E9B94933;color:#F2D58A;font:600 13px Inter,sans-serif}
+.gw-prizes li b{font:700 12px 'JetBrains Mono',monospace;color:#E9B949}
+.gw-prize-list{display:grid;gap:8px}
+.gw-prize-list .gw-prize{padding:12px 14px}
+.gw-prize .qty{margin-left:auto;font:700 14px 'JetBrains Mono',monospace;color:#E9B949;white-space:nowrap}
+.gw-winners{display:grid;gap:8px}
+.gw-winners .gw-win{padding:10px 12px}

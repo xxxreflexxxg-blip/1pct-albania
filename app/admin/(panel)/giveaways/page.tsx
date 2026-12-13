@@ -20,7 +20,7 @@ export default async function GiveawaysAdmin(props: { searchParams: Promise<{ f?
   const rows = await q<Giveaway & { entries: number; active_entries: number; winner: string | null }>(`SELECT ${G_COLS},
       (SELECT count(*) FROM giveaway_entries e WHERE e.giveaway_id = g.id)::int AS entries,
       (SELECT count(*) FROM giveaway_entries e WHERE e.giveaway_id = g.id AND e.status = 'ACTIVE')::int AS active_entries,
-      (SELECT e.full_name FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id WHERE d.giveaway_id = g.id AND d.status = 'WINNER') AS winner
+      (SELECT string_agg(split_part(e.full_name, ' ', 1), ', ' ORDER BY d.slot) FROM giveaway_draws d JOIN giveaway_entries e ON e.id = d.entry_id WHERE d.giveaway_id = g.id AND d.status = 'WINNER') AS winner
      FROM giveaways g ${where} ORDER BY g.created_at DESC`);
   const stat = (k: string, v: string | number) => <div><div className="small">{k}</div><div style={{ font: '800 22px Sora', marginTop: 2 }}>{v}</div></div>;
   return (<>
@@ -41,7 +41,7 @@ export default async function GiveawaysAdmin(props: { searchParams: Promise<{ f?
             {bannerUrl(g) ? <img src={bannerUrl(g)!} alt="" className="gw-adm-img" style={{ width: 88, height: 56 }} /> : <div className="gw-adm-img" style={{ width: 88, height: 56, display: 'grid', placeItems: 'center', fontSize: 24 }}>🎁</div>}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 16 }}>{g.title}</div>
-              <div className="small">🏆 {g.prize_name} · {g.active_entries.toLocaleString('en')} pjesëmarrës{g.winner ? ` · fitues: ${g.winner}` : ''}</div>
+              <div className="small">🏆 {g.prize_name} · {g.active_entries.toLocaleString('en')} pjesëmarrës{g.winner ? ` · 🏆 ${g.winner.length > 60 ? g.winner.slice(0, 60) + '…' : g.winner}` : ''}</div>
             </div>
             <span className={`b ${c}`}>{l}</span>
             <span className="small" aria-hidden="true">›</span>

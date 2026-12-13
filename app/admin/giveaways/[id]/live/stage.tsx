@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type P = { name: string; tg: string; ticket: string };
-type Props = { backHref: string; title: string; prize: string; prizeValue: string; image: string | null; eligible: number; round: number; pool: P[]; winner: P & { masked: string } };
+type W = P & { masked: string; prize: string; slot: number };
+type Props = { backHref: string; title: string; prizes: { name: string; quantity: number }[]; totalValue: string; image: string | null; eligible: number; pool: P[]; winners: W[] };
 
 const ROW = 112;          // lartësia e një rreshti në rrotullim (px)
 const SPIN_MS = 12500;    // ~12.5 sekonda suspensë
@@ -51,11 +52,13 @@ function confetti(canvas: HTMLCanvasElement) {
     if (t - t0 < 7000) raf = requestAnimationFrame(frame); else c.clearRect(0, 0, W, H);
   };
   raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); c.clearRect(0, 0, W, H); };
 }
 
 export function Stage(p: Props) {
-  const [phase, setPhase] = useState<'ready' | 'spin' | 'reveal'>('ready');
+  const N = p.winners.length;
+  const [phase, setPhase] = useState<'ready' | 'spin' | 'reveal' | 'all'>('ready');
+  const [k, setK] = useState(0); // cili fitues po zbulohet (radha: dhurata kryesore në fund)
   const [muted, setMuted] = useState(false);
   const [offset, setOffset] = useState(0);
   const [reel, setReel] = useState<P[]>([]);
@@ -69,34 +72,38 @@ export function Stage(p: Props) {
   useEffect(() => { sound.muted.current = muted; }, [muted, sound.muted]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); stopConfetti.current(); }, []);
 
-  const build = useCallback(() => {
+  const build = useCallback((w: W, L: number) => {
     // vargu i rrotullimit: emra të maskuar të rastësishëm, që përfundon te fituesi i ruajtur në server
     const src = p.pool.length ? p.pool : [{ name: '•••', tg: '@•••', ticket: '#••••••' }];
-    const L = 78;
     const r: P[] = [];
     for (let i = 0; i < L; i++) r.push(src[Math.floor(Math.random() * src.length)]);
-    r.push({ name: p.winner.masked, tg: p.winner.tg, ticket: p.winner.ticket });
+    r.push({ name: w.masked, tg: w.tg, ticket: w.ticket });
     for (let i = 0; i < 3; i++) r.push(src[Math.floor(Math.random() * src.length)]);
-    return { r, target: L };
-  }, [p.pool, p.winner]);
+    return r;
+  }, [p.pool]);
 
-  const start = useCallback(() => {
+  const start = useCallback((idx: number) => {
     sound.unlock();
-    if (document.fullscreenElement == null && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    if (idx === 0 && document.fullscreenElement == null && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    cancelAnimationFrame(raf.current);
     stopConfetti.current();
-    const { r, target } = build();
-    setReel(r); setOffset(0); setPhase('spin'); sound.whoosh();
-    const total = target * ROW;
+    const w = p.winners[idx];
+    const last = idx === N - 1;
+    const dur = last ? SPIN_MS : 7500;          // dhurata kryesore: suspensë më e gjatë
+    const L = last ? 78 : 46;
+    const r = build(w, L);
+    setK(idx); setReel(r); setOffset(0); setPhase('spin'); sound.whoosh();
+    const total = L * ROW;
     const t0 = performance.now();
     let lastIdx = -1;
     const step = (t: number) => {
-      const pr = Math.min(1, (t - t0) / SPIN_MS);
+      const pr = Math.min(1, (t - t0) / dur);
       const y = total * ease(pr);
       setOffset(y);
-      const idx = Math.round(y / ROW);
+      const i = Math.round(y / ROW);
       const speed = 1 - pr;
       setBlur(Math.max(0, speed * 3.2 - 0.4));
-      if (idx !== lastIdx) { lastIdx = idx; setCurrent(r[Math.min(idx, r.length - 1)]); sound.tick(speed); }
+      if (i !== lastIdx) { lastIdx = i; setCurrent(r[Math.min(i, r.length - 1)]); sound.tick(speed); }
       if (pr < 1) raf.current = requestAnimationFrame(step);
       else {
         setBlur(0);
@@ -104,15 +111,21 @@ export function Stage(p: Props) {
       }
     };
     raf.current = requestAnimationFrame(step);
-  }, [build, sound]);
+  }, [build, sound, p.winners, N]);
+
+  const next = useCallback(() => { if (k + 1 < N) start(k + 1); else { stopConfetti.current(); setPhase('all'); } }, [k, N, start]);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.key === ' ' || e.key === 'Enter') && phase === 'ready') { e.preventDefault(); start(); } if (e.key.toLowerCase() === 'm') setMuted((m) => !m); };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [phase, start]);
+    const h = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Enter') { if (phase === 'ready') { e.preventDefault(); start(0); } else if (phase === 'reveal') { e.preventDefault(); next(); } }
+      if (e.key.toLowerCase() === 'm') setMuted((m) => !m);
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [phase, start, next]);
 
   const fs = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {}); };
+  const w = p.winners[k];
 
   return (
     <div className="lv">
@@ -132,10 +145,15 @@ export function Stage(p: Props) {
       <main className="lv-main">
         <section className="lv-prize">
           <div className="lv-img">{p.image ? <img src={p.image} alt="" /> : <span>🎁</span>}</div>
-          <div className="lv-k">PRIZE</div>
-          <div className="lv-pn">{p.prize}</div>
-          {p.prizeValue && <div className="lv-pv">{p.prizeValue}</div>}
-          <div className="lv-elig"><b>{p.eligible.toLocaleString('en')}</b> eligible participants{p.round > 1 ? ` · redraw #${p.round}` : ''}</div>
+          {phase === 'spin' || phase === 'reveal' ? (<>
+            <div className="lv-k">NOW DRAWING · PRIZE {k + 1} OF {N}</div>
+            <div className="lv-pn">{w.prize}</div>
+          </>) : (<>
+            <div className="lv-k">{N > 1 ? `${N} WINNERS · PRIZES` : 'PRIZE'}</div>
+            <ul className="lv-plist">{p.prizes.map((x, i) => <li key={i}>{x.quantity > 1 && <b>{x.quantity}×</b>} {x.name}</li>)}</ul>
+            {p.totalValue && <div className="lv-pv">{p.totalValue}</div>}
+          </>)}
+          <div className="lv-elig"><b>{p.eligible.toLocaleString('en')}</b> eligible participants</div>
         </section>
 
         <section className="lv-reel-wrap">
@@ -143,9 +161,15 @@ export function Stage(p: Props) {
             <div className="lv-ready">
               <div className="lv-dice" aria-hidden="true">🎲</div>
               <h1>Ready for the draw</h1>
-              <p>{p.eligible.toLocaleString('en')} tickets · one random winner</p>
-              <button type="button" className="lv-go" onClick={start} data-start>START DRAW</button>
+              <p>{p.eligible.toLocaleString('en')} tickets · {N > 1 ? `${N} random winners` : 'one random winner'}</p>
+              <button type="button" className="lv-go" onClick={() => start(0)} data-start>START DRAW</button>
               <small>Space / Enter to start · M to mute</small>
+            </div>
+          ) : phase === 'all' ? (
+            <div className="lv-all" data-all>
+              <h1>🏆 Congratulations to all winners!</h1>
+              <div className="lv-board">{[...p.winners].reverse().map((x) => <div key={x.slot} className="lv-bw"><span className="pz">{x.prize}</span><b>{x.name}</b><span className="tg">{x.tg}</span><span className="tk">{x.ticket}</span></div>)}</div>
+              <div className="lv-actions"><button type="button" onClick={() => start(0)} data-replay>↻ Replay</button><a href={p.backHref}>Back to admin</a></div>
             </div>
           ) : (
             <div className="lv-reel" aria-live="off">
@@ -163,14 +187,17 @@ export function Stage(p: Props) {
       {phase === 'reveal' && (
         <div className="lv-reveal" role="dialog" aria-label="Winner">
           <div className="lv-card">
+            {N > 1 && <div className="lv-step">PRIZE {k + 1} OF {N}</div>}
             <div className="lv-trophy" aria-hidden="true">🏆</div>
             <div className="lv-cg">CONGRATULATIONS!</div>
-            <div className="lv-wn">{p.winner.name}</div>
-            <div className="lv-wtg">{p.winner.tg}</div>
-            <div className="lv-wtk">TICKET {p.winner.ticket}</div>
-            <div className="lv-won">YOU WON {p.prize.toUpperCase()}!</div>
+            <div className="lv-wn">{w.name}</div>
+            <div className="lv-wtg">{w.tg}</div>
+            <div className="lv-wtk">TICKET {w.ticket}</div>
+            <div className="lv-won">YOU WON {w.prize.toUpperCase()}!</div>
             <div className="lv-actions">
-              <button type="button" onClick={start} data-replay>↻ Replay</button>
+              {k + 1 < N ? <button type="button" className="lv-next" onClick={next} data-next>Next prize ▶</button>
+                : N > 1 ? <button type="button" className="lv-next" onClick={next} data-next>Show all winners ▶</button> : null}
+              <button type="button" onClick={() => start(0)} data-replay>↻ Replay</button>
               <a href={p.backHref}>Back to admin</a>
             </div>
           </div>
@@ -236,4 +263,12 @@ const CSS = `
 .lv-actions{margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .lv-actions button,.lv-actions a{min-height:46px;padding:0 22px;border-radius:99px;border:1px solid #2A323E;background:#0B0F15;color:#F4F3F0;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .lv-actions button:hover,.lv-actions a:hover{border-color:#E9B949}
+.lv-actions .lv-next{background:linear-gradient(135deg,#F6D77A,#E9B949);color:#1A1204;border:0;font-weight:800}
+.lv-step{font:700 12px 'JetBrains Mono',monospace;letter-spacing:3px;color:#8E97A3;margin-bottom:6px}
+.lv-plist{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}.lv-plist li{font:700 clamp(18px,2vw,26px)/1.2 Sora,sans-serif}.lv-plist b{color:#E9B949;font-family:'JetBrains Mono',monospace}
+.lv-all{width:100%;max-width:860px;text-align:center;display:grid;gap:18px;max-height:100%;overflow:auto;padding:6px}
+.lv-all h1{font:800 clamp(26px,3.4vw,44px) Sora,sans-serif;letter-spacing:-.02em;margin:0;background:linear-gradient(90deg,#F6D77A,#E9B949);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lv-board{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.lv-bw{display:grid;gap:2px;justify-items:start;text-align:left;padding:16px 18px;border-radius:20px;background:linear-gradient(160deg,#1A1406,#0B0F15);border:1px solid #E9B94966;animation:lvPop .6s both}
+.lv-bw .pz{font:700 12px 'JetBrains Mono',monospace;letter-spacing:1.5px;color:#E9B949;text-transform:uppercase}.lv-bw b{font:800 24px Sora,sans-serif}.lv-bw .tg{font:600 14px 'JetBrains Mono',monospace;color:#C6CBD2}.lv-bw .tk{font:700 13px 'JetBrains Mono',monospace;color:#8E97A3}
 `;
