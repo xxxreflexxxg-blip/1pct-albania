@@ -1,0 +1,51 @@
+import { chromium } from '/home/claude/.npm-global/lib/node_modules/playwright/index.mjs';
+import fs from 'fs';
+const B = 'http://localhost:3100';
+const sec = fs.readFileSync('/home/claude/work/panel/.env', 'utf8').match(/^SESSION_SECRET="?([^"\n]*)/m)[1];
+const { SignJWT } = await import('/home/claude/work/panel/node_modules/jose/dist/webapi/index.js').catch(() => import('/home/claude/work/panel/node_modules/jose/dist/node/esm/index.js'));
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const mails = () => fetch('http://localhost:3998/_mail').then((r) => r.json());
+const waitUrl = async (p, re) => { for (let i = 0; i < 80; i++) { if (re.test(p.url())) { await p.waitForTimeout(300); return; } await p.waitForTimeout(250); } throw new Error('timeout ' + re + ' ' + p.url()); };
+const b = await chromium.launch();
+// krijo një anëtar stafi testues me një owner (sesion i nënshkruar), që mos prekim owner-in kryesor
+const tok = await new SignJWT({ uid: 1, role: 'OWNER', name: 'O', email: 't', sv: 0 }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('2h').sign(new TextEncoder().encode(sec));
+const oc = await b.newContext(); await oc.addCookies([{ name: 'gg_session', value: tok, url: B }]); const op = await oc.newPage();
+const RUN = Date.now().toString(36), email = `staff.${RUN}@test.al`;
+await op.goto(B + '/admin/team');
+await op.fill('#name', 'Staff Test'); await op.fill('#email', email); await op.fill('#password', 'OldPassword123');
+await op.locator('form:has(#password) button').last().click(); await op.waitForTimeout(1500);
+const c = await b.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '10.50.1.' + (Date.now() % 200) } }); const p = await c.newPage();
+await p.goto(B + '/admin/login'); await p.fill('#email', email); await p.fill('#password', 'OldPassword123'); await p.click('button:has-text("Hyr")'); await waitUrl(p, /\/admin$/);
+ok(true, 'staff can log in with old password');
+const old = await c.cookies();
+// harrova fjalëkalimin
+const c2 = await b.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '10.51.1.' + (Date.now() % 200) } }); const p2 = await c2.newPage();
+await p2.goto(B + '/admin/login'); ok(await p2.locator('a:has-text("Harrove fjalëkalimin?")').count() === 1, 'login page has "Harrove fjalëkalimin?"');
+await p2.click('a:has-text("Harrove fjalëkalimin?")'); await waitUrl(p2, /forgot/);
+await mails();
+await p2.fill('#email', `nobody.${RUN}@test.al`); await p2.click('button:has-text("Më dërgo linkun")'); await waitUrl(p2, /sent=1/);
+const msgUnknown = await p2.textContent('.ok');
+ok((await mails()).filter((m) => String(m.to).includes(`nobody.${RUN}`)).length === 0, 'unknown email: no email sent');
+await p2.goto(B + '/admin/login/forgot'); await p2.fill('#email', email.toUpperCase()); await p2.click('button:has-text("Më dërgo linkun")'); await waitUrl(p2, /sent=1/);
+ok(msgUnknown === await p2.textContent('.ok'), 'same message for known and unknown email (no account leak)');
+let m = (await mails()).find((x) => String(x.to).includes(email));
+const link = m?.text.match(/http:\/\/localhost:3100\/admin\/login\/reset\?token=[\w-]+/)?.[0];
+ok(!!link && /Rivendos fjalëkalimin/.test(m.subject), 'reset email received with link');
+await p2.goto(link);
+await p2.fill('#password', 'short'); await p2.fill('#password2', 'short'); await p2.evaluate(() => document.querySelectorAll('input[minlength]').forEach((i) => i.removeAttribute('minlength')));
+await p2.click('button:has-text("Ruaj fjalëkalimin")'); await waitUrl(p2, /err=short/); ok(true, 'too short password refused');
+await p2.fill('#password', 'NewPassword456'); await p2.fill('#password2', 'NewPassword457'); await p2.click('button:has-text("Ruaj fjalëkalimin")'); await waitUrl(p2, /err=match/); ok(true, 'mismatched passwords refused');
+await p2.fill('#password', 'NewPassword456'); await p2.fill('#password2', 'NewPassword456'); await p2.click('button:has-text("Ruaj fjalëkalimin")'); await waitUrl(p2, /ok=reset/);
+ok(/Fjalëkalimi u ndryshua/.test(await p2.textContent('body')), 'password changed → login page confirms');
+await p2.goto(link); ok(/Linku nuk vlen më/.test(await p2.textContent('body')), 'same link cannot be used twice');
+await p.goto(B + '/admin/orders'); await p.waitForTimeout(500); ok(/\/admin\/login/.test(p.url()), 'old sessions on other devices are logged out');
+await p2.goto(B + '/admin/login'); await p2.fill('#email', email); await p2.fill('#password', 'OldPassword123'); await p2.click('button:has-text("Hyr")'); await waitUrl(p2, /err=1/); ok(true, 'old password no longer works');
+await p2.fill('#email', email); await p2.fill('#password', 'NewPassword456'); await p2.click('button:has-text("Hyr")'); await waitUrl(p2, /\/admin$/); ok(true, 'new password works');
+// kufiri: shumë kërkesa → s'dërgohen më email-e
+await mails(); const c3 = await b.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '10.52.1.9' } }); const p3 = await c3.newPage();
+for (let i = 0; i < 5; i++) { await p3.goto(B + '/admin/login/forgot'); await p3.fill('#email', email); await p3.click('button:has-text("Më dërgo linkun")'); await waitUrl(p3, /sent=1/); }
+const n = (await mails()).filter((x) => String(x.to).includes(email)).length;
+ok(n <= 2, `rate limit: 5 requests in a row → only ${n} emails (max 3/hour incl. the earlier one)`);
+await p2.goto(B + '/admin/login/reset?token=' + 'x'.repeat(43)); ok(/Linku nuk vlen më/.test(await p2.textContent('body')), 'fake token refused');
+await b.close();
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

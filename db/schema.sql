@@ -683,3 +683,15 @@ CREATE INDEX IF NOT EXISTS giveaway_hits_idx ON giveaway_hits(ip_hash, kind, cre
 -- v15: vlerat JSON të ruajtura gabimisht si tekst (driveri i Supabase) → listë/objekt i vërtetë
 UPDATE giveaway_entries SET risk_flags = (risk_flags #>> '{}')::jsonb WHERE jsonb_typeof(risk_flags) = 'string';
 UPDATE aff_risk_flags SET evidence = (evidence #>> '{}')::jsonb WHERE jsonb_typeof(evidence) = 'string';
+
+-- v16: rivendosja e fjalëkalimit të stafit me link në email (një përdorim, 30 minuta)
+CREATE TABLE IF NOT EXISTS staff_password_resets (
+  id          SERIAL PRIMARY KEY,
+  user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash  TEXT NOT NULL UNIQUE,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ,
+  ip          TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS staff_pw_resets_user_idx ON staff_password_resets(user_id, created_at);
