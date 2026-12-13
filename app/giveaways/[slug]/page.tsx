@@ -34,14 +34,14 @@ export default async function GiveawayPage(props: { params: Promise<{ slug: stri
     <div className="gw-wrap">
       <a href="/giveaways" className="gw-crumb">← All giveaways</a>
       <div className="gw-detail">
-        <div>
-          <div className="img">{img ? <img src={img} alt={g.prize_name} /> : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 96 }} aria-hidden="true">🎁</div>}<Badge g={g} /></div>
+        <div className="d-img img">{img ? <img src={img} alt={g.prize_name} /> : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 96 }} aria-hidden="true">🎁</div>}<Badge g={g} /></div>
+        <div className="d-info">
           {g.prize_description && <div className="gw-box"><h2>About this giveaway</h2><p className="gw-text">{g.prize_description}</p></div>}
           <div className="gw-box" id="rules"><h2>Giveaway rules</h2><p className="gw-text">{g.rules || 'Rules will be published soon.'}</p>
             <p className="gw-text" style={{ marginTop: 12, color: '#9AA3AE', fontSize: 14 }}>One entry per email address and per Telegram username. Each valid entry receives one ticket and has an equal chance of winning. Winners are selected at random by our server; each person can win at most one prize. Winners must claim their prize within {g.claim_days} days.</p></div>
           <div className="gw-box" id="privacy"><h2>Privacy notice</h2><p className="gw-text">{g.privacy_notice || 'We use your name, email and Telegram username only to run this giveaway and to contact the winner. Your email is never shown publicly. Winners are announced with their first name, a partly hidden Telegram username and the ticket number.'}</p></div>
         </div>
-        <aside className="gw-panel" style={{ position: 'sticky', top: 100 }}>
+        <aside className="gw-panel d-panel">
           <h1>{g.title}</h1>
           <div><div className="mono" style={{ fontSize: 11, letterSpacing: 1.5, color: '#6F7883', marginBottom: 8 }}>{n > 1 ? `${n} WINNERS · PRIZES` : 'PRIZE'}</div><PrizeList prizes={prizes} currency={g.currency} />{g.prize_value_cents > 0 && prizes.length > 1 && <div className="gw-value" style={{ marginTop: 8 }}>Total value {money(g.prize_value_cents, g.currency)}</div>}</div>
           <div className="gw-meta"><LiveCount slug={g.slug} initial={winner?.eligible ?? count} label={winner ? 'eligible participants' : 'participants'} /><CopyLink url={url} /></div>

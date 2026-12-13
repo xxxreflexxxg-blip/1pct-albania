@@ -28,14 +28,14 @@
 .gw-btn.block{width:100%}
 
 /* hero */
-.gw-hero{position:relative;padding:90px 0 40px;text-align:center}
+.gw-hero{position:relative;padding-top:90px;padding-bottom:40px;text-align:center}
 .gw-hero::before{content:"";position:absolute;inset:-200px 0 auto;height:620px;background:radial-gradient(600px 300px at 50% 40%,#D9262F33,transparent 70%),radial-gradient(400px 220px at 70% 30%,#E9B94922,transparent 70%);pointer-events:none}
 .gw-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid #E9B94955;background:#E9B94912;color:var(--g-gold);font:600 12px 'JetBrains Mono',monospace;letter-spacing:2px}
 .gw-hero h1{position:relative;font:800 clamp(40px,7vw,84px)/1 Sora,sans-serif;letter-spacing:-.04em;margin:22px 0 16px}
 .gw-hero h1 em{font-style:normal;background:linear-gradient(90deg,#FF4A53,#E9B949);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gw-hero p{position:relative;color:var(--g-mut);max-width:620px;margin:0 auto;font-size:18px}
 
-.gw-sec{padding:34px 0}
+.gw-sec{padding-top:34px;padding-bottom:34px}
 .gw-sec h2{font:700 26px Sora,sans-serif;letter-spacing:-.02em;margin:0 0 20px;display:flex;align-items:center;gap:12px}
 .gw-sec h2 .n{font:600 13px 'JetBrains Mono',monospace;color:var(--g-dim);border:1px solid var(--g-line2);border-radius:999px;padding:2px 10px}
 .gw-grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
@@ -85,7 +85,7 @@
 .gw-empty{padding:44px 24px;border-radius:28px;border:1px dashed var(--g-line2);text-align:center;color:var(--g-mut)}
 
 /* faqja e një giveaway */
-.gw-detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:44px 0 30px;align-items:start}
+.gw-detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding-top:44px;padding-bottom:30px;align-items:start}
 @media (max-width:900px){.gw-detail{grid-template-columns:1fr;padding-top:28px}}
 .gw-detail .img{position:relative;border-radius:30px;overflow:hidden;border:1px solid var(--g-line);aspect-ratio:16/10;background:radial-gradient(circle at 30% 30%,#D9262F44,transparent 60%),radial-gradient(circle at 75% 70%,#E9B94933,transparent 60%),#0A0D13}
 .gw-detail .img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -148,3 +148,45 @@
 .gw-prize .qty{margin-left:auto;font:700 14px 'JetBrains Mono',monospace;color:#E9B949;white-space:nowrap}
 .gw-winners{display:grid;gap:8px}
 .gw-winners .gw-win{padding:10px 12px}
+
+/* ---------- telefoni ---------- */
+/* faqja e giveaway-t: foto → paneli me JOIN → detajet (në kompjuter paneli qëndron djathtas) */
+.gw-detail{grid-template-areas:"img panel" "info panel"}
+.gw-detail .d-img{grid-area:img}.gw-detail .d-info{grid-area:info}.gw-detail .d-panel{grid-area:panel;position:sticky;top:100px}
+.gw-detail .d-info .gw-box:first-child{margin-top:0}
+@media (max-width:900px){
+  .gw-detail{grid-template-areas:"img" "panel" "info";gap:18px}
+  .gw-detail .d-panel{position:relative;top:auto}
+  .gw-detail .d-img{aspect-ratio:16/9;border-radius:24px}
+}
+/* butoni i menusë: stili i grafikëve të panelit (.bars) nuk duhet ta prekë */
+.gw #gg-menu-btn .bars{display:grid;gap:4px;height:auto;border:0;align-items:initial}
+.gw #gg-menu-btn .bars .bar{flex:none;min-height:0;border-radius:2px;background:currentColor;position:static}
+/* lidhjet e vogla: zonë prekjeje e mjaftueshme për gishtin */
+.gw-crumb{padding:10px 0}
+.gw-foot .in{padding:40px 24px 30px}
+.gw-foot nav{gap:4px 22px}.gw-foot nav a{display:inline-block;padding:10px 0}
+@media (max-width:560px){
+  .gw-hero{padding-top:56px;padding-bottom:18px}.gw-hero p{font-size:16px}
+  .gw-kicker{font-size:10.5px;letter-spacing:1.2px;padding:7px 12px}
+  .gw-sec{padding-top:22px;padding-bottom:22px}.gw-sec h2{font-size:22px}
+  .gw-card{border-radius:24px}.gw-card .body{padding:18px}
+  .gw-card h3{font-size:19px}
+  .gw-panel{gap:14px}
+  .gw-box{padding:18px;border-radius:20px;margin-top:14px}
+  .gw-meta{gap:8px}
+  .gw-cd b{font-size:18px}
+  .gw-modal h2{font-size:24px;padding-right:44px}
+  .gw-f{gap:12px;margin-top:16px}
+  .gw-f input[type=text],.gw-f input[type=email]{min-height:50px}
+  .gw-f .chk a{padding:4px 0}
+  .gw-ticket b{font-size:30px}
+  .gw-foot .in{padding:32px 16px 24px}
+}
+@media (max-width:360px){
+  .gw-hero h1{font-size:38px}
+  .gw-prize{padding:12px;gap:10px}.gw-prize .ic{width:40px;height:40px;font-size:20px}
+  .gw-cd{gap:5px}.gw-cd span{padding:7px 2px;border-radius:12px}.gw-cd small{font-size:8.5px;letter-spacing:.8px}
+  .gw-btn{padding:0 18px}
+  .gw-modal>div{padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+}

@@ -155,6 +155,7 @@ export function Stage(p: Props) {
           </>)}
           <div className="lv-elig"><b>{p.eligible.toLocaleString('en')}</b> eligible participants</div>
         </section>
+        <div className="lv-mprize">{phase === 'spin' || phase === 'reveal' ? <><small>PRIZE {k + 1} OF {N}</small><b>{w.prize}</b></> : <><small>{N > 1 ? `${N} WINNERS · ${p.eligible} PARTICIPANTS` : `${p.eligible} PARTICIPANTS`}</small><b>{p.prizes.map((x) => (x.quantity > 1 ? `${x.quantity}× ${x.name}` : x.name)).join(' · ')}</b></>}</div>
 
         <section className="lv-reel-wrap">
           {phase === 'ready' ? (
@@ -220,7 +221,7 @@ const CSS = `
 .lv-ctl{display:flex;gap:8px}.lv-ctl button,.lv-ctl a{width:44px;height:44px;border-radius:99px;border:1px solid #232B37;background:#0B0F15CC;color:#F4F3F0;font-size:18px;display:grid;place-items:center;cursor:pointer;text-decoration:none}
 .lv-ctl button:hover,.lv-ctl a:hover{border-color:#FF4A53}
 .lv-main{position:relative;z-index:2;flex:1;display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.4fr);gap:40px;align-items:center;padding:10px 48px 40px;min-height:0}
-@media (max-width:900px){.lv-main{grid-template-columns:1fr;padding:10px 16px 24px;gap:16px}.lv-prize{display:none!important}}
+@media (max-width:900px){.lv-main{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:6px 14px 18px;gap:12px}.lv-prize{display:none!important}}
 .lv-prize{display:grid;gap:10px;justify-items:start}
 .lv-img{width:100%;aspect-ratio:16/10;border-radius:28px;overflow:hidden;border:1px solid #2A323E;background:radial-gradient(circle at 30% 30%,#D9262F44,transparent 60%),#0A0D13;display:grid;place-items:center;font-size:90px;box-shadow:0 40px 90px -40px #E9B94966}
 .lv-img img{width:100%;height:100%;object-fit:cover}
@@ -271,4 +272,56 @@ const CSS = `
 .lv-board{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .lv-bw{display:grid;gap:2px;justify-items:start;text-align:left;padding:16px 18px;border-radius:20px;background:linear-gradient(160deg,#1A1406,#0B0F15);border:1px solid #E9B94966;animation:lvPop .6s both}
 .lv-bw .pz{font:700 12px 'JetBrains Mono',monospace;letter-spacing:1.5px;color:#E9B949;text-transform:uppercase}.lv-bw b{font:800 24px Sora,sans-serif}.lv-bw .tg{font:600 14px 'JetBrains Mono',monospace;color:#C6CBD2}.lv-bw .tk{font:700 13px 'JetBrains Mono',monospace;color:#8E97A3}
+.lv-mprize{display:none}
+@media (max-width:900px){
+  .lv-mprize{display:grid;gap:4px;text-align:center;padding:12px 14px;border-radius:18px;border:1px solid #2A323E;background:#0B0F15CC}
+  .lv-mprize small{font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:2px;color:#8E97A3}
+  .lv-mprize b{font:800 18px/1.25 Sora,sans-serif;color:#F6D77A}
+  .lv-top{padding:14px 14px 8px;flex-wrap:wrap;gap:8px}
+  .lv-brand small{display:none}.lv-brand b{font-size:13px;letter-spacing:3px}
+  .lv-logo{width:40px;height:40px;border-radius:12px;font-size:15px}
+  .lv-title{order:3;flex-basis:100%;white-space:normal;font-size:17px;text-align:left}
+  .lv-ctl button,.lv-ctl a{width:42px;height:42px;font-size:16px}
+  .lv-reel-wrap{height:auto;min-height:0}
+  .lv-reel{height:min(470px,58vh);border-radius:26px}
+  .lv-row{grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:2px 12px;padding:0 20px;align-content:center}
+  .lv-row .n{font-size:24px}.lv-row .tg{grid-row:2;font-size:13px}.lv-row .tk{grid-row:1 / span 2;grid-column:2;font-size:19px}
+  .lv-window{left:8px;right:8px;border-radius:18px}
+  .lv-ready{gap:10px;padding:10px 0}.lv-dice{font-size:70px}.lv-ready h1{font-size:30px}.lv-ready p{font-size:16px}
+  .lv-go{min-height:66px;padding:0 36px;font-size:22px;width:100%;max-width:340px}
+  .lv-ready small{display:none}
+  .lv-reveal{padding:12px}
+  .lv-card{width:100%;max-width:100%;padding:26px 16px 20px;border-radius:28px;overflow:hidden}
+  .lv-cg{font-size:clamp(17px,5.6vw,24px);letter-spacing:.06em}
+  .lv-wtg{font-size:15px;overflow-wrap:anywhere}
+  .lv-wtk{font-size:clamp(14px,4.6vw,20px);padding:8px 16px;letter-spacing:1px}
+  .lv-won{font-size:clamp(17px,5.4vw,24px);overflow-wrap:anywhere}
+  .lv-step{font-size:10.5px;letter-spacing:2px}
+  .lv-trophy{font-size:60px}.lv-wn{font-size:clamp(40px,13vw,64px)}
+  .lv-actions{gap:8px}.lv-actions button,.lv-actions a{min-height:48px;padding:0 18px}
+  .lv-actions .lv-next{flex-basis:100%;justify-content:center}
+  .lv-actions button,.lv-actions a{max-width:100%}
+  .lv-all{padding:0}.lv-all h1{font-size:24px}.lv-board{grid-template-columns:1fr}
+}
+@media (max-width:900px) and (max-height:760px){
+  .lv-reveal{place-items:start center;overflow-y:auto}
+  .lv-card{padding:20px 14px 16px;margin:auto 0}
+  .lv-trophy{font-size:44px}.lv-cg{margin-top:4px}.lv-wn{margin-top:8px;font-size:clamp(36px,11vw,52px)}
+  .lv-wtg{margin-top:6px}.lv-wtk{margin-top:10px}.lv-won{margin-top:12px}.lv-actions{margin-top:16px}
+  .lv-actions button,.lv-actions a{min-height:44px}
+  .lv-reel{height:min(400px,52vh)}
+}
+@media (max-height:500px){
+  .lv-reveal{place-items:center;overflow-y:auto;padding:10px}
+  .lv-card{padding:14px 18px 14px;max-width:640px}
+  .lv-trophy{display:none}.lv-step{margin-bottom:2px}
+  .lv-cg{font-size:18px;margin-top:0}.lv-wn{font-size:40px;margin-top:4px}.lv-wtg{font-size:14px;margin-top:4px}
+  .lv-wtk{font-size:15px;margin-top:8px;padding:6px 14px}.lv-won{font-size:18px;margin-top:8px}
+  .lv-actions{margin-top:12px}.lv-actions .lv-next{flex-basis:auto}.lv-actions button,.lv-actions a{min-height:42px}
+  .lv-top{padding:8px 14px 4px}.lv-title{display:none}
+  .lv-main{grid-template-rows:auto 1fr;gap:8px}
+  .lv-mprize{padding:6px 12px}.lv-mprize b{font-size:15px}
+  .lv-reel{height:calc(100vh - 150px)}
+  .lv-ready{gap:6px}.lv-dice{font-size:40px}.lv-ready h1{font-size:24px}.lv-go{min-height:54px;font-size:19px}
+}
 `;

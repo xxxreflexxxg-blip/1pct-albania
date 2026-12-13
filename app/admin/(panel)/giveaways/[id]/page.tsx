@@ -72,7 +72,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
 
   return (<>
     <div className="top">
-      <div><Link href="/admin/giveaways" className="small">← Giveaways</Link><h1>{g.title}</h1>
+      <div><Link href="/admin/giveaways" className="small gw-back">← Giveaways</Link><h1>{g.title}</h1>
         <div className="row" style={{ marginTop: 8 }}><span className={`b ${sc}`}>{sl}</span><span className="small">🏆 {g.prize_name}{g.prize_value_cents ? ` · ${money(g.prize_value_cents, g.currency)}` : ''}</span></div></div>
       <div className="row">
         <CopyButton text={url} label="🔗 Kopjo linkun" done="U kopjua" />
@@ -124,7 +124,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
                 <a className="btn btn-sm btn-red" href={`https://t.me/${w.telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer">✈ Telegram</a>
                 {w.claim_status === 'UNCLAIMED' && <form action={setClaim}>{H('id', id)}{H('slot', w.slot)}{H('to', 'CLAIMED')}<SubmitOnce>✓ E mori dhuratën</SubmitOnce></form>}
                 {w.claim_status === 'CLAIMED' && <form action={setClaim}>{H('id', id)}{H('slot', w.slot)}{H('to', 'DELIVERED')}<SubmitOnce>✓ U dorëzua</SubmitOnce></form>}
-                {w.claim_status !== 'DELIVERED' && <details><summary className="small" style={{ cursor: 'pointer', padding: '6px 4px' }}>Short i ri për këtë dhuratë</summary>
+                {w.claim_status !== 'DELIVERED' && <details><summary className="small" style={{ cursor: 'pointer', padding: '8px 4px', display: 'flex', alignItems: 'center' }}>Short i ri për këtë dhuratë</summary>
                   <RedrawForm id={id} slot={w.slot} claimDays={g.claim_days} eligible={eligible} action={redrawWinner} /></details>}
               </div>
             </div>
@@ -138,12 +138,12 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
     <div className="sect" id="participants"><h2>Pjesëmarrësit</h2><span className="small">{counts.active.toLocaleString('en')} në short{counts.pending ? ` · ${counts.pending} pa konfirmuar email` : ''}{counts.dq ? ` · ${counts.dq} skualifikuar` : ''}</span></div>
     <div className="filters" style={{ alignItems: 'center' }}>
       {[['all', 'Të gjithë'], ['flagged', `⚠ Të dyshimtë${counts.flagged ? ` (${counts.flagged})` : ''}`], ['dq', 'Skualifikuar']].map(([k, l]) => <Link key={k} href={`/admin/giveaways/${id}?f=${k}${term ? `&q=${encodeURIComponent(term)}` : ''}#participants`} className={`chip${f === k ? ' on' : ''}`}>{l}</Link>)}
-      <form method="get" action={`/admin/giveaways/${id}`} className="row" style={{ marginLeft: 'auto' }}>
+      <form method="get" action={`/admin/giveaways/${id}`} className="row gw-search" style={{ marginLeft: 'auto', flexWrap: 'nowrap' }}>
         <input type="hidden" name="f" value={f} /><input name="q" defaultValue={term} placeholder="Kërko emër, email, @telegram, #bileta" style={{ minWidth: 240 }} /><button className="btn btn-sm">Kërko</button>
       </form>
       <a className="btn btn-sm" href={`/admin/giveaways/${id}/export`}>⬇ CSV</a>
     </div>
-    {entries.length ? (<div className="tblwrap"><table className="tbl" style={{ minWidth: 640 }}>
+    {entries.length ? (<div className="tblwrap"><table className="tbl gw-ptbl" style={{ minWidth: 640 }}>
       <thead><tr><th>Bileta</th><th>Emri</th><th>Telegram</th><th>Regjistruar</th><th></th></tr></thead>
       <tbody>{entries.map((e) => (<tr key={e.id} style={e.status === 'DISQUALIFIED' ? { opacity: 0.55 } : undefined}>
         <td className="mono" style={{ fontWeight: 700 }}>{ticketStr(e.ticket)}{e.won === 'WINNER' && ' 🏆'}</td>
@@ -152,7 +152,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
           {e.status === 'PENDING_VERIFICATION' && <span className="b b-gold">pa konfirmuar email</span>}
           {e.status === 'DISQUALIFIED' && <div className="small" style={{ color: '#FF8A90' }}>Skualifikuar: {e.disqualify_reason}</div>}
           {(e.risk_flags.length > 0 || e.same_net > 2) && e.status !== 'DISQUALIFIED' && <div className="small">{[...e.risk_flags.map((x) => FLAG_UI[x] || x), e.same_net > 1 ? `${e.same_net} nga i njëjti rrjet` : ''].filter(Boolean).join(' · ')}</div>}</td>
-        <td className="mono"><a href={`https://t.me/${e.telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer">{e.telegram}</a></td>
+        <td className="mono"><a href={`https://t.me/${e.telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-block', padding: '6px 0' }}>{e.telegram}</a></td>
         <td className="small">{dtDubai(e.created_at)}</td>
         <td style={{ textAlign: 'right' }}>{e.status === 'DISQUALIFIED'
           ? (!['COMPLETED', 'ARCHIVED'].includes(g.status) && <form action={reinstateEntry}>{H('giveaway_id', id)}{H('entry_id', e.id)}<SubmitOnce>Rikthe</SubmitOnce></form>)
@@ -168,11 +168,11 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
 
     {/* TË TJERAT: të fshehura */}
     <details className="card" style={{ marginTop: 22 }} open={!!sp.err && !ERR[sp.err]}>
-      <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700 }}>✎ Ndrysho giveaway-n</summary>
+      <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700, padding: '6px 0' }}>✎ Ndrysho giveaway-n</summary>
       <div style={{ marginTop: 16 }}><GiveawayForm g={g} err={sp.err} prizes={prizes} locked={draws.length > 0} /></div>
     </details>
     <details className="card" style={{ marginTop: 12 }}>
-      <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700 }}>⋯ Më shumë: fshih, mbyll, arkivo, historia</summary>
+      <summary style={{ cursor: 'pointer', fontFamily: 'Sora', fontWeight: 700, padding: '6px 0' }}>⋯ Më shumë: fshih, mbyll, arkivo, historia</summary>
       <div className="row" style={{ marginTop: 14 }}>
         {g.status !== 'DRAFT' && <form action={togglePublish}>{H('id', id)}<SubmitOnce>{g.published ? 'Fshihe nga faqja' : 'Shfaqe në faqe'}</SubmitOnce></form>}
         {['ACTIVE', 'PAUSED'].includes(g.status) && act('close', 'Mbyll regjistrimet pa short', 'btn btn-sm', 'Mbyll regjistrimet? Mund t’i rihapësh para shortit.')}

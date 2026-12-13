@@ -176,3 +176,29 @@ button[disabled]{opacity:.45;cursor:not-allowed}
 @keyframes gwShine{60%,100%{transform:translateX(120%)}}
 .gw-adm-img{width:64px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--line2);background:#0A0D13}
 .gw-win-card{border-color:#5A4718;background:linear-gradient(135deg,#241C0B,#0C1017 60%)}
+
+/* paneli në telefon: menuja në një rresht që rrëshqet anash, jo 5 rreshta */
+@media (max-width:860px){
+  .side{padding:12px 12px 8px;gap:8px}
+  .nav{flex-wrap:nowrap!important;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex-shrink:0;padding:9px 12px;font-size:14px}
+  .nav a.on{box-shadow:inset 0 -2px 0 var(--red)}
+}
+/* giveaways në telefon: pjesëmarrësit si karta, butonat më të mëdhenj */
+.gw-back{display:inline-block;padding:8px 0}
+details>summary{min-height:32px}
+@media (max-width:700px){
+  .gw-ptbl{min-width:0!important}
+  .gw-ptbl thead{display:none}
+  .gw-ptbl,.gw-ptbl tbody,.gw-ptbl tr,.gw-ptbl td{display:block;width:100%}
+  .gw-ptbl tr{display:grid!important;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;border-bottom:1px solid #121821}
+  .gw-ptbl td{padding:0!important;border:0!important}
+  .gw-ptbl td:nth-child(1){grid-row:1 / span 2}
+  .gw-ptbl td:nth-child(3),.gw-ptbl td:nth-child(4){grid-column:2}
+  .gw-ptbl td:nth-child(5){grid-column:1 / -1;text-align:left!important}
+  .gw-ptbl td:nth-child(5) form.row{justify-content:flex-start!important;flex-wrap:wrap!important}
+  .gw-search{width:100%;margin-left:0!important}
+  .gw-search input{flex:1;min-width:0!important}
+  .main .top h1{font-size:24px}
+}
