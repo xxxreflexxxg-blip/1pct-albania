@@ -28,20 +28,21 @@ async function create(title, extra = {}) {
   await ap.goto(B + '/admin/giveaways/new');
   await ap.fill('#gt', title); await ap.fill('#gp', extra.prize || 'GG BOT 10'); await ap.fill('#gv', '550');
   if (extra.slug) await ap.fill('#gs', extra.slug);
+  await ap.click('summary:has-text("Më shumë opsione")');
   await ap.fill('#gd', 'A full GG BOT 10 licence with installation on your MT5 account.');
   if (extra.ends) await ap.fill('#gea', extra.ends);
   if (extra.banner) await ap.setInputFiles('#gb', '/home/claude/work/panel/public/icon-512.png');
   if (extra.verify) await ap.check('input[name=require_email_verification]');
-  await ap.click('button:has-text("Krijo giveaway")'); await waitUrl(ap, /\/admin\/giveaways\/\d+\?ok=created/);
+  if (extra.publish === false) await ap.uncheck('input[name=start_now]');
+  await ap.click('button:has-text("Krijo giveaway")'); await waitUrl(ap, /\/admin\/giveaways\/\d+\?ok=(created|launched)/);
   const id = Number(ap.url().match(/giveaways\/(\d+)/)[1]);
-  if (extra.publish !== false) { await ap.click('button:has-text("Publikoje")'); await waitUrl(ap, /ok=published/); await ap.click('button:has-text("Aktivizo regjistrimet")'); await waitUrl(ap, /ok=status/); }
   return { id, slug: (await ap.textContent('.top .row ~ *, body')).match(/\/giveaways\/([a-z0-9-]+)/)?.[1] };
 }
 
 console.log('— krijimi');
 const g1 = await create(`Win a GG BOT 10 ${RUN}`, { banner: true, ends: '2027-06-30T20:00' });
 const slug = `win-a-gg-bot-10-${RUN}`;
-ok(/Aktiv/.test(await ap.textContent('.top')) && /Publik/.test(await ap.textContent('.top')), 'admin creates, publishes and activates giveaway with banner');
+ok(/Live · pranon pjesëmarrës/.test(await ap.textContent('.top')), 'admin creates giveaway with banner and starts it in one step');
 ok((await (await fetch(`${B}/api/giveaways/banner/${g1.id}?v=1`)).headers.get('content-type')) === 'image/png', 'banner served (PNG, magic-byte checked)');
 
 console.log('— faqja publike + pjesëmarrja në shfletues');
@@ -113,13 +114,15 @@ const csv = await (await admin.request.get(B + `/admin/giveaways/${g1.id}/export
 ok(csv.includes('ticket,full_name,email,telegram') && csv.includes('#000001') && csv.split('\n').length >= 30, 'CSV export with all participants');
 ok((await (await fetch(B + `/admin/giveaways/${g1.id}/export`, { redirect: 'manual' })).status) >= 300, 'CSV export requires admin login');
 await ap.goto(B + `/admin/giveaways/${g1.id}?q=person3_#participants`);
+await ap.click('summary:has-text("Skualifiko")');
 await ap.fill('form:has(input[name=reason]) input[name=reason]', 'Fake account created for the giveaway');
-await ap.click('form:has(input[name=reason]) button:has-text("Skualifiko")'); await waitUrl(ap, /ok=dq/);
+await ap.click('form:has(input[name=reason]) button:has-text("OK")'); await waitUrl(ap, /ok=dq/);
 await ap.goto(B + `/admin/giveaways/${g1.id}?f=dq#participants`); ok(/Fake account created/.test(await ap.textContent('body')), 'disqualify with recorded reason');
 const countBefore = Number((await (await fetch(`${B}/api/giveaways/${slug}/stats`)).json()).participants);
 
 console.log('— giveaway bosh');
 const g2 = await create(`Empty Giveaway ${RUN}`);
+await ap.screenshot({ path: '/tmp/gw-adm-new.png', fullPage: true });
 await ap.click('[data-draw]').catch(() => {});
 ok(await ap.locator('[data-draw][disabled]').count() === 1, 'empty giveaway: draw button disabled (0 eligible)');
 
@@ -132,7 +135,7 @@ await Promise.all([p1.click('[data-confirm-draw]'), p2.click('[data-confirm-draw
 await waitUrl(p1, /\/live$/); await waitUrl(p2, /\/live$/);
 await p1.waitForSelector('[data-start]'); await p2.waitForSelector('[data-start]');
 await ap.goto(B + `/admin/giveaways/${g1.id}`);
-const histRows = await ap.locator('.sect:has-text("Historia e shortit") + .tblwrap tbody tr').count();
+const histRows = await ap.locator('[data-history] tbody tr').count();
 ok(histRows === 1, 'two simultaneous draw clicks → exactly ONE draw saved');
 const wTicket = (await ap.textContent('#winner')).match(/#\d{6}/)[0];
 ok(/Përfunduar/.test(await ap.textContent('.top')), 'registrations closed: status COMPLETED');
@@ -175,11 +178,11 @@ await ap.locator('#winner summary').click();
 await ap.selectOption('#rc', 'DISQUALIFIED'); await ap.fill('#rr', 'Winner used two Telegram accounts');
 ap.once('dialog', (d) => d.accept()); await ap.click('button:has-text("Bëj shortin e ri")'); await waitUrl(ap, /\/live$/);
 await ap.goto(B + `/admin/giveaways/${g1.id}`);
-const hist = await ap.textContent('.sect:has-text("Historia e shortit") + .tblwrap');
+const hist = await ap.textContent('[data-history]');
 const w2 = (await ap.textContent('#winner')).match(/#\d{6}/)[0];
 ok(/Anuluar · skualifikuar/.test(hist) && /Winner used two Telegram accounts/.test(hist) && w2 !== wTicket, `redraw after disqualification → new winner ${w2}, original kept in history`);
-await ap.click('button:has-text("Shëno: çmimi u mor")'); await waitUrl(ap, /ok=claim/);
-await ap.click('button:has-text("Shëno: çmimi u dorëzua")'); await waitUrl(ap, /ok=claim/);
+await ap.click('button:has-text("E mori çmimin")'); await waitUrl(ap, /ok=claim/);
+await ap.click('button:has-text("Çmimi u dorëzua")'); await waitUrl(ap, /ok=claim/);
 ok(/Çmimi u dorëzua/.test(await ap.textContent('#winner')), 'mark prize claimed → delivered');
 await ap.screenshot({ path: '/tmp/gw-admin.png', fullPage: true });
 await ap.goto(B + '/admin/giveaways');
@@ -188,6 +191,7 @@ ok(/Total Giveaways/.test(kp) && /Claimed Prizes/.test(kp) && /Total Prize Value
 await ap.screenshot({ path: '/tmp/gw-admin-list.png' });
 
 console.log('— konfirmimi i email-it');
+await ap.goto(B + '/admin/giveaways/new'); await ap.screenshot({ path: '/tmp/gw-adm-form.png', fullPage: true });
 const g3 = await create(`Verify Giveaway ${RUN}`, { verify: true });
 const s3 = `verify-giveaway-${RUN}`;
 await fetch('http://localhost:3998/_mail');

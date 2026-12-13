@@ -26,22 +26,40 @@ export function GiveawayForm({ g, err }: { g?: Giveaway | null; err?: string }) 
     <form action={saveGiveaway} className="form" id="edit" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
       {err && ERR[err] && <div className="alert" style={{ gridColumn: '1 / -1', margin: 0 }}>{ERR[err]}</div>}
       {g && <input type="hidden" name="id" value={g.id} />}
-      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gt">Titulli i giveaway</label><input id="gt" name="title" required maxLength={140} defaultValue={g?.title ?? ''} placeholder="p.sh. Win a GG BOT 10" /></div>
-      <div><label htmlFor="gp">Çmimi (emri)</label><input id="gp" name="prize_name" required maxLength={140} defaultValue={g?.prize_name ?? ''} placeholder="GG BOT 10" /></div>
-      <div><label htmlFor="gv">Vlera e çmimit (EUR)</label><input id="gv" name="prize_value" inputMode="decimal" defaultValue={g ? (g.prize_value_cents / 100).toFixed(2) : ''} placeholder="550" /></div>
-      <div><label htmlFor="gs">Linku: /giveaways/…</label><input id="gs" name="slug" maxLength={60} defaultValue={g?.slug ?? ''} placeholder="krijohet nga titulli" /></div>
-      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gd">Përshkrimi i çmimit</label><textarea id="gd" name="prize_description" rows={3} maxLength={4000} defaultValue={g?.prize_description ?? ''} /></div>
-      <div><label htmlFor="gsa">Fillon (ora e Dubait, opsionale)</label><input id="gsa" name="starts_at" type="datetime-local" defaultValue={local(g?.starts_at ?? null)} /></div>
-      <div><label htmlFor="gea">Mbaron (opsionale; pa datë = e mbyll ti)</label><input id="gea" name="ends_at" type="datetime-local" defaultValue={local(g?.ends_at ?? null)} /></div>
-      <div><label htmlFor="gc">Ditë për marrjen e çmimit</label><input id="gc" name="claim_days" type="number" min={1} max={365} defaultValue={g?.claim_days ?? 7} /></div>
-      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gb">Banner / foto e çmimit (JPG, PNG, WEBP · maks. 5 MB · ideale 1600×900)</label>
+      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gt">Titulli</label><input id="gt" name="title" required maxLength={140} defaultValue={g?.title ?? ''} placeholder="p.sh. Fito një GG BOT 10 falas" /></div>
+      <div><label htmlFor="gp">Çmimi</label><input id="gp" name="prize_name" required maxLength={140} defaultValue={g?.prize_name ?? ''} placeholder="GG BOT 10" /></div>
+      <div><label htmlFor="gv">Vlera (€)</label><input id="gv" name="prize_value" inputMode="decimal" defaultValue={g ? (g.prize_value_cents / 100).toFixed(2) : ''} placeholder="550" /></div>
+      <div><label htmlFor="gea">Mbaron më (opsionale)</label><input id="gea" name="ends_at" type="datetime-local" defaultValue={local(g?.ends_at ?? null)} /></div>
+      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gb">Foto e çmimit (opsionale)</label>
         <FileField id="gb" name="banner" accept="image/jpeg,image/png,image/webp,image/gif" />
         {g?.banner_mime && <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontWeight: 500 }}><input type="checkbox" name="remove_banner" style={{ width: 18, minHeight: 18 }} /> Hiq foton aktuale</label>}</div>
-      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gr">Rregullat e giveaway</label><textarea id="gr" name="rules" rows={8} maxLength={12000} defaultValue={g?.rules ?? DEFAULT_RULES} /></div>
-      <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gpn">Njoftimi i privatësisë</label><textarea id="gpn" name="privacy_notice" rows={3} maxLength={6000} defaultValue={g?.privacy_notice ?? DEFAULT_PRIVACY} /></div>
-      <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" name="show_countdown" defaultChecked={g ? g.show_countdown : true} style={{ width: 18, minHeight: 18 }} /> Shfaq numërimin mbrapsht</label>
-      <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" name="require_email_verification" defaultChecked={g?.require_email_verification ?? false} style={{ width: 18, minHeight: 18 }} /> Kërko konfirmimin e email-it</label>
-      <div style={{ gridColumn: '1 / -1' }} className="row"><button className="btn btn-red">{g ? 'Ruaj ndryshimet' : 'Krijo giveaway (draft)'}</button><span className="small">Rregullat dhe njoftimi janë shabllone. Kontrolloji sipas ligjit të vendit tënd.</span></div>
+      <details style={{ gridColumn: '1 / -1' }}>
+        <summary className="small" style={{ cursor: 'pointer' }}>Më shumë opsione (përshkrimi, rregullat, linku, data e fillimit…)</summary>
+        <div className="form" style={{ marginTop: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
+          <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gd">Përshkrimi i çmimit</label><textarea id="gd" name="prize_description" rows={3} maxLength={4000} defaultValue={g?.prize_description ?? ''} /></div>
+          <div><label htmlFor="gs">Linku: /giveaways/…</label><input id="gs" name="slug" maxLength={60} defaultValue={g?.slug ?? ''} placeholder="krijohet vetë nga titulli" /></div>
+          <div><label htmlFor="gsa">Fillon më</label><input id="gsa" name="starts_at" type="datetime-local" defaultValue={local(g?.starts_at ?? null)} /></div>
+          <div><label htmlFor="gc">Ditë për marrjen e çmimit</label><input id="gc" name="claim_days" type="number" min={1} max={365} defaultValue={g?.claim_days ?? 7} /></div>
+          <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gr">Rregullat</label><textarea id="gr" name="rules" rows={7} maxLength={12000} defaultValue={g?.rules ?? DEFAULT_RULES} /></div>
+          <div style={{ gridColumn: '1 / -1' }}><label htmlFor="gpn">Njoftimi i privatësisë</label><textarea id="gpn" name="privacy_notice" rows={3} maxLength={6000} defaultValue={g?.privacy_notice ?? DEFAULT_PRIVACY} /></div>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" name="show_countdown" defaultChecked={g ? g.show_countdown : true} style={{ width: 18, minHeight: 18 }} /> Shfaq numërimin mbrapsht</label>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" name="require_email_verification" defaultChecked={g?.require_email_verification ?? false} style={{ width: 18, minHeight: 18 }} /> Kërko konfirmimin e email-it</label>
+        </div>
+      </details>
+      {!g && <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 10, alignItems: 'center', fontWeight: 600 }}><input type="checkbox" name="start_now" defaultChecked style={{ width: 18, minHeight: 18 }} /> Nise menjëherë (shfaqet në faqe dhe pranon pjesëmarrës)</label>}
+      <div style={{ gridColumn: '1 / -1' }}><button className="btn btn-red" style={{ minHeight: 46, padding: '0 22px' }}>{g ? 'Ruaj ndryshimet' : 'Krijo giveaway'}</button></div>
     </form>
   );
+}
+
+/** Një etiketë e vetme, e kuptueshme, për gjendjen e giveaway-t. */
+export function humanStatus(g: Pick<Giveaway, 'status' | 'published' | 'starts_at' | 'ends_at'>, phase: string): [string, string] {
+  const hidden = !g.published && g.status !== 'DRAFT' ? ' · i fshehur' : '';
+  if (g.status === 'DRAFT') return ['Draft · nuk shihet', 'b-gray'];
+  if (g.status === 'COMPLETED') return ['🏆 Përfunduar' + hidden, 'b-gold'];
+  if (g.status === 'ARCHIVED') return ['Arkivuar', 'b-gray'];
+  if (g.status === 'PAUSED') return ['Në pauzë' + hidden, 'b-gold'];
+  if (phase === 'UPCOMING') return ['Nis së shpejti' + hidden, 'b-blue'];
+  if (phase === 'CLOSED') return ['Mbyllur · gati për short' + hidden, 'b-blue'];
+  return ['● Live · pranon pjesëmarrës' + hidden, 'b-green'];
 }

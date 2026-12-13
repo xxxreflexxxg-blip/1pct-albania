@@ -64,6 +64,10 @@ export async function saveGiveaway(fd: FormData) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`, [...vals, s.uid]);
     gid = r!.id;
     await audit(null, gid, 'CREATE', { title, slug }, s.uid);
+    if (fd.get('start_now') === 'on') {
+      await q(`UPDATE giveaways SET status = 'ACTIVE', published = TRUE WHERE id = $1`, [gid]);
+      await audit(null, gid, 'STATUS', { from: 'DRAFT', to: 'ACTIVE', published: true }, s.uid);
+    }
   }
   if (banner) {
     await q('UPDATE giveaways SET banner = $2, banner_mime = $3, banner_v = banner_v + 1, updated_at = now() WHERE id = $1', [gid, banner.buf, banner.mime]);
@@ -72,7 +76,7 @@ export async function saveGiveaway(fd: FormData) {
     await q('UPDATE giveaways SET banner = NULL, banner_mime = NULL, banner_v = banner_v + 1 WHERE id = $1', [gid]);
   }
   revalidatePath('/giveaways', 'layout');
-  redirect(`/admin/giveaways/${gid}?ok=${id ? 'saved' : 'created'}`);
+  redirect(`/admin/giveaways/${gid}?ok=${id ? 'saved' : fd.get('start_now') === 'on' ? 'launched' : 'created'}`);
 }
 
 const TRANS: Record<string, [GStatus[], GStatus]> = {
@@ -101,6 +105,17 @@ export async function setGiveawayStatus(fd: FormData) {
   });
   revalidatePath('/giveaways', 'layout');
   back(id, res === 'ok' ? 'ok=status' : 'err=state');
+}
+
+/** Një klik: publikohet dhe hapen regjistrimet. */
+export async function launchGiveaway(fd: FormData) {
+  const s = await requireOwner();
+  const id = num(fd.get('id'));
+  const r = await one<{ id: number }>(`UPDATE giveaways SET status = CASE WHEN status IN ('DRAFT','PAUSED') THEN 'ACTIVE' ELSE status END, published = TRUE, updated_at = now()
+     WHERE id = $1 AND status IN ('DRAFT','ACTIVE','PAUSED') RETURNING id`, [id]);
+  if (r) await audit(null, id, 'STATUS', { to: 'ACTIVE', published: true }, s.uid);
+  revalidatePath('/giveaways', 'layout');
+  back(id, r ? 'ok=launched' : 'err=state');
 }
 
 export async function togglePublish(fd: FormData) {
