@@ -12,6 +12,7 @@ import { bindOrder } from '@/lib/aff/engine';
 import { cookies } from 'next/headers';
 import { ACCOUNT_EXISTS_MSG, findCustomerByEmail } from '@/lib/accounts';
 import { createCheckout, parsePlanId, whopCompanyId, whopEnabled, type WhopPlan } from '@/lib/whop';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -119,10 +120,8 @@ export async function POST(req: Request) {
     if (o.method === 'WHOP') {
       payUrl = r.pay_link_pok || (plan ? `https://whop.com/checkout/${plan}` : null);
       if (wplan && whopEnabled()) {
-        const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
-        const proto = req.headers.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
         try {
-          const ch = await createCheckout(wplan, { order_key: o.token, order: `GG-${o.number}` }, `${proto}://${host}/pagesa?porosia=${o.token}`);
+          const ch = await createCheckout(wplan, { order_key: o.token, order: `GG-${o.number}` }, `${canonicalSite()}/pagesa?porosia=${o.token}`);
           await q('UPDATE orders SET whop_checkout_id = $2 WHERE id = $1', [o.id, ch.id]);
           payUrl = ch.url; auto = true;
         } catch (e) {

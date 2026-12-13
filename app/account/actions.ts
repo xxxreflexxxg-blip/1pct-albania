@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { one, q } from '@/lib/db';
 import { clearCustomerSession, getCustomer, setCustomerSession } from '@/lib/customer-session';
 import { claimPendingOrders, consumeToken, createToken, findCustomerByEmail, sendActivation, sendReset, sendVerifyEmail, TGLINK_TTL_MIN } from '@/lib/accounts';
-import { emailEnabled } from '@/lib/terms-notify';
+import { emailEnabled, sendEmail } from '@/lib/terms-notify';
+import { siteUrl } from '@/lib/accounts';
 import { botUsername, tgEnabled } from '@/lib/telegram';
 import { cookies } from 'next/headers';
 import { bindVisitorToCustomer } from '@/lib/aff/engine';
@@ -168,6 +169,14 @@ export async function register(fd: FormData) {
     const c = await one<{ id: number }>(`INSERT INTO customers (email, name, status, delivery_method, lang) VALUES ($1,$2,'PENDING','EMAIL',$3) ON CONFLICT ((lower(email))) DO NOTHING RETURNING id`, [email, name, lang]);
     if (c) await sendActivation(c.id, { next, signup: true }).catch((e) => console.error('[register]', (e as Error).message));
   } else if (ex.status === 'PENDING') await sendActivation(ex.id, { next, signup: true }).catch(() => {});
+  else if (ex.status === 'ACTIVE') {
+    // llogaria ekziston: i dërgojmë pronarit (vetëm në email-in e vet) linkun e hyrjes dhe të rivendosjes së fjalëkalimit
+    const site = await siteUrl();
+    const sq = lang === 'sq';
+    await sendEmail(ex.email, sq ? 'Ke tashmë një llogari — 1% Albania' : 'You already have an account — 1% Albania',
+      sq ? `Përshëndetje,\n\nDikush (ndoshta ti) u përpoq të krijojë një llogari me këtë email, por ajo ekziston tashmë.\n\nHyr këtu: ${site}/account/login?next=${enc(next)}&email=${enc(email)}\nHarrove fjalëkalimin? ${site}/account/forgot?email=${enc(email)}\n\nNëse nuk ishe ti, injoroje këtë mesazh.\n\nTheonepercent · 1% Albania`
+         : `Hello,\n\nSomeone (probably you) tried to create an account with this email, but it already exists.\n\nSign in here: ${site}/account/login?next=${enc(next)}&email=${enc(email)}\nForgot your password? ${site}/account/forgot?email=${enc(email)}\n\nIf this wasn't you, you can ignore this message.\n\nTheonepercent · 1% Albania`).catch(() => {});
+  }
   // e njëjta përgjigje edhe kur llogaria ekziston (pa zbuluar cilat email-e janë të regjistruar)
   redirect(`/account/register?sent=1&next=${enc(next)}`);
 }

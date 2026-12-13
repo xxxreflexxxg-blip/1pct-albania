@@ -5,6 +5,7 @@ import { configHistory, getConfig, RANKS, HARD_CAP_BPS } from '@/lib/aff/config'
 import { groupProfit, profitRows, simulate, ZERO, type Costs } from '@/lib/aff/profit';
 import { riskBand } from '@/lib/aff/engine';
 import { RankBadge } from '@/components/aff/rank';
+import { FileField } from '@/components/aff/client';
 import { adjustOrder, appealDecision, heldCommission, publishSettings, resyncOrder, reviewFlag, reviewOrder, runJobs, saveCampaign, saveCosts, saveMaterial, toggleCampaign, toggleMaterial, withdrawalAction } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -158,7 +159,7 @@ async function Withdrawals({ sp }: { sp: SP }) {
         <td style={{ minWidth: 260 }}>
           {['REQUESTED', 'UNDER_REVIEW'].includes(w.status) && <form action={withdrawalAction} className="row" style={{ gap: 6 }}>{H('id', w.id)}{H('to', 'APPROVED')}<button className="btn btn-sm btn-red">Aprovo</button></form>}
           {w.status === 'APPROVED' && <form action={withdrawalAction} className="row" style={{ gap: 6 }}>{H('id', w.id)}{H('to', 'PROCESSING')}<button className="btn btn-sm">Në përpunim</button></form>}
-          {['APPROVED', 'PROCESSING'].includes(w.status) && <form action={withdrawalAction} style={{ display: 'grid', gap: 6, marginTop: 6 }}>{H('id', w.id)}{H('to', 'COMPLETED')}<input name="ref" placeholder="Hash i transaksionit / ref. bankare" required /><input name="proof" type="file" accept="image/jpeg,image/png,application/pdf" /><button className="btn btn-sm btn-red">Shëno të paguar</button></form>}
+          {['APPROVED', 'PROCESSING'].includes(w.status) && <form action={withdrawalAction} style={{ display: 'grid', gap: 6, marginTop: 6 }}>{H('id', w.id)}{H('to', 'COMPLETED')}<input name="ref" placeholder="Hash i transaksionit / ref. bankare" required /><FileField name="proof" accept="image/jpeg,image/png,application/pdf" label="Skedari kalon 5 MB. Ngarko një foto/PDF më të vogël." /><button className="btn btn-sm btn-red">Shëno të paguar</button></form>}
           {['REQUESTED', 'UNDER_REVIEW', 'APPROVED'].includes(w.status) && <form action={withdrawalAction} className="row" style={{ gap: 6, marginTop: 6 }}>{H('id', w.id)}{H('to', 'REJECTED')}<Reason /><button className="btn btn-sm">Refuzo</button></form>}
           {w.status === 'PROCESSING' && <form action={withdrawalAction} className="row" style={{ gap: 6, marginTop: 6 }}>{H('id', w.id)}{H('to', 'FAILED')}<Reason /><button className="btn btn-sm">Dështoi</button></form>}
         </td></tr>)}</tbody></table></div>}
@@ -252,7 +253,7 @@ async function Settings() {
       <div className="row" style={{ gap: 18, flexWrap: 'wrap' }}>{cb('programEnabled', cfg.programEnabled, 'Programi aktiv')}{cb('l1_enabled', cfg.levels.l1.enabled, 'Niveli 1')}{cb('l2_enabled', cfg.levels.l2.enabled, 'Niveli 2')}{cb('l3_enabled', cfg.levels.l3.enabled, 'Niveli 3')}{cb('leaderboardEnabled', cfg.leaderboardEnabled, 'Renditja publike')}</div>
       <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
         <div><label>N2 %</label>{n('l2_rate', cfg.levels.l2.rateBps / 100)}</div><div><label>N3 %</label>{n('l3_rate', cfg.levels.l3.rateBps / 100)}</div><div><label>Kufiri total %</label>{n('max_total', cfg.maxTotalBps / 100)}</div>
-        <div><label>Pjesa jo-komisionueshme (TVSH) %</label>{n('tax', cfg.taxBps / 100)}</div><div><label>Atribuimi (ditë)</label>{n('attributionDays', cfg.attributionDays)}</div><div><label>Pritja (ditë)</label>{n('pendingDays', cfg.pendingDays)}</div>
+        <div><label>Pjesa jo-komisionueshme (TVSH) %</label>{n('tax', cfg.taxBps / 100)}</div><div><label>Atribuimi (ditë)</label>{n('attributionDays', cfg.attributionDays)}</div><div><label>Pritje shtesë (ditë, mbi afatin 72h)</label>{n('pendingDays', cfg.pendingDays)}</div>
         <div><label>Rezerva %</label>{n('reserve', cfg.reserveBps / 100)}</div><div><label>Rezerva (ditë nga pagesa)</label>{n('reserveDays', cfg.reserveDays)}</div><div><label>Tërheqja min. €</label>{n('minWithdrawal', cfg.minWithdrawalCents / 100)}</div>
         <div><label>Dita e pagesave (0=Die … 5=Pre)</label>{n('payoutWeekday', cfg.payoutWeekday)}</div><div><label>Periudha e kualifikimit (ditë)</label>{n('qualificationDays', cfg.qualificationDays)}</div></div>
       <div><b>Rangjet</b> <span className="small">(partnerë direktë të kualifikuar OSE shitje personale në periudhën e kualifikimit)</span>

@@ -24,7 +24,10 @@ const EN = {
   kyc_upload: 'Upload a photo of your passport or ID card (JPG, PNG or PDF, max 5 MB)', upload: 'Upload', payout: 'Payout destination', payout_method: 'Method', payout_value: 'Wallet address / IBAN',
   payout_note: 'Changing payout details requires your 2FA code, sends an email notification and pauses withdrawals for 72 hours.', leaderboard: 'Monthly leaderboard', achievements: 'Achievements',
   next_rank: 'Next rank', progress: 'Qualification progress', remaining: 'Requirements remaining', rank_history: 'Rank history', or_personal: 'or personal verified sales', none: 'None',
-  pending_qual: 'Pending qualification', active_aff: 'Active affiliates', reserved_note: 'Reserved amounts are released 90 days after the original payment if no refund or dispute occurs.',
+  pending_qual: 'Pending qualification', withdrawable_from: 'Withdrawable from', locked_title: 'Locked commissions — why and until when', next_release: 'Next unlock',
+  lock_INSTALL: 'Waiting for installation confirmation. The customer’s 72-hour money-back period starts after the robot is installed and activated.',
+  lock_WINDOW: '72-hour money-back period for the customer is still running.', lock_HOLD: 'Holding period of the program.', lock_FROZEN: 'Frozen: the customer requested a refund or opened a dispute.', lock_REVIEW: 'Under review by our team.',
+  locked_note: 'Commission becomes withdrawable only after the customer’s 72-hour money-back period has ended, so refunded sales are never paid out.', active_aff: 'Active affiliates', reserved_note: 'Reserved amounts are released 90 days after the original payment if no refund or dispute occurs.',
 };
 type Dict = typeof EN;
 const SQ: Dict = {
@@ -49,7 +52,10 @@ const SQ: Dict = {
   kyc_upload: 'Ngarko foton e pasaportës ose kartës së identitetit (JPG, PNG ose PDF, maks. 5 MB)', upload: 'Ngarko', payout: 'Destinacioni i pagesës', payout_method: 'Mënyra', payout_value: 'Adresa e portofolit / IBAN',
   payout_note: 'Ndryshimi kërkon kodin 2FA, dërgon njoftim me email dhe ndalon tërheqjet për 72 orë.', leaderboard: 'Renditja mujore', achievements: 'Arritjet',
   next_rank: 'Rangu tjetër', progress: 'Përparimi', remaining: 'Çfarë mbetet', rank_history: 'Historia e rangjeve', or_personal: 'ose shitje personale të verifikuara', none: 'Asnjë',
-  pending_qual: 'Në pritje të kualifikimit', active_aff: 'Partnerë aktivë', reserved_note: 'Shumat në rezervë lirohen 90 ditë pas pagesës origjinale, nëse s’ka rimbursim ose kontestim.',
+  pending_qual: 'Në pritje të kualifikimit', withdrawable_from: 'E tërheqshme nga', locked_title: 'Komisione të bllokuara — pse dhe deri kur', next_release: 'Zhbllokimi i radhës',
+  lock_INSTALL: 'Në pritje të konfirmimit të instalimit. Afati 72-orësh i kthimit të parave për klientin nis pasi roboti instalohet dhe aktivizohet.',
+  lock_WINDOW: 'Afati 72-orësh i kthimit të parave për klientin është ende në fuqi.', lock_HOLD: 'Periudha e pritjes së programit.', lock_FROZEN: 'E ngrirë: klienti kërkoi rimbursim ose hapi kontestim.', lock_REVIEW: 'Në shqyrtim nga ekipi ynë.',
+  locked_note: 'Komisioni bëhet i tërheqshëm vetëm pasi mbaron afati 72-orësh i kthimit të parave për klientin, që shitjet e rimbursuara të mos paguhen kurrë.', active_aff: 'Partnerë aktivë', reserved_note: 'Shumat në rezervë lirohen 90 ditë pas pagesës origjinale, nëse s’ka rimbursim ose kontestim.',
 };
 export async function affLang(): Promise<'en' | 'sq'> { return (await cookies()).get('gg_lang')?.value === 'sq' ? 'sq' : 'en'; }
 export async function T() { const l = await affLang(); return { t: l === 'sq' ? SQ : EN, lang: l }; }

@@ -6,6 +6,7 @@ import { logEvent } from './orders';
 import { getSettings } from './settings';
 import { emailEnabled, sendEmail } from './terms-notify';
 import { botUsername, tg, tgEnabled } from './telegram';
+import { siteUrl as canonicalSite } from './site';
 
 export const ACTIVATION_TTL_H = 48;
 export const RESET_TTL_MIN = 60;
@@ -15,8 +16,7 @@ export const ACCOUNT_EXISTS_MSG = 'An account with this email address already ex
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
 export async function siteUrl() {
-  const st = await getSettings();
-  return (process.env.PUBLIC_SITE_URL || st.site_url || 'https://www.oneggbot.com').replace(/\/$/, '');
+  return canonicalSite();
 }
 
 export function findCustomerByEmail(email: string) {

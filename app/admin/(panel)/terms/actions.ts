@@ -9,17 +9,14 @@ import { getSettings } from '@/lib/settings';
 import { ACCEPTANCE_SELECT, refundCalc, type Acceptance } from '@/lib/terms';
 import { activationMessage, emailEnabled, sendEmail, sendTelegram } from '@/lib/terms-notify';
 import { syncOrder } from '@/lib/aff/engine';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 const idOf = (fd: FormData) => { const n = Number(fd.get('id')); if (!Number.isInteger(n) || n <= 0) throw new Error('ID e pavlefshme'); return n; };
 const load = (id: number) => one<Acceptance>(`${ACCEPTANCE_SELECT} WHERE a.id = $1`, [id]);
 const back = (id: number, qs = '') => redirect(`/admin/terms/${id}${qs ? '?' + qs : ''}`);
 
 async function siteUrl() {
-  const st = await getSettings();
-  if (st.site_url) return st.site_url.replace(/\/$/, '');
-  const h = await headers();
-  const host = h.get('x-forwarded-host') || h.get('host') || 'oneggbot.com';
-  return `${h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`;
+  return canonicalSite();
 }
 
 /** Hapi 1: konfirmo që roboti u instalua dhe u aktivizua. */

@@ -9,6 +9,7 @@ import { createOrder, logEvent } from '@/lib/orders';
 import { onInstalled, onPaid } from '@/lib/telegram';
 import { fulfillOrder } from '@/lib/accounts';
 import { createCommissions, syncOrder } from '@/lib/aff/engine';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 const id = (fd: FormData, k = 'id') => { const n = Number(fd.get(k)); if (!Number.isInteger(n) || n <= 0) throw new Error('ID e pavlefshme'); return n; };
 const back = (fd: FormData, fallback: string) => { const b = String(fd.get('back') || ''); return b.startsWith('/admin') ? b : fallback; };
@@ -226,10 +227,7 @@ export async function activateBot() {
   try {
     const me = await tg<{ username: string }>('getMe', {});
     await setSetting('tg_bot_username', me.username);
-    const h = await headers();
-    const host = h.get('x-forwarded-host') || h.get('host') || '';
-    const proto = h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https');
-    const site = `${proto}://${host}`;
+    const site = canonicalSite();
     await setSetting('site_url', site);
     await tg('setWebhook', { url: `${site}/api/telegram/webhook`, secret_token: webhookSecret(), allowed_updates: ['message'], drop_pending_updates: true });
     await tg('setMyCommands', { commands: [{ command: 'start', description: 'Lidhu me supportin' }] }).catch(() => {});

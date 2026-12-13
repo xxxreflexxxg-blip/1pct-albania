@@ -6,7 +6,7 @@ import { one, q } from '../db';
 export const RANKS = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'LEGEND'] as const;
 export type Rank = (typeof RANKS)[number];
 export const HARD_CAP_BPS = 3500; // kufi absolut: 35% e shitjes, i pandryshueshëm nga paneli
-export const AFF_TERMS_VERSION = 'A1.0';
+export const AFF_TERMS_VERSION = 'A1.1';
 
 const rank = z.object({ rank: z.enum(RANKS), minQualified: z.number().int().min(0), minPersonalSales: z.number().int().min(0), rateBps: z.number().int().min(0).max(3000) });
 export const ConfigSchema = z.object({
@@ -45,7 +45,7 @@ export const DEFAULT_CONFIG: AffConfig = {
     { rank: 'LEGEND', minQualified: 100, minPersonalSales: 75, rateBps: 2500 },
   ],
   qualificationDays: 90,
-  pendingDays: 30,
+  pendingDays: 0, // pritje shtesë; afati 72-orësh i kthimit të parave zbatohet gjithmonë
   reserveBps: 1000,
   reserveDays: 90,
   minWithdrawalCents: 10000,

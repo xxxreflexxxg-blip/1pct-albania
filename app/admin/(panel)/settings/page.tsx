@@ -9,6 +9,7 @@ import { emailEnabled } from '@/lib/terms-notify';
 import { CANCEL_AFTER_HOURS } from '@/lib/cleanup';
 import { headers } from 'next/headers';
 import { runChecksNow } from '../actions';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 export default async function Settings(props: { searchParams: Promise<{ ok?: string; err?: string; tg?: string; m?: string }> }) {
   const searchParams = await props.searchParams;
@@ -23,9 +24,7 @@ export default async function Settings(props: { searchParams: Promise<{ ok?: str
   const hookOk = !!hook?.url && hook.url.endsWith('/api/telegram/webhook');
   const code = hasToken && hookOk && !st.tg_group_id ? await linkGroupCode() : st.tg_link_code;
   const bot = st.tg_bot_username;
-  const hh = await headers();
-  const host = hh.get('x-forwarded-host') || hh.get('host') || 'oneggbot.com';
-  const site = `${hh.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`;
+  const site = canonicalSite();
   const whopRobots = await q<{ name: string; whop_plan_id: string | null; price_cents: number }>('SELECT name, whop_plan_id, price_cents FROM robots WHERE active AND price_cents > 0 ORDER BY sort_order');
   const ago = (ms: string | undefined) => { const n = Number(ms || 0); if (!n) return 'asnjëherë'; const m = Math.round((Date.now() - n) / 60000); return m < 1 ? 'tani' : m < 60 ? `${m} min më parë` : `${Math.round(m / 60)} orë më parë`; };
   const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#7FE0A8' : '#5A6472', marginRight: 8 }} />;

@@ -532,3 +532,6 @@ CREATE TABLE IF NOT EXISTS aff_recon_runs (
   findings    JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- v12: gjendja e rimbursimit në Whop (në pritje / i kryer / dështoi), që komisionet të ngrihen dhe jo të kthehen para kohe
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS whop_refund_status TEXT;

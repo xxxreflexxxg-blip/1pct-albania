@@ -4,8 +4,9 @@
 import 'server-only';
 import { randomBytes } from 'crypto';
 import { one, q, tx, txOne, type Tx } from '../db';
-import { refundCalc } from '../terms';
+import { REFUND_WINDOW_HOURS, refundCalc } from '../terms';
 import { AFF_TERMS_VERSION, getConfig, rankFor, type AffConfig } from './config';
+import { hashId } from '../crypto-box';
 
 // ───────────────────────── ndihmëse ─────────────────────────
 const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // pa 0/O/1/I për të shmangur ngatërrimet
@@ -169,7 +170,11 @@ export async function recordClick(o: { code: string; visitorId: string; campaign
   const cfg = await getConfig();
   if (!cfg.programEnabled) return { ok: false as const };
   let bot = BOT.test(o.ua || '') || !o.ua;
-  if (!bot && o.ipHash) { const n = await one<{ n: number }>(`SELECT count(*)::int AS n FROM aff_clicks WHERE ip_hash = $1 AND created_at > now() - interval '1 hour'`, [o.ipHash]); if ((n?.n ?? 0) >= 60) bot = true; }
+  if (o.ipHash) {
+    const n = await one<{ n: number }>(`SELECT count(*)::int AS n FROM aff_clicks WHERE ip_hash = $1 AND created_at > now() - interval '1 hour'`, [o.ipHash]);
+    if ((n?.n ?? 0) >= 300) return { ok: false as const, limited: true }; // vërshim: nuk ruhet fare
+    if ((n?.n ?? 0) >= 60) bot = true;
+  }
   const clean = (v: string | null, n: number) => (v ? v.replace(/[^\w\-.:/]/g, '').slice(0, n) || null : null);
   const click = await one<{ id: number }>(`INSERT INTO aff_clicks (affiliate_id, visitor_id, campaign, product, landing, referer_host, ip_hash, is_bot) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
     [a.id, o.visitorId, clean(o.campaign, 40), clean(o.product, 40), clean(o.landing, 120), clean(o.refererHost, 80), o.ipHash, bot]);
@@ -276,7 +281,16 @@ export async function createCommissions(orderId: number) {
       if (l) { l.rate = Math.max(0, l.rate - over); l1Rate = l.rate; }
       note = (note ? note + ' · ' : '') + `Kufizuar te ${cfg.maxTotalBps / 100}%`;
     }
-    const held = l1.status === 'UNDER_REVIEW' || l1.risk_score >= 50;
+    // vetë-referim i dyshuar: blerësi vjen nga e njëjta IP me të cilën u regjistrua partneri ose me të cilën klikoi vetë kur ishte i kyçur
+    const ipRow = await txOne<{ client_ip: string | null }>(t, 'SELECT client_ip FROM orders WHERE id = $1', [o.id]);
+    const buyerIp = ipRow?.client_ip ? hashId('ip:' + ipRow.client_ip) : null;
+    let suspect = false;
+    if (buyerIp) {
+      const m = await txOne<{ hit: boolean }>(t, `SELECT (a.reg_ip_hash = $2 OR EXISTS (SELECT 1 FROM aff_attributions x JOIN aff_clicks k ON k.id = x.click_id
+                 WHERE x.customer_id = a.customer_id AND k.ip_hash = $2)) AS hit FROM affiliates a WHERE a.id = $1`, [l1.id, buyerIp]);
+      if (m?.hit) { suspect = true; await addFlag(l1.id, 'SELF_REFERRAL_SUSPECTED', 20, { order: o.number, reason: 'buyer IP matches partner IP' }, o.id, t); }
+    }
+    const held = l1.status === 'UNDER_REVIEW' || l1.risk_score >= 50 || suspect;
     const releaseAt = new Date(saleAt.getTime() + cfg.pendingDays * 86400_000);
     const reserveAt = new Date(saleAt.getTime() + cfg.reserveDays * 86400_000);
     const created: number[] = [];
@@ -291,7 +305,7 @@ export async function createCommissions(orderId: number) {
         [pubId('C'), o.id, lv.aff, lv.lvl, lv.rate, base, amount, reserve, o.currency, status, cfg.version || null, lv.lvl === 1 ? l1.rank : null, saleAt.toISOString(), releaseAt.toISOString(), reserveAt.toISOString(), note]);
       if (!c) continue;
       await post(t, `Komision niveli ${lv.lvl} · porosia #GG-${o.number}`, [{ account: EXPENSE, amount: -amount, commissionId: c.id }, { account: acct(lv.aff, 'pending'), affiliateId: lv.aff, amount, commissionId: c.id }]);
-      await event(t, c.id, null, status, held ? 'Krijuar, në shqyrtim (rrezik i lartë)' : 'Krijuar pas konfirmimit të pagesës në server', amount);
+      await event(t, c.id, null, status, held ? (suspect ? 'Krijuar, në shqyrtim (IP e blerësit si e partnerit)' : 'Krijuar, në shqyrtim (rrezik i lartë)') : 'Krijuar pas konfirmimit të pagesës në server', amount);
       created.push(c.id);
     }
     await t.query(`UPDATE orders SET aff_status = 'COMMISSIONED', aff_base_cents = $2, aff_note = $3 WHERE id = $1`, [o.id, base, note]);
@@ -339,14 +353,15 @@ async function reverse(t: Tx, c: CommRow, reason: string, status: 'REVERSED' | '
   await t.query(`UPDATE aff_commissions SET status = $2 WHERE id = $1`, [c.id, status]);
   await event(t, c.id, c.status, status, reason + (released > 0 && ['PAID', 'PROCESSING'].includes(c.status) ? ' (shuma ishte paguar: bilanc negativ i rikuperueshëm nga fitimet e ardhshme)' : ''), -c.amount_cents, userId);
 }
+export const DISPUTE_CLOSED = ['won', 'prevented', 'closed', 'warning_closed', 'resolved', 'lost'];
 type CommRow = { id: number; affiliate_id: number; level: number; status: string; status_before_freeze: string | null; amount_cents: number; reserve_cents: number; rate_bps: number; base_cents: number; released_at: string | null; reserve_released_at: string | null };
 const COMM_SEL = 'SELECT id, affiliate_id, level, status, status_before_freeze, amount_cents, reserve_cents, rate_bps, base_cents, released_at, reserve_released_at FROM aff_commissions';
 
 /** Sinkronizon komisionet me gjendjen e porosisë: rimbursim, kontestim, anulim. Thirret nga çdo vend që e ndryshon porosinë. */
 export async function syncOrder(orderId: number, reason: string, userId: number | null = null) {
   return tx(async (t) => {
-    const o = await txOne<{ id: number; number: number; payment_status: string; dispute_status: string | null; amount_cents: number }>(t,
-      'SELECT id, number, payment_status, dispute_status, amount_cents FROM orders WHERE id = $1 FOR UPDATE', [orderId]);
+    const o = await txOne<{ id: number; number: number; payment_status: string; dispute_status: string | null; amount_cents: number; whop_refund_status: string | null }>(t,
+      'SELECT id, number, payment_status, dispute_status, amount_cents, whop_refund_status FROM orders WHERE id = $1 FOR UPDATE', [orderId]);
     if (!o) return;
     const acc = await txOne<{ refund_status: string; amount_cents: number; installation_activated_at: string | null; activation_notified_at: string | null; refund_type: string | null; refund_requested_at: string | null; refund_taxes_cents: number; refund_work_cents: number | null; refund_manual_cents: number | null }>(t,
       `SELECT refund_status, amount_cents, installation_activated_at, activation_notified_at, refund_type, refund_requested_at, refund_taxes_cents, refund_work_cents, refund_manual_cents
@@ -355,8 +370,10 @@ export async function syncOrder(orderId: number, reason: string, userId: number 
     if (!comms.length) return;
     const ds = o.dispute_status || '';
     const lost = ds === 'lost';
-    const disputeOpen = ['needs_response', 'warning_needs_response', 'under_review', 'warning_under_review', 'generating_response'].includes(ds);
-    const refundPending = acc && ['REQUESTED', 'MANUAL_REVIEW', 'APPROVED'].includes(acc.refund_status);
+    // çdo kontestim që nuk është mbyllur përfundimisht konsiderohet i hapur (edhe statuse të reja/të panjohura)
+    const disputeOpen = !!ds && !DISPUTE_CLOSED.includes(ds);
+    const whopPending = !!o.whop_refund_status && !['succeeded', 'failed', 'canceled', 'cancelled', 'rejected'].includes(o.whop_refund_status);
+    const refundPending = whopPending || (acc && ['REQUESTED', 'MANUAL_REVIEW', 'APPROVED'].includes(acc.refund_status));
     if (o.payment_status === 'REFUNDED' || lost || ['CANCELLED', 'PENDING'].includes(o.payment_status)) {
       // rimbursim me tarifë instalimi të mbajtur → anulohet i gjithë komisioni i produktit
       const retained = acc ? refundCalc({ ...acc, refund_type: acc.refund_type as never }).deduction > 0 : false;
@@ -403,9 +420,21 @@ export async function adjustOrderBase(orderId: number, newAmountCents: number, r
 
 // ───────────────────────── punët e përditshme ─────────────────────────
 /** Lirimi: pas periudhës së pritjes 90% bëhet e disponueshme, 10% mbetet rezervë deri në 90 ditë nga pagesa. */
-export async function releaseDue() {
+/**
+ * Afati i kthimit të parave (72 orë) duhet të ketë mbaruar para se komisioni të bëhet i tërheqshëm.
+ * Sipas kushteve, afati nis me konfirmimin me shkrim të instalimit/aktivizimit; për porositë pa regjistër kushtesh, nga pagesa.
+ */
+export const REFUND_LOCK_SQL = `(
+  (EXISTS (SELECT 1 FROM terms_acceptances ta WHERE ta.order_id = o.id)
+     AND (SELECT max(ta.activation_notified_at) FROM terms_acceptances ta WHERE ta.order_id = o.id) + make_interval(hours => ${REFUND_WINDOW_HOURS}) <= now())
+  OR (NOT EXISTS (SELECT 1 FROM terms_acceptances ta WHERE ta.order_id = o.id) AND o.paid_at + make_interval(hours => ${REFUND_WINDOW_HOURS}) <= now()))`;
+
+export async function releaseDue(opts: { affiliateId?: number } = {}) {
   const due = await q<{ id: number }>(`SELECT c.id FROM aff_commissions c JOIN orders o ON o.id = c.order_id
-     WHERE c.status = 'PENDING' AND c.release_at <= now() AND o.payment_status = 'PAID' AND COALESCE(o.dispute_status,'') NOT IN ('needs_response','warning_needs_response','under_review','warning_under_review','generating_response','lost')
+     WHERE c.status = 'PENDING' AND c.release_at <= now() AND o.payment_status = 'PAID' AND ${REFUND_LOCK_SQL}
+       ${opts.affiliateId ? 'AND c.affiliate_id = ' + Number(opts.affiliateId) : ''}
+       AND (o.dispute_status IS NULL OR o.dispute_status IN ('won','prevented','closed','warning_closed','resolved'))
+       AND (o.whop_refund_status IS NULL OR o.whop_refund_status IN ('failed','canceled','cancelled','rejected'))
        AND NOT EXISTS (SELECT 1 FROM terms_acceptances ta WHERE ta.order_id = o.id AND ta.refund_status IN ('REQUESTED','MANUAL_REVIEW','APPROVED'))
        AND NOT EXISTS (SELECT 1 FROM affiliates a WHERE a.id = c.affiliate_id AND (a.status <> 'ACTIVE' OR a.risk_score >= 50)) LIMIT 500`);
   let released = 0;

@@ -5,6 +5,7 @@ import { createHash } from 'crypto';
 import { one, q } from './db';
 import { getSettings, setSetting } from './settings';
 import { logEvent } from './orders';
+import { siteUrl as canonicalSite } from './site';
 
 const API = process.env.TELEGRAM_API_BASE || 'https://api.telegram.org';
 
@@ -86,7 +87,7 @@ export async function ensureTopic(orderId: number): Promise<{ group: string; top
   const t = await tg<{ message_thread_id: number }>('createForumTopic', { chat_id: group, name, icon_color: o.payment_status === 'PAID' ? 0x8EEE98 : 0xFFD67E });
   const topic = String(t.message_thread_id);
   await q('UPDATE orders SET telegram_topic_id = $2, telegram_topic_chat = $3 WHERE id = $1', [o.id, topic, group]);
-  const m = await tg<{ message_id: number }>('sendMessage', { chat_id: group, message_thread_id: Number(topic), text: summary({ ...o, telegram_topic_id: topic }, st.site_url || ''), parse_mode: 'HTML', disable_web_page_preview: true });
+  const m = await tg<{ message_id: number }>('sendMessage', { chat_id: group, message_thread_id: Number(topic), text: summary({ ...o, telegram_topic_id: topic }, canonicalSite()), parse_mode: 'HTML', disable_web_page_preview: true });
   try { await tg('pinChatMessage', { chat_id: group, message_id: m.message_id, disable_notification: true }); } catch { /* boti mund të mos ketë të drejtë pin */ }
   // fotot e pagesës që janë dërguar tashmë
   const proofs = await q<{ id: number }>('SELECT id FROM payment_proofs WHERE order_id = $1 ORDER BY created_at', [o.id]);

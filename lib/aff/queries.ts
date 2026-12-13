@@ -78,9 +78,13 @@ export async function commissions(affId: number, f: CommFilter, limit = 50) {
   if (f.max && /^\d+(\.\d+)?$/.test(f.max)) add('c.amount_cents <= ?', Math.round(Number(f.max) * 100));
   const page = Math.max(1, Number(f.page) || 1);
   const rows = await q<{ id: number; public_id: string; number: number; product: string; level: number; rate_bps: number; base_cents: number; amount_cents: number; reserve_cents: number; currency: string;
-    status: string; sale_at: string; release_at: string; reserve_release_at: string; reserve_released_at: string | null; note: string | null }>(
+    status: string; sale_at: string; release_at: string; reserve_release_at: string; reserve_released_at: string | null; note: string | null;
+    has_terms: boolean; activated_at: string | null; refund_status: string | null; dispute_status: string | null; paid_at: string | null }>(
     `SELECT c.id, c.public_id, o.number, r.name AS product, c.level, c.rate_bps, c.base_cents, c.amount_cents, c.reserve_cents, c.currency, c.status, c.sale_at, c.release_at,
-            c.reserve_release_at, c.reserve_released_at, c.note
+            c.reserve_release_at, c.reserve_released_at, c.note, o.paid_at, o.dispute_status,
+            EXISTS (SELECT 1 FROM terms_acceptances ta WHERE ta.order_id = o.id) AS has_terms,
+            (SELECT max(ta.activation_notified_at) FROM terms_acceptances ta WHERE ta.order_id = o.id) AS activated_at,
+            (SELECT ta.refund_status FROM terms_acceptances ta WHERE ta.order_id = o.id ORDER BY ta.accepted_at DESC LIMIT 1) AS refund_status
        FROM aff_commissions c JOIN orders o ON o.id = c.order_id JOIN robots r ON r.id = o.robot_id WHERE ${w.join(' AND ')}
       ORDER BY c.sale_at DESC, c.id DESC LIMIT ${limit + 1} OFFSET ${(page - 1) * limit}`, p);
   return { rows: rows.slice(0, limit), more: rows.length > limit, page };
@@ -169,3 +173,20 @@ export const robotsList = () => q<{ slug: string; name: string; price_cents: num
 export const appeals = (affId: number) => q<{ id: number; message: string; status: string; response: string | null; created_at: string }>('SELECT id, message, status, response, created_at FROM aff_appeals WHERE affiliate_id = $1 ORDER BY created_at DESC', [affId]);
 export const restrictions = (affId: number) => q<{ signal: string; status: string; created_at: string; resolution: string | null }>(
   `SELECT signal, status, created_at, resolution FROM aff_risk_flags WHERE affiliate_id = $1 ORDER BY created_at DESC LIMIT 30`, [affId]);
+
+export type Lock = { kind: 'INSTALL' | 'WINDOW' | 'HOLD' | 'FROZEN' | 'REVIEW' | 'NONE'; until: Date | null };
+/** Pse një komision nuk mund të tërhiqet ende dhe deri kur. */
+export function lockOf(c: { status: string; release_at: string; has_terms: boolean; activated_at: string | null; paid_at: string | null; sale_at: string }): Lock {
+  if (c.status === 'FROZEN') return { kind: 'FROZEN', until: null };
+  if (c.status === 'UNDER_REVIEW') return { kind: 'REVIEW', until: null };
+  if (c.status !== 'PENDING') return { kind: 'NONE', until: null };
+  const start = c.has_terms ? (c.activated_at ? new Date(c.activated_at) : null) : new Date(c.paid_at || c.sale_at);
+  if (!start) return { kind: 'INSTALL', until: null };
+  const win = new Date(start.getTime() + 72 * 3600_000), hold = new Date(c.release_at);
+  return hold > win ? { kind: 'HOLD', until: hold } : { kind: 'WINDOW', until: win };
+}
+export async function upcoming(affId: number) {
+  const r = await commissions(affId, { status: 'PENDING' }, 50);
+  const extra = await commissions(affId, { status: 'FROZEN' }, 20);
+  return [...r.rows, ...extra.rows];
+}

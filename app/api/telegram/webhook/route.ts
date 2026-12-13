@@ -10,6 +10,7 @@ import { getSettings, setSetting } from '@/lib/settings';
 import { esc, ensureTopic, getOrder, onInstalled, onPaid, summary, tg, tgEnabled, webhookSecret } from '@/lib/telegram';
 import { fulfillOrder, sendActivation, consumeToken } from '@/lib/accounts';
 import { createCommissions, syncOrder } from '@/lib/aff/engine';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -141,7 +142,7 @@ async function onGroup(m: Msg) {
 
   if (cmd === '/info') {
     const full = (await getOrder(o.id))!;
-    return say(chat, summary(full, st.site_url || ''), thread);
+    return say(chat, summary(full, canonicalSite()), thread);
   }
   if (cmd === '/paguar') {
     await q(`UPDATE orders SET payment_status = 'PAID', paid_at = COALESCE(paid_at, now()), paid_by = COALESCE(paid_by, 'MANUAL'), updated_at = now() WHERE id = $1`, [o.id]);

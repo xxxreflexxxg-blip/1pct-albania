@@ -61,3 +61,18 @@ function TreeNode({ n, labels }: { n: Node; labels: Record<string, string> }) {
     {open && <Children parent={n.id} labels={labels} />}
   </li>);
 }
+
+/** Fushë skedari që e refuzon menjëherë në shfletues një skedar shumë të madh, me mesazh të qartë. */
+export function FileField({ id, name, accept, maxMb = 5, required, label }: { id?: string; name: string; accept: string; maxMb?: number; required?: boolean; label?: string }) {
+  const [err, setErr] = useState('');
+  return (<div style={{ display: 'grid', gap: 6 }}>
+    <input id={id} name={name} type="file" accept={accept} required={required} onChange={(e) => {
+      const f = e.currentTarget.files?.[0];
+      const bad = !!f && f.size > maxMb * 1024 * 1024;
+      e.currentTarget.setCustomValidity(bad ? `Max ${maxMb} MB` : '');
+      setErr(bad ? (label || `The file is too large (${(f!.size / 1048576).toFixed(1)} MB). Maximum ${maxMb} MB — take a smaller photo or compress it.`) : '');
+      if (bad) e.currentTarget.value = '';
+    }} />
+    {err && <div className="alert" role="alert" style={{ margin: 0 }}>{err}</div>}
+  </div>);
+}

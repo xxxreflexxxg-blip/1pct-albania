@@ -9,10 +9,11 @@ import { T, type TDict } from '@/lib/aff/i18n';
 import { RANKS } from '@/lib/aff/config';
 import * as Q from '@/lib/aff/queries';
 import { withdrawEligibility } from '@/lib/aff/wallet';
+import { releaseDue } from '@/lib/aff/engine';
 import { DEFAULT_MATERIALS } from '@/lib/aff/materials';
 import { BarChart } from '@/components/aff/charts';
 import { RankBadge } from '@/components/aff/rank';
-import { CopyButton, NetworkTree, QrCode, ShareButton } from '@/components/aff/client';
+import { CopyButton, FileField, NetworkTree, QrCode, ShareButton } from '@/components/aff/client';
 import { appeal, cancelWithdrawal, confirm2fa, disable2fa, saveCode, savePayout, saveProfile, start2fa, uploadKyc, withdraw } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,7 @@ export default async function Dashboard(props: { searchParams: Promise<SP> }) {
   if (!c) redirect('/account/login?next=/affiliate/dashboard');
   const a = await Q.myAffiliate(c.id);
   if (!a) redirect('/affiliate/join');
+  await releaseDue({ affiliateId: a.id }).catch(() => {});
   const { t, lang } = await T();
   const tab = (TABS as readonly string[]).includes(sp.tab || '') ? sp.tab! : 'overview';
   const site = await siteUrl();
@@ -104,6 +106,7 @@ async function Overview({ affId, sp, t, link }: { affId: number; sp: SP; t: TDic
       {k(t.personal_sales, String(o.stats.personal_sales), eur(o.stats.personal_rev))}{k(t.team_sales, String(o.stats.team_sales), eur(o.stats.team_rev))}{k(t.invited, String(o.qual.invited))}
       {k(t.qualified, String(o.qual.qualified))}{k(t.next_payout, d(o.nextPayout))}
     </div>
+    <Locked affId={affId} t={t} />
     <section className="aff-sec card">
       <div className="aff-h" style={{ marginBottom: 6 }}><h2 style={{ fontSize: 17 }}>{t.earnings}</h2>
         <div className="row" style={{ gap: 6 }}>{(['day', 'week', 'month'] as const).map((u) => <a key={u} className={`btn btn-sm ${u === unit ? 'btn-red' : ''}`} href={`?${qs({ tab: 'overview', unit: u })}`}>{u === 'day' ? t.daily : u === 'week' ? t.weekly : t.monthly}</a>)}</div></div>
@@ -182,13 +185,13 @@ async function Commissions({ affId, sp, t }: { affId: number; sp: SP; t: TDict }
       <div><label>{t.min}</label><input name="min" inputMode="decimal" defaultValue={sp.min || ''} /></div><div><label>{t.max}</label><input name="max" inputMode="decimal" defaultValue={sp.max || ''} /></div>
       <button className="btn">{t.filter}</button><a className="btn" href={`/affiliate/export?type=commissions&${qs({ from: sp.from, to: sp.to, status: sp.status, level: sp.level, product: sp.product })}`}>{t.download_csv}</a></form>
     {r.rows.length === 0 ? <div className="aff-empty">{t.empty_comm}</div> : (
-      <div className="tblwrap"><table className="tbl"><thead><tr><th>{t.id}</th><th>{t.order}</th><th>{t.product}</th><th>{t.sale_date}</th><th>{t.level}</th><th>{t.rate}</th><th>{t.base}</th><th>{t.amount}</th><th>{t.status}</th><th>{t.release}</th><th>{t.reserve}</th></tr></thead>
+      <div className="tblwrap"><table className="tbl"><thead><tr><th>{t.id}</th><th>{t.order}</th><th>{t.product}</th><th>{t.sale_date}</th><th>{t.level}</th><th>{t.rate}</th><th>{t.base}</th><th>{t.amount}</th><th>{t.status}</th><th>{t.withdrawable_from}</th><th>{t.reserve}</th></tr></thead>
         <tbody>{r.rows.map((x) => (<tr key={x.id}>
           <td className="mono" style={{ fontSize: 12 }}>{x.public_id}<details><summary className="small">{t.history}</summary>
             <ul className="small" style={{ margin: '6px 0 0', paddingLeft: 16 }}>{ev.filter((e) => e.commission_id === x.id).map((e, i) => <li key={i}>{d(e.created_at)} · {e.to_status}{e.amount_cents != null ? ` (${eur(e.amount_cents)})` : ''} — {e.reason}</li>)}</ul></details></td>
           <td className="mono">#GG-{x.number}</td><td>{x.product}</td><td>{d(x.sale_at)}</td><td>L{x.level}</td><td className="mono">{pct(x.rate_bps)}</td><td className="mono">{eur(x.base_cents)}</td>
           <td className="mono"><b>{eur(x.amount_cents)}</b> {x.currency}{x.note && <div className="small">{x.note}</div>}</td><td><span className={`b ${STATUS_CLS[x.status] || 'b-gray'}`}>{x.status.replace('_', ' ')}</span></td>
-          <td>{d(x.release_at)}</td><td className="mono">{eur(x.reserve_cents)}<div className="small">{x.reserve_released_at ? 'released' : d(x.reserve_release_at)}</div></td></tr>))}</tbody></table></div>)}
+          <td><LockCell c={x} t={t} /></td><td className="mono">{eur(x.reserve_cents)}<div className="small">{x.reserve_released_at ? 'released' : d(x.reserve_release_at)}</div></td></tr>))}</tbody></table></div>)}
     <Pager sp={sp} tab="commissions" page={r.page} more={r.more} t={t} />
   </>);
 }
@@ -272,6 +275,7 @@ async function Withdrawals({ affId, t, sp }: { affId: number; t: TDict; sp: SP }
           <button className="btn btn-red">{t.withdraw}</button>
           <p className="small" style={{ margin: 0 }}>Requests are reviewed manually during launch and paid on the payout day. Pending, reserved and frozen amounts cannot be withdrawn.</p></form>)
           : <p className="small">Complete the requirements to request a withdrawal.</p>}
+        <p className="small" style={{ marginBottom: 0 }}>{t.locked_note} <a href="?tab=overview#locked">{t.locked_title} →</a></p>
       </section>
       <section className="card"><h2 style={{ fontSize: 17, marginBottom: 10 }}>{t.requirements}</h2>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>{all.map((k) => { const bad = el.reasons.includes(k); if (!bad && ['PAYOUT_HOLD', 'RESTRICTED', 'OPEN_REQUEST'].includes(k)) return null;
@@ -343,7 +347,7 @@ async function Settings({ a, t, sp, email }: { a: NonNullable<Awaited<ReturnType
       <p>Status: <span className={`b ${a.kyc_status === 'VERIFIED' ? 'b-green' : a.kyc_status === 'REJECTED' ? 'b-red' : a.kyc_status === 'PENDING' ? 'b-gold' : 'b-gray'}`}>{a.kyc_status}</span></p>
       {a.kyc_note && <p className="small">{a.kyc_note}</p>}
       {a.kyc_status !== 'VERIFIED' && a.kyc_status !== 'PENDING' && <form action={uploadKyc} style={{ display: 'grid', gap: 10 }}><label htmlFor="doc">{t.kyc_upload}</label>
-        <input id="doc" name="doc" type="file" accept="image/jpeg,image/png,application/pdf" required /><button className="btn" style={{ justifySelf: 'start' }}>{t.upload}</button></form>}
+        <FileField id="doc" name="doc" accept="image/jpeg,image/png,application/pdf" required /><button className="btn" style={{ justifySelf: 'start' }}>{t.upload}</button></form>}
       <p className="small">Documents are stored encrypted and used only to verify your identity for payouts.</p></section>
     <section className="card" id="payout"><h2 style={{ fontSize: 17, marginBottom: 12 }}>{t.payout}</h2>
       {a.payout_masked && <p>Current: <b className="mono">{a.payout_masked}</b>{a.payout_hold_until && new Date(a.payout_hold_until) > new Date() ? <span className="small"> · hold until {d(a.payout_hold_until)}</span> : null}</p>}
@@ -355,4 +359,27 @@ async function Settings({ a, t, sp, email }: { a: NonNullable<Awaited<ReturnType
         : <p className="small">{t.req_2FA}</p>}
     </section>
   </div>);
+}
+
+const dtm = (v: Date) => v.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }) + ' (Dubai)';
+function LockCell({ c, t }: { c: Parameters<typeof Q.lockOf>[0]; t: TDict }) {
+  const l = Q.lockOf(c);
+  if (l.kind === 'NONE') return <span className="small">—</span>;
+  return (<div style={{ minWidth: 180 }}>{l.until ? <b className="mono" style={{ fontSize: 12 }}>{dtm(l.until)}</b> : <b style={{ fontSize: 12 }}>—</b>}
+    <div className="small">{(t as Record<string, string>)['lock_' + l.kind]}</div></div>);
+}
+async function Locked({ affId, t }: { affId: number; t: TDict }) {
+  const rows = await Q.upcoming(affId);
+  if (!rows.length) return null;
+  const withDate = rows.map((r) => ({ r, l: Q.lockOf(r) })).sort((a, b) => (a.l.until?.getTime() ?? 9e15) - (b.l.until?.getTime() ?? 9e15));
+  const total = rows.reduce((s, r) => s + r.amount_cents, 0);
+  const next = withDate.find((x) => x.l.until);
+  return (<section className="aff-sec card" id="locked">
+    <div className="aff-h" style={{ marginBottom: 8 }}><h2 style={{ fontSize: 17 }}>{t.locked_title}</h2>
+      <div className="small">{eur(total)}{next?.l.until ? ` · ${t.next_release}: ${dtm(next.l.until)}` : ''}</div></div>
+    <p className="small" style={{ marginTop: 0 }}>{t.locked_note}</p>
+    <div className="tblwrap"><table className="tbl"><thead><tr><th>{t.order}</th><th>{t.product}</th><th>{t.sale_date}</th><th>{t.amount}</th><th>{t.withdrawable_from}</th></tr></thead>
+      <tbody>{withDate.map(({ r }) => <tr key={r.id}><td className="mono">#GG-{r.number}</td><td>{r.product} <span className="small">L{r.level}</span></td><td>{d(r.sale_at)}</td>
+        <td className="mono"><b>{eur(r.amount_cents)}</b></td><td><LockCell c={r} t={t} /></td></tr>)}</tbody></table></div>
+  </section>);
 }

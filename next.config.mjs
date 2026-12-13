@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const pages = ['rezultatet', 'robot', 'pagesa', 'falas', 'terms-of-service', 'affiliate'];
 const nextConfig = {
+  // ngarkimet (dokumenti i identitetit, konfirmimi i pagesës) deri në 5 MB + rezervë për të dhënat e formularit
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   poweredByHeader: false,
   async headers() {

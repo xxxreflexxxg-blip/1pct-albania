@@ -9,12 +9,12 @@ export function activationMessage(a: { customer_name: string; number: number; pr
   const terms = `${site}/terms-of-service`;
   if (a.page_language === 'sq') {
     return {
-      subject: `GG BOT ${a.product} është gati — porosia GG-${a.number}`,
+      subject: `${/^GG\b/i.test(a.product) ? a.product : 'GG BOT ' + a.product} është gati — porosia GG-${a.number}`,
       text: `Përshëndetje ${a.customer_name},\n\nJu njoftojmë me shkrim se roboti ${a.product} (porosia GG-${a.number}) u instalua dhe u aktivizua dhe është gati për përdorim.\n\nKoha e këtij njoftimi: ${dtDubai(notifiedAt)}.\nSipas Kushteve të shërbimit dhe rimbursimit (versioni ${a.terms_version}), kërkesat për rimbursim për ndryshim mendjeje duhet të dërgohen brenda 72 orëve, deri më ${dtDubai(deadline)}. Pas instalimit mund të mbahet 20% e shumës së paguar, plus vetëm taksat ligjërisht të pakthyeshme. Të drejtat tuaja ligjore mbeten të paprekura.\n\nKushtet: ${terms}\n\nTheonepercent · 1% Albania`,
     };
   }
   return {
-    subject: `Your GG BOT ${a.product} is ready — order GG-${a.number}`,
+    subject: `Your ${/^GG\b/i.test(a.product) ? a.product : 'GG BOT ' + a.product} is ready — order GG-${a.number}`,
     text: `Hello ${a.customer_name},\n\nThis is written confirmation that your ${a.product} robot (order GG-${a.number}) has been installed and activated and is ready to use.\n\nTime of this notice: ${dtDubai(notifiedAt)}.\nUnder the Terms of Service and Refund Policy (version ${a.terms_version}), change-of-mind refund requests must be submitted within 72 hours, by ${dtDubai(deadline)}. A 20% installation and service fee, plus legally non-refundable taxes, may be deducted where permitted by law. Your statutory rights remain unaffected.\n\nTerms: ${terms}\n\nTheonepercent · 1% Albania`,
   };
 }

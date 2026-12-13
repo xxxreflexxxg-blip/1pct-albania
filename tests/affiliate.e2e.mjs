@@ -8,6 +8,13 @@ const rnd = () => `10.${Math.floor(Math.random() * 200) + 20}.${Math.floor(Math.
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const mails = () => fetch('http://localhost:3998/_mail').then((r) => r.json());
 const waitUrl = async (p, re, n = 80) => { for (let i = 0; i < n; i++) { if (re.test(p.url())) { await p.waitForTimeout(300); return; } await p.waitForTimeout(250); } throw new Error('url timeout ' + re + ' at ' + p.url()); };
+import { execSync } from 'child_process';
+/** Testi nuk mund të presë 72 orë: ndalon serverin, shtyn konfirmimin e instalimit 73 orë mbrapa në databazën e testit, e rinis dhe liron. */
+async function passRefundWindow() {
+  execSync("pkill -f '[n]ext-server' ; pkill -f '[n]ext start' ; sleep 2; node /tmp/unlockall.mjs", { stdio: 'ignore', shell: '/bin/bash' });
+  execSync("cd /home/claude/work/panel && (env $(cat /tmp/startenv) nohup npx next start -p 3100 > /tmp/next.log 2>&1 &) ; sleep 7", { stdio: 'ignore', shell: '/bin/bash' });
+  await job('Liro komisionet e maturuara');
+}
 const browser = await chromium.launch();
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const ctx = (o = {}) => browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: UA, extraHTTPHeaders: { 'x-forwarded-for': rnd() }, ...o });
@@ -68,7 +75,7 @@ async function publish(mod, reason = 'Test configuration change') {
 }
 async function affIdByCode(code) { await ap.goto(B + `/admin/affiliates?tab=list&q=${code}`); const href = await ap.locator('tbody a').first().getAttribute('href'); return Number(href.split('/').pop()); }
 
-const DEFAULTS = { l2_enabled: false, l3_enabled: false, pendingDays: 30, reserveDays: 90, r_LEGEND_rate: 25, max_total: 35 };
+const DEFAULTS = { l2_enabled: false, l3_enabled: false, pendingDays: 0, reserveDays: 90, r_LEGEND_rate: 25, max_total: 35 };
 await publish(DEFAULTS, 'Reset to production defaults');
 // ───────── 1. landing ─────────
 console.log('1) Landing page & navigation');
@@ -135,7 +142,7 @@ const s6 = await buy(null, 'gg-bot-4', false, { c: A.c, p: A.p, email: A.email }
 ok((await comms(Bl)).filter((x) => x.level === 1).length === 0, 'purchase by a participating affiliate generates no network commissions');
 
 console.log('6) Release, reserve, ranks');
-await job('Liro komisionet e maturuara');
+await passRefundWindow();
 const dRel = await comms(D); ok(dRel.find((x) => x.order === s1.order).status === 'AVAILABLE', 'commission released after pending period');
 const wal = await balanceOf(D); ok(wal['available'] === '€188.00' && wal['reserved'] === '€0.00', 'available after reserve release = €160 (L1) + €28 (L2 from Erion’s sale): ' + wal['available']);
 const led = await D.p.evaluate(() => fetch('/affiliate/export?type=ledger').then((r) => r.text()));
@@ -149,7 +156,7 @@ ok(gt.includes('BRONZE') && /Total invited\s*5/.test(gt.replace(/\s+/g, ' ')), '
 // promotion through personal sales (Silver = 5 sales)
 const extra = []; for (let i = 0; i < 5; i++) { const s = await buy(G.code, 'gg-bot-4'); const pp = await pay(s.key); extra.push({ ...s, pid: pp.pid }); }
 const p7 = { pid: extra[4].pid };
-await job('Liro komisionet e maturuara'); await job('Rillogarit rangjet');
+await passRefundWindow(); await job('Rillogarit rangjet');
 await G.p.goto(B + '/affiliate/dashboard?tab=ranks'); gt = await G.p.textContent('body');
 ok(gt.includes('SILVER') && gt.includes('21%'), 'promoted to SILVER (21%) through 5 personal verified sales');
 const s8 = await buy(G.code, 'gg-bot-4'); await pay(s8.key);
@@ -174,7 +181,7 @@ await job('Rillogarit rangjet'); await G.p.goto(B + '/affiliate/dashboard?tab=ra
 ok(/Current rank\s*BRONZE/.test(gt.replace(/\s+/g, ' ')) || gt.indexOf('BRONZE') < gt.indexOf('SILVER'), 'rank downgraded after refunds (monthly recalculation)');
 
 console.log('8) Wallet: 2FA, KYC, payout hold, concurrent withdrawals, negative balance');
-await job('Liro komisionet e maturuara');
+await passRefundWindow();
 await G.p.goto(B + '/affiliate/dashboard?tab=settings'); await G.p.click('form:has(button:has-text("Enable")) >> button:has-text("Enable")'); await waitUrl(G.p, /setup2fa=1/);
 const secret = (await G.p.locator('#security .aff-link span').first().textContent()).replace(/\s/g, '');
 await G.p.fill('#security input[name=code]', totp(secret)); await G.p.click('#security button:has-text("Enable")'); await waitUrl(G.p, /ok=2fa/);

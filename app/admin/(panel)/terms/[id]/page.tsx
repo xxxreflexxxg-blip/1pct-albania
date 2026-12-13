@@ -12,6 +12,7 @@ import { tgEnabled } from '@/lib/telegram';
 import { PayBadge } from '@/components/ui';
 import Countdown from '@/components/countdown';
 import { confirmActivation, decideRefund, saveRefund, sendActivation } from '../actions';
+import { siteUrl as canonicalSite } from '@/lib/site';
 
 const ERR: Record<string, string> = {
   notpaid: 'Porosia nuk është e paguar: instalimi nuk mund të konfirmohet.', needslogin: 'Email-i i kësaj porosie i përket një llogarie ekzistuese: blerja dorëzohet vetëm pasi klienti të hyjë në llogari.', notactivated: 'Konfirmo fillimisht instalimin dhe aktivizimin.',
@@ -39,9 +40,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
   const terms = snap ? (JSON.parse(snap.content) as { version: string; date: string; source_sha256: string; en_html?: string; sq_html: string; ar_html: string }) : null;
   const c = refundCalc(a);
   const st = await getSettings();
-  const h = await headers();
-  const host = h.get('x-forwarded-host') || h.get('host') || 'oneggbot.com';
-  const site = (st.site_url || `${h.get('x-forwarded-proto') || (host.startsWith('localhost') ? 'http' : 'https')}://${host}`).replace(/\/$/, '');
+  const site = canonicalSite();
   const preview = activationMessage(a, a.activation_notified_at ? new Date(a.activation_notified_at) : new Date(), site);
   const tgUser = a.customer_telegram.startsWith('@') ? a.customer_telegram.slice(1) : null;
   const autoAvailable = emailEnabled() || (!!a.telegram_chat_id && tgEnabled());

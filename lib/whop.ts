@@ -145,8 +145,12 @@ async function guardAffiliate(orderId: number, p: Pay & Record<string, unknown>)
   if (!o?.aff_affiliate_id) return;
   const native = ['affiliate', 'affiliate_id', 'affiliate_user_id', 'referrer', 'referral', 'affiliate_payout'].find((k) => p[k] && typeof p[k] !== 'boolean');
   let reason: string | null = native ? `Whop raporton edhe affiliate-in e vet (${native}): shmanget komisioni i dyfishtë, kërkohet shqyrtim.` : null;
+  // kod zbritjeje / kupon: shuma reale mund të jetë më e ulët se çmimi → shqyrtim (komisioni nuk llogaritet mbi çmimin e plotë)
+  const promo = ['promo_code', 'promo_code_id', 'promo', 'coupon', 'coupon_code', 'discount', 'discount_code'].find((k) => p[k] && typeof p[k] !== 'boolean' && p[k] !== 0 && p[k] !== '0');
+  if (!reason && promo) reason = `Pagesa u bë me kod zbritjeje (${promo}): kontrollo shumën reale dhe rregulloje para aprovimit.`;
   const cur = String(p.currency || '').toLowerCase();
-  const total = typeof p.total === 'number' ? p.total : typeof p.total === 'string' ? Number(p.total) : NaN;
+  const pick = (...ks: string[]) => { for (const k of ks) { const v = p[k]; const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : typeof v === 'object' && v && 'amount' in (v as object) && String((v as any).currency || '').toLowerCase() === cur ? Number((v as any).amount) : NaN; if (Number.isFinite(n)) return n; } return NaN; };
+  const total = pick('total', 'final_amount', 'subtotal', 'amount', 'usd_total');
   if (!reason && cur === o.currency.toLowerCase() && Number.isFinite(total) && Math.round(total * 100) < o.amount_cents - 1)
     reason = `Shuma e paguar (${total} ${cur.toUpperCase()}) është më e ulët se çmimi i porosisë: kërkohet shqyrtim para komisionit.`;
   if (reason) await q(`UPDATE orders SET aff_status = 'REVIEW', aff_note = $2 WHERE id = $1 AND aff_status = 'ATTRIBUTED'`, [orderId, reason]);
@@ -159,18 +163,38 @@ export async function handleWhopRefund(r: Record<string, any>) {
   if (!payId) return { ok: false, reason: 'pa id pagese' };
   const o = await one<{ id: number; number: number; payment_status: string; amount_cents: number }>('SELECT id, number, payment_status, amount_cents FROM orders WHERE payment_ref = $1', [payId]);
   if (!o) { await q(`INSERT INTO webhook_events (id, source, type, note) VALUES ($1,'whop','refund.unmatched',$2) ON CONFLICT (id) DO NOTHING`, ['refund_' + (r.id || payId), payId]); return { ok: false, reason: 'porosia nuk u gjet' }; }
-  if (['failed', 'canceled', 'cancelled'].includes(st)) { await logEvent(o.id, 'NOTE', `Whop: rimbursimi ${r.id || ''} dështoi/u anulua.`, null); return { ok: true, reason: 'refund failed' }; }
+  const { syncOrder } = await import('./aff/engine');
+  if (['failed', 'canceled', 'cancelled', 'rejected'].includes(st)) {
+    // rimbursimi nuk u krye: komisionet e ngrira rikthehen
+    await q(`UPDATE orders SET whop_refund_status = $2, updated_at = now() WHERE id = $1`, [o.id, st]);
+    await logEvent(o.id, 'NOTE', `Whop: rimbursimi ${r.id || ''} dështoi/u anulua.`, null);
+    await syncOrder(o.id, `Whop refund ${r.id || ''} (${st})`);
+    return { ok: true, reason: 'refund failed' };
+  }
+  // vetëm "succeeded" (ose pa status) llogaritet i kryer; çdo status tjetër (pending, processing…) → ngrirje deri në përfundim
+  const done = !st || ['succeeded', 'success', 'completed', 'refunded', 'resolved'].includes(st);
+  if (!done) {
+    await q(`UPDATE orders SET whop_refund_status = $2, updated_at = now() WHERE id = $1`, [o.id, st]);
+    await logEvent(o.id, 'NOTE', `Whop: rimbursim në pritje ${r.id || ''} (${st}). Komisionet ngrihen.`, null);
+    await syncOrder(o.id, `Whop refund ${r.id || ''} (${st})`);
+    return { ok: true, reason: 'pending' };
+  }
   const amt = Number(r.amount ?? r.refunded_amount ?? NaN);
   const partial = Number.isFinite(amt) && Math.round(amt * 100) > 0 && Math.round(amt * 100) < o.amount_cents - 1 && String(r.currency || '').toLowerCase() === 'eur';
   if (partial) {
     await logEvent(o.id, 'NOTE', `Whop: rimbursim i pjesshëm ${amt} EUR (${r.id || ''}). Komisionet rillogariten.`, null);
     const { adjustOrderBase } = await import('./aff/engine');
     await adjustOrderBase(o.id, o.amount_cents - Math.round(amt * 100), `Rimbursim i pjesshëm Whop ${r.id || ''}`, null).catch(() => {});
+    await syncOrder(o.id, `Whop refund ${r.id || ''} (partial)`);
     return { ok: true, reason: 'partial' };
   }
-  await q(`UPDATE orders SET payment_status = 'REFUNDED', updated_at = now() WHERE id = $1 AND payment_status = 'PAID'`, [o.id]);
+  await q(`UPDATE orders SET payment_status = 'REFUNDED', whop_refund_status = 'succeeded', updated_at = now() WHERE id = $1 AND payment_status = 'PAID'`, [o.id]);
+  // regjistri i pranimit të kushteve (Terms Acceptance) tregon të njëjtën gjendje
+  await q(`UPDATE terms_acceptances SET refund_status = 'REFUNDED', refund_decided_at = COALESCE(refund_decided_at, now()),
+             refund_notes = concat_ws(E'\n', refund_notes, $2::text), updated_at = now()
+           WHERE id = (SELECT id FROM terms_acceptances WHERE order_id = $1 ORDER BY accepted_at DESC LIMIT 1) AND refund_status <> 'REFUNDED'`,
+    [o.id, `Rimbursuar në Whop (${r.id || 'refund'}) më ${new Date().toISOString().slice(0, 10)}`]);
   await logEvent(o.id, 'PAYMENT_REFUNDED', `Whop: rimbursim ${r.id || ''}`, null);
-  const { syncOrder } = await import('./aff/engine');
   await syncOrder(o.id, `Whop refund ${r.id || ''}`);
   return { ok: true };
 }
