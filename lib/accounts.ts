@@ -47,7 +47,10 @@ export async function consumeToken(raw: string, purpose: string) {
 }
 
 type Msg = { subject: string; text: string };
-function activationMsg(lang: string, name: string, link: string, product: string | null): Msg {
+function activationMsg(lang: string, name: string, link: string, product: string | null, signup = false): Msg {
+  if (signup) return lang === 'sq'
+    ? { subject: 'Konfirmo email-in dhe krijo llogarinë — 1% Albania', text: `Përshëndetje ${name},\n\nKonfirmo email-in dhe vendos fjalëkalimin këtu (vlen ${ACTIVATION_TTL_H} orë, përdoret një herë):\n${link}\n\nNëse nuk e kërkove ti, injoroje këtë mesazh.\n\nTheonepercent · 1% Albania` }
+    : { subject: 'Confirm your email and create your account — 1% Albania', text: `Hello ${name},\n\nConfirm your email and choose a password here (valid for ${ACTIVATION_TTL_H} hours, single use):\n${link}\n\nIf you did not request this, ignore this message.\n\nTheonepercent · 1% Albania` };
   if (lang === 'sq') return {
     subject: 'Aktivizo llogarinë tënde — 1% Albania',
     text: `Përshëndetje ${name},\n\nFaleminderit për blerjen${product ? ` e ${product}` : ''}. Krijuam llogarinë tënde në 1% Albania.\n\nVendos fjalëkalimin dhe aktivizo llogarinë këtu (linku vlen ${ACTIVATION_TTL_H} orë dhe përdoret një herë):\n${link}\n\nPas aktivizimit hyr te ${link.split('/account')[0]}/account për të parë blerjet, historinë e pagesave dhe statusin e instalimit.\n\nNëse nuk e ke bërë ti këtë blerje, injoroje këtë mesazh.\n\nTheonepercent · 1% Albania`,
@@ -63,7 +66,7 @@ function resetMsg(lang: string, name: string, link: string): Msg {
 }
 
 /** Dërgon linkun e aktivizimit në kanalin që zgjodhi klienti. Kthen kanalin e përdorur ose null (nëse s’ka kanal të gatshëm). */
-export async function sendActivation(customerId: number, opts: { product?: string | null; force?: 'EMAIL' | 'TELEGRAM' } = {}) {
+export async function sendActivation(customerId: number, opts: { product?: string | null; force?: 'EMAIL' | 'TELEGRAM'; next?: string | null; signup?: boolean } = {}) {
   const c = await one<{ id: number; email: string; name: string; status: string; telegram_chat_id: string | null; delivery_method: string; lang: string }>(
     'SELECT id, email, name, status, telegram_chat_id, delivery_method, lang FROM customers WHERE id = $1', [customerId]);
   if (!c || c.status !== 'PENDING') return null;
@@ -71,7 +74,8 @@ export async function sendActivation(customerId: number, opts: { product?: strin
   const site = await siteUrl();
   if (want === 'EMAIL' && emailEnabled()) {
     const raw = await createToken(c.id, 'ACTIVATE', ACTIVATION_TTL_H * 60, 'EMAIL');
-    const m = activationMsg(c.lang, c.name, `${site}/account/activate?token=${raw}`, opts.product || null);
+    const nx = opts.next && /^\/(?!\/)[\w\-/]*$/.test(opts.next) ? `&next=${encodeURIComponent(opts.next)}` : '';
+    const m = activationMsg(c.lang, c.name, `${site}/account/activate?token=${raw}${nx}`, opts.product || null, !!opts.signup);
     await sendEmail(c.email, m.subject, m.text);
     return 'EMAIL';
   }

@@ -268,3 +268,267 @@ BEGIN
 END $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS customer_email_lock_trg ON customers;
 CREATE TRIGGER customer_email_lock_trg BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION customer_email_lock();
+
+-- v11: programi i partnerëve (3 nivele), portofoli me libër kontabël dhe mbrojtja nga mashtrimi.
+-- Vetëm shtesa: asgjë ekzistuese nuk fshihet ose ndryshohet.
+CREATE TABLE IF NOT EXISTS aff_config_versions (
+  id           SERIAL PRIMARY KEY,
+  config       JSONB NOT NULL,
+  reason       TEXT NOT NULL,
+  published_by INT REFERENCES users(id),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS affiliates (
+  id                  SERIAL PRIMARY KEY,
+  customer_id         INT NOT NULL UNIQUE REFERENCES customers(id),
+  code                TEXT NOT NULL UNIQUE,
+  public_name         TEXT NOT NULL,
+  status              TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','UNDER_REVIEW','SUSPENDED')),
+  sponsor_id          INT REFERENCES affiliates(id),
+  sponsor_source      TEXT,
+  terms_version       TEXT NOT NULL,
+  terms_accepted_at   TIMESTAMPTZ NOT NULL,
+  marketing_accepted_at TIMESTAMPTZ NOT NULL,
+  reg_ip_hash         TEXT,
+  reg_ua              TEXT,
+  risk_score          INT NOT NULL DEFAULT 0,
+  rank                TEXT NOT NULL DEFAULT 'BRONZE',
+  rank_rate_bps       INT NOT NULL DEFAULT 2000,
+  rank_checked_at     TIMESTAMPTZ,
+  leaderboard_opt_in  BOOLEAN NOT NULL DEFAULT FALSE,
+  totp_secret_enc     TEXT,
+  totp_enabled_at     TIMESTAMPTZ,
+  kyc_status          TEXT NOT NULL DEFAULT 'NONE' CHECK (kyc_status IN ('NONE','PENDING','VERIFIED','REJECTED')),
+  kyc_note            TEXT,
+  kyc_reviewed_by     INT REFERENCES users(id),
+  kyc_reviewed_at     TIMESTAMPTZ,
+  payout_method       TEXT CHECK (payout_method IN ('USDT_TRC20','IBAN')),
+  payout_details_enc  TEXT,
+  payout_masked       TEXT,
+  payout_hash         TEXT,
+  payout_verified_at  TIMESTAMPTZ,
+  payout_hold_until   TIMESTAMPTZ,
+  code_changed_at     TIMESTAMPTZ,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (sponsor_id IS NULL OR sponsor_id <> id)
+);
+CREATE INDEX IF NOT EXISTS affiliates_sponsor_idx ON affiliates(sponsor_id);
+CREATE INDEX IF NOT EXISTS affiliates_payout_hash_idx ON affiliates(payout_hash);
+-- sponsori origjinal nuk ndryshon kurrë (vetëm korrigjim administrativ i dokumentuar, me çelës sesioni)
+CREATE OR REPLACE FUNCTION aff_sponsor_lock() RETURNS trigger AS $$
+BEGIN
+  IF NEW.sponsor_id IS DISTINCT FROM OLD.sponsor_id AND current_setting('gg.sponsor_correction', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'affiliate sponsor is immutable';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS aff_sponsor_lock_trg ON affiliates;
+CREATE TRIGGER aff_sponsor_lock_trg BEFORE UPDATE ON affiliates FOR EACH ROW EXECUTE FUNCTION aff_sponsor_lock();
+CREATE TABLE IF NOT EXISTS aff_codes (
+  code         TEXT PRIMARY KEY,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  kind         TEXT NOT NULL DEFAULT 'DEFAULT',
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS aff_clicks (
+  id           BIGSERIAL PRIMARY KEY,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  visitor_id   TEXT NOT NULL,
+  campaign     TEXT,
+  product      TEXT,
+  landing      TEXT,
+  referer_host TEXT,
+  ip_hash      TEXT,
+  is_bot       BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS aff_clicks_aff_idx ON aff_clicks(affiliate_id, created_at);
+CREATE TABLE IF NOT EXISTS aff_attributions (
+  id           SERIAL PRIMARY KEY,
+  visitor_id   TEXT NOT NULL UNIQUE,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  campaign     TEXT,
+  product      TEXT,
+  click_id     BIGINT,
+  customer_id  INT REFERENCES customers(id),
+  first_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at   TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS aff_attr_customer_idx ON aff_attributions(customer_id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_attribution_id INT REFERENCES aff_attributions(id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_affiliate_id INT REFERENCES affiliates(id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_campaign TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_status TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_note TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS aff_base_cents INT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_status TEXT;
+CREATE INDEX IF NOT EXISTS orders_aff_idx ON orders(aff_affiliate_id);
+CREATE TABLE IF NOT EXISTS aff_commissions (
+  id                 SERIAL PRIMARY KEY,
+  public_id          TEXT NOT NULL UNIQUE,
+  order_id           INT NOT NULL REFERENCES orders(id),
+  affiliate_id       INT NOT NULL REFERENCES affiliates(id),
+  level              INT NOT NULL CHECK (level BETWEEN 1 AND 3),
+  rate_bps           INT NOT NULL CHECK (rate_bps BETWEEN 0 AND 10000),
+  base_cents         INT NOT NULL CHECK (base_cents >= 0),
+  amount_cents       INT NOT NULL CHECK (amount_cents >= 0),
+  reserve_cents      INT NOT NULL DEFAULT 0 CHECK (reserve_cents >= 0),
+  currency           TEXT NOT NULL DEFAULT 'EUR',
+  status             TEXT NOT NULL CHECK (status IN ('PENDING','UNDER_REVIEW','AVAILABLE','RESERVED','FROZEN','PROCESSING','PAID','REVERSED','CANCELLED')),
+  bucket             TEXT NOT NULL DEFAULT 'pending',
+  status_before_freeze TEXT,
+  config_version     INT,
+  rank_at_sale       TEXT,
+  sale_at            TIMESTAMPTZ NOT NULL,
+  release_at         TIMESTAMPTZ NOT NULL,
+  reserve_release_at TIMESTAMPTZ NOT NULL,
+  released_at        TIMESTAMPTZ,
+  reserve_released_at TIMESTAMPTZ,
+  note               TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (order_id, level),
+  UNIQUE (order_id, affiliate_id)
+);
+CREATE INDEX IF NOT EXISTS aff_comm_aff_idx ON aff_commissions(affiliate_id, created_at);
+CREATE TABLE IF NOT EXISTS aff_commission_events (
+  id            BIGSERIAL PRIMARY KEY,
+  commission_id INT NOT NULL REFERENCES aff_commissions(id),
+  from_status   TEXT,
+  to_status     TEXT NOT NULL,
+  amount_cents  INT,
+  reason        TEXT NOT NULL,
+  user_id       INT REFERENCES users(id),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- libri kontabël me hyrje të dyfishta: çdo lëvizje = dy rreshta me shumë 0; nuk ndryshohet as fshihet
+CREATE TABLE IF NOT EXISTS aff_ledger (
+  id            BIGSERIAL PRIMARY KEY,
+  txn_id        TEXT NOT NULL,
+  account       TEXT NOT NULL,
+  affiliate_id  INT REFERENCES affiliates(id),
+  amount_cents  INT NOT NULL,
+  commission_id INT REFERENCES aff_commissions(id),
+  withdrawal_id INT,
+  memo          TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS aff_ledger_aff_idx ON aff_ledger(affiliate_id, account);
+CREATE INDEX IF NOT EXISTS aff_ledger_txn_idx ON aff_ledger(txn_id);
+CREATE OR REPLACE FUNCTION aff_ledger_immutable() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'ledger entries are immutable'; END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS aff_ledger_immutable_trg ON aff_ledger;
+CREATE TRIGGER aff_ledger_immutable_trg BEFORE UPDATE OR DELETE ON aff_ledger FOR EACH ROW EXECUTE FUNCTION aff_ledger_immutable();
+CREATE TABLE IF NOT EXISTS aff_withdrawals (
+  id             SERIAL PRIMARY KEY,
+  public_id      TEXT NOT NULL UNIQUE,
+  affiliate_id   INT NOT NULL REFERENCES affiliates(id),
+  amount_cents   INT NOT NULL CHECK (amount_cents > 0),
+  currency       TEXT NOT NULL DEFAULT 'EUR',
+  status         TEXT NOT NULL CHECK (status IN ('REQUESTED','UNDER_REVIEW','APPROVED','PROCESSING','COMPLETED','REJECTED','CANCELLED','FAILED')),
+  method         TEXT NOT NULL,
+  destination_masked TEXT NOT NULL,
+  destination_enc TEXT NOT NULL,
+  reviewed_by    INT REFERENCES users(id),
+  reason         TEXT,
+  payout_ref     TEXT,
+  proof          BYTEA,
+  proof_mime     TEXT,
+  requested_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at   TIMESTAMPTZ
+);
+-- vetëm një tërheqje e hapur njëkohësisht për partner
+CREATE UNIQUE INDEX IF NOT EXISTS aff_withdraw_open_uq ON aff_withdrawals(affiliate_id) WHERE status IN ('REQUESTED','UNDER_REVIEW','APPROVED','PROCESSING');
+CREATE TABLE IF NOT EXISTS aff_rank_history (
+  id           SERIAL PRIMARY KEY,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  from_rank    TEXT,
+  to_rank      TEXT NOT NULL,
+  rate_bps     INT NOT NULL,
+  qualified_directs INT NOT NULL,
+  personal_sales INT NOT NULL,
+  basis        TEXT NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS aff_risk_flags (
+  id           SERIAL PRIMARY KEY,
+  affiliate_id INT REFERENCES affiliates(id),
+  order_id     INT REFERENCES orders(id),
+  signal       TEXT NOT NULL,
+  points       INT NOT NULL,
+  evidence     JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status       TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','CONFIRMED','DISMISSED')),
+  reviewed_by  INT REFERENCES users(id),
+  resolution   TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS aff_risk_aff_idx ON aff_risk_flags(affiliate_id, status);
+CREATE TABLE IF NOT EXISTS aff_appeals (
+  id           SERIAL PRIMARY KEY,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  message      TEXT NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','ACCEPTED','REJECTED')),
+  response     TEXT,
+  reviewed_by  INT REFERENCES users(id),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  reviewed_at  TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS aff_audit (
+  id           BIGSERIAL PRIMARY KEY,
+  affiliate_id INT REFERENCES affiliates(id),
+  actor_user   INT REFERENCES users(id),
+  actor_affiliate INT REFERENCES affiliates(id),
+  action       TEXT NOT NULL,
+  detail       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+DROP TRIGGER IF EXISTS aff_audit_immutable_trg ON aff_audit;
+CREATE TRIGGER aff_audit_immutable_trg BEFORE UPDATE OR DELETE ON aff_audit FOR EACH ROW EXECUTE FUNCTION aff_ledger_immutable();
+CREATE TABLE IF NOT EXISTS aff_kyc_docs (
+  id           SERIAL PRIMARY KEY,
+  affiliate_id INT NOT NULL REFERENCES affiliates(id),
+  data_enc     TEXT NOT NULL,
+  mime         TEXT NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS aff_materials (
+  id           SERIAL PRIMARY KEY,
+  kind         TEXT NOT NULL CHECK (kind IN ('IMAGE','LOGO','VIDEO','STORY','TEXT','DESCRIPTION','PERFORMANCE','DISCLOSURE','DISCLAIMER')),
+  title        TEXT NOT NULL,
+  body         TEXT,
+  url          TEXT,
+  lang         TEXT NOT NULL DEFAULT 'en',
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order   INT NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS aff_campaigns (
+  id           SERIAL PRIMARY KEY,
+  name         TEXT NOT NULL,
+  robot_slug   TEXT,
+  bonus_bps    INT NOT NULL DEFAULT 0 CHECK (bonus_bps BETWEEN 0 AND 1000),
+  starts_at    TIMESTAMPTZ NOT NULL,
+  ends_at      TIMESTAMPTZ NOT NULL,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS robot_costs (
+  robot_id            INT PRIMARY KEY REFERENCES robots(id),
+  processing_fee_bps  INT NOT NULL DEFAULT 0,
+  processing_fixed_cents INT NOT NULL DEFAULT 0,
+  install_cents       INT NOT NULL DEFAULT 0,
+  support_cents       INT NOT NULL DEFAULT 0,
+  license_cents       INT NOT NULL DEFAULT 0,
+  tax_bps             INT NOT NULL DEFAULT 0,
+  other_cents         INT NOT NULL DEFAULT 0,
+  min_margin_bps      INT NOT NULL DEFAULT 0,
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS aff_recon_runs (
+  id          SERIAL PRIMARY KEY,
+  kind        TEXT NOT NULL,
+  ok          BOOLEAN NOT NULL,
+  findings    JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

@@ -8,6 +8,7 @@ import { logEvent } from '@/lib/orders';
 import { getSettings } from '@/lib/settings';
 import { ACCEPTANCE_SELECT, refundCalc, type Acceptance } from '@/lib/terms';
 import { activationMessage, emailEnabled, sendEmail, sendTelegram } from '@/lib/terms-notify';
+import { syncOrder } from '@/lib/aff/engine';
 
 const idOf = (fd: FormData) => { const n = Number(fd.get('id')); if (!Number.isInteger(n) || n <= 0) throw new Error('ID e pavlefshme'); return n; };
 const load = (id: number) => one<Acceptance>(`${ACCEPTANCE_SELECT} WHERE a.id = $1`, [id]);
@@ -94,6 +95,7 @@ export async function saveRefund(fd: FormData) {
              refund_manual_cents = $7, refund_notes = $8, refund_status = $9, refund_decided_by = NULL, refund_decided_at = NULL, updated_at = now() WHERE id = $1`,
     [id, type, requested.toISOString(), taxes, taxNote, work, manual, notes, status]);
   await logEvent(a!.order_id, 'NOTE', `Kërkesë rimbursimi (${type}) e regjistruar · statusi: ${status}`, s.uid);
+  await syncOrder(a!.order_id, `Kërkesë rimbursimi (${status})`, s.uid).catch((e) => console.error('[aff sync]', e.message));
   revalidatePath('/admin/terms');
   back(id, 'ok=refund');
 }
@@ -112,6 +114,7 @@ export async function decideRefund(fd: FormData) {
   if ((decision === 'APPROVED' || decision === 'REFUNDED') && calc.manual && a!.refund_manual_cents == null) back(id, 'err=manualamount');
   await q('UPDATE terms_acceptances SET refund_status = $2, refund_decided_by = $3, refund_decided_at = now(), updated_at = now() WHERE id = $1', [id, decision, s.uid]);
   if (decision === 'REFUNDED') await q(`UPDATE orders SET payment_status = 'REFUNDED', updated_at = now() WHERE id = $1`, [a!.order_id]);
+  await syncOrder(a!.order_id, `Vendim rimbursimi: ${decision}`, s.uid).catch((e) => console.error('[aff sync]', e.message));
   await logEvent(a!.order_id, decision === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'NOTE', `Rimbursimi: ${decision}${calc.refund != null ? ' · shuma ' + (calc.refund / 100).toFixed(2) + ' ' + a!.currency : ''}`, s.uid);
   revalidatePath('/admin', 'layout');
   back(id, 'ok=decided');

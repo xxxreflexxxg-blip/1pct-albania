@@ -6,6 +6,7 @@ import { one, q } from './db';
 import { logEvent } from './orders';
 import { onPaid } from './telegram';
 import { fulfillOrder } from './accounts';
+import { createCommissions } from './aff/engine';
 
 const API = process.env.WHOP_API_BASE || 'https://api.whop.com/api/v1';
 export const whopEnabled = () => !!(process.env.WHOP_API_KEY || '').trim();
@@ -127,9 +128,64 @@ export async function handleWhopPayment(p: Pay) {
     await logEvent(o.id, 'PAID', `Konfirmuar automatikisht nga Whop (${p.id || 'pagesë'})`, null);
     const acc = await one('SELECT 1 FROM terms_acceptances WHERE order_id = $1', [o.id]);
     if (!acc) await logEvent(o.id, 'NOTE', '⚠️ Pagesa erdhi, por porosia nuk ka pranim të kushteve të shërbimit.', null);
+    await guardAffiliate(o.id, p);
     await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
+    await createCommissions(o.id).catch((e) => console.error('[aff]', e.message));
     await onPaid(o.id, 'Whop (automatikisht)').catch(() => {});
   }
+  return { ok: true };
+}
+
+/**
+ * Mbrojtje për komisionet: (1) nëse Whop raporton vetë një partner/affiliate për këtë pagesë, komisioni ynë shkon në shqyrtim manual
+ * (që të mos paguhet dy herë); (2) nëse shuma e paguar në EUR është më e ulët se çmimi i porosisë (p.sh. kupon), porosia shkon në shqyrtim.
+ */
+async function guardAffiliate(orderId: number, p: Pay & Record<string, unknown>) {
+  const o = await one<{ aff_affiliate_id: number | null; amount_cents: number; currency: string }>('SELECT aff_affiliate_id, amount_cents, currency FROM orders WHERE id = $1', [orderId]);
+  if (!o?.aff_affiliate_id) return;
+  const native = ['affiliate', 'affiliate_id', 'affiliate_user_id', 'referrer', 'referral', 'affiliate_payout'].find((k) => p[k] && typeof p[k] !== 'boolean');
+  let reason: string | null = native ? `Whop raporton edhe affiliate-in e vet (${native}): shmanget komisioni i dyfishtë, kërkohet shqyrtim.` : null;
+  const cur = String(p.currency || '').toLowerCase();
+  const total = typeof p.total === 'number' ? p.total : typeof p.total === 'string' ? Number(p.total) : NaN;
+  if (!reason && cur === o.currency.toLowerCase() && Number.isFinite(total) && Math.round(total * 100) < o.amount_cents - 1)
+    reason = `Shuma e paguar (${total} ${cur.toUpperCase()}) është më e ulët se çmimi i porosisë: kërkohet shqyrtim para komisionit.`;
+  if (reason) await q(`UPDATE orders SET aff_status = 'REVIEW', aff_note = $2 WHERE id = $1 AND aff_status = 'ATTRIBUTED'`, [orderId, reason]);
+}
+
+/** Rimbursim në Whop (refund.created / refund.updated): porosia shënohet e rimbursuar dhe komisionet kthehen në të 3 nivelet. */
+export async function handleWhopRefund(r: Record<string, any>) {
+  const payId = String(r.payment?.id || r.payment_id || (typeof r.payment === 'string' ? r.payment : '') || '');
+  const st = String(r.status || '').toLowerCase();
+  if (!payId) return { ok: false, reason: 'pa id pagese' };
+  const o = await one<{ id: number; number: number; payment_status: string; amount_cents: number }>('SELECT id, number, payment_status, amount_cents FROM orders WHERE payment_ref = $1', [payId]);
+  if (!o) { await q(`INSERT INTO webhook_events (id, source, type, note) VALUES ($1,'whop','refund.unmatched',$2) ON CONFLICT (id) DO NOTHING`, ['refund_' + (r.id || payId), payId]); return { ok: false, reason: 'porosia nuk u gjet' }; }
+  if (['failed', 'canceled', 'cancelled'].includes(st)) { await logEvent(o.id, 'NOTE', `Whop: rimbursimi ${r.id || ''} dështoi/u anulua.`, null); return { ok: true, reason: 'refund failed' }; }
+  const amt = Number(r.amount ?? r.refunded_amount ?? NaN);
+  const partial = Number.isFinite(amt) && Math.round(amt * 100) > 0 && Math.round(amt * 100) < o.amount_cents - 1 && String(r.currency || '').toLowerCase() === 'eur';
+  if (partial) {
+    await logEvent(o.id, 'NOTE', `Whop: rimbursim i pjesshëm ${amt} EUR (${r.id || ''}). Komisionet rillogariten.`, null);
+    const { adjustOrderBase } = await import('./aff/engine');
+    await adjustOrderBase(o.id, o.amount_cents - Math.round(amt * 100), `Rimbursim i pjesshëm Whop ${r.id || ''}`, null).catch(() => {});
+    return { ok: true, reason: 'partial' };
+  }
+  await q(`UPDATE orders SET payment_status = 'REFUNDED', updated_at = now() WHERE id = $1 AND payment_status = 'PAID'`, [o.id]);
+  await logEvent(o.id, 'PAYMENT_REFUNDED', `Whop: rimbursim ${r.id || ''}`, null);
+  const { syncOrder } = await import('./aff/engine');
+  await syncOrder(o.id, `Whop refund ${r.id || ''}`);
+  return { ok: true };
+}
+
+/** Kontestim (chargeback) në Whop: i hapur → ngrirje; humbur → kthim; fituar → rikthim. */
+export async function handleWhopDispute(d: Record<string, any>) {
+  const payId = String(d.payment?.id || d.payment_id || '');
+  const st = String(d.status || '').toLowerCase();
+  if (!payId || !st) return { ok: false, reason: 'të dhëna të mangëta' };
+  const o = await one<{ id: number }>('SELECT id FROM orders WHERE payment_ref = $1', [payId]);
+  if (!o) { await q(`INSERT INTO webhook_events (id, source, type, note) VALUES ($1,'whop','dispute.unmatched',$2) ON CONFLICT (id) DO NOTHING`, ['dispute_' + (d.id || payId) + '_' + st, payId]); return { ok: false, reason: 'porosia nuk u gjet' }; }
+  await q('UPDATE orders SET dispute_status = $2, updated_at = now() WHERE id = $1', [o.id, st]);
+  await logEvent(o.id, 'NOTE', `Whop: kontestim ${d.id || ''} → ${st}`, null);
+  const { syncOrder } = await import('./aff/engine');
+  await syncOrder(o.id, `Whop dispute ${d.id || ''} (${st})`);
   return { ok: true };
 }
 

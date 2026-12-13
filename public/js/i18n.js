@@ -5,6 +5,7 @@
   var lang = 'en';
   try { lang = localStorage.getItem(KEY) === 'sq' ? 'sq' : 'en'; } catch (e) {}
   window.GG_LANG = lang;
+  try { document.cookie = 'gg_lang=' + lang + '; path=/; max-age=31536000; samesite=lax'; } catch (e) {}
   document.documentElement.lang = lang === 'en' ? 'en' : 'sq';
 
   var page = (location.pathname.split('/').pop() || 'index').replace('.html', '') || 'index';

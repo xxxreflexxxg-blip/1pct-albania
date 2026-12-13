@@ -9,6 +9,7 @@ import { logEvent } from '@/lib/orders';
 import { getSettings, setSetting } from '@/lib/settings';
 import { esc, ensureTopic, getOrder, onInstalled, onPaid, summary, tg, tgEnabled, webhookSecret } from '@/lib/telegram';
 import { fulfillOrder, sendActivation, consumeToken } from '@/lib/accounts';
+import { createCommissions, syncOrder } from '@/lib/aff/engine';
 
 export const dynamic = 'force-dynamic';
 
@@ -147,6 +148,7 @@ async function onGroup(m: Msg) {
     await logEvent(o.id, 'PAID', 'Nga Telegram: ' + who, null);
     revalidatePath('/admin', 'layout');
     await fulfillOrder(o.id).catch((e) => console.error('[fulfill]', e.message));
+    await createCommissions(o.id).catch((e) => console.error('[aff]', e.message));
     return onPaid(o.id, who);
   }
   if (cmd === '/instaluar') {

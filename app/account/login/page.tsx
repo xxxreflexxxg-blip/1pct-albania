@@ -26,8 +26,8 @@ export default async function Login(props: { searchParams: Promise<{ err?: strin
         <div><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required /></div>
         <button className="btn btn-red" style={{ minHeight: 46 }}>Sign in</button>
       </form>
-      <div className="acc-help"><a href={`/account/forgot${sp.email ? '?email=' + encodeURIComponent(sp.email) : ''}`}>Forgot password or activation link?</a><a href="/robot">Buy a robot</a></div>
-      <p className="small" style={{ margin: 0 }}>Accounts are created automatically after your first confirmed purchase.</p>
+      <div className="acc-help"><a href={`/account/forgot${sp.email ? '?email=' + encodeURIComponent(sp.email) : ''}`}>Forgot password or activation link?</a><a href={`/account/register?next=${encodeURIComponent(next)}`}>Create account</a></div>
+      <p className="small" style={{ margin: 0 }}>Buying a robot? Your account is created automatically after your first confirmed purchase.</p>
     </AuthCard>
   );
 }

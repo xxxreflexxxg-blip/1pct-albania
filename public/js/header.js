@@ -47,6 +47,21 @@
     acc.style.cssText = 'color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px';
     var cta = nav.querySelector('a.btn');
     nav.insertBefore(acc, cta || null);
+    if (!nav.querySelector('a[href="/affiliate"]') && location.pathname !== '/affiliate') {
+      var af = acc.cloneNode(false);
+      af.href = '/affiliate';
+      af.textContent = (window.GG_LANG || 'en') === 'en' ? 'Affiliate Program' : 'Programi i partnerëve';
+      nav.insertBefore(af, acc);
+    }
+  }
+  // lidhja e programit të partnerëve edhe në fund të çdo faqeje
+  var foot = document.querySelector('footer nav') || document.querySelector('footer.gg-legal > div') || document.querySelector('footer div');
+  if (foot && !foot.querySelector('a[href="/affiliate"]')) {
+    var fa = document.createElement('a');
+    fa.href = '/affiliate'; fa.setAttribute('data-noi18n', '');
+    fa.textContent = (window.GG_LANG || 'en') === 'en' ? 'Affiliate Program' : 'Programi i partnerëve';
+    fa.style.cssText = 'color: #9AA3AE; text-decoration: none';
+    foot.appendChild(fa);
   }
 
   // pa menu (p.sh. faqja e pagesës): vetëm rregullimet e mësipërme

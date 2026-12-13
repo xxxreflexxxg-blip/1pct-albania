@@ -4,8 +4,12 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { one, q } from '@/lib/db';
 import { clearCustomerSession, getCustomer, setCustomerSession } from '@/lib/customer-session';
-import { claimPendingOrders, consumeToken, createToken, findCustomerByEmail, sendReset, sendVerifyEmail, TGLINK_TTL_MIN } from '@/lib/accounts';
+import { claimPendingOrders, consumeToken, createToken, findCustomerByEmail, sendActivation, sendReset, sendVerifyEmail, TGLINK_TTL_MIN } from '@/lib/accounts';
+import { emailEnabled } from '@/lib/terms-notify';
 import { botUsername, tgEnabled } from '@/lib/telegram';
+import { cookies } from 'next/headers';
+import { bindVisitorToCustomer } from '@/lib/aff/engine';
+const bindVid = async (cid: number) => bindVisitorToCustomer((await cookies()).get('gg_vid')?.value || null, cid).catch(() => {});
 
 const DUMMY_HASH = '$2a$12$mFkAIs7wKmcvKJoYmWUgxuJfyTraghrdVQekq9jMWR6.c06/26pC6';
 const ip = async () => ((await headers()).get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
@@ -53,6 +57,7 @@ export async function login(fd: FormData) {
   await q('UPDATE customers SET last_login_at = now() WHERE id = $1', [c!.id]);
   await setCustomerSession(c!);
   await claimPendingOrders(c!.id);
+  await bindVid(c!.id);
   redirect(next);
 }
 
@@ -88,7 +93,9 @@ async function setPasswordWithToken(fd: FormData, purpose: 'ACTIVATE' | 'RESET',
   await q(`UPDATE customer_tokens SET used_at = now() WHERE customer_id = $1 AND purpose IN ('ACTIVATE','RESET') AND used_at IS NULL`, [c!.id]);
   await setCustomerSession(c!);
   await claimPendingOrders(c!.id);
-  redirect(purpose === 'ACTIVATE' ? '/account?welcome=1' : '/account?msg=pw');
+  await bindVid(c!.id);
+  const nx = safeNext(fd.get('next'));
+  redirect(purpose === 'ACTIVATE' ? (nx !== '/account' ? nx : '/account?welcome=1') : '/account?msg=pw');
 }
 export async function activate(fd: FormData) { await setPasswordWithToken(fd, 'ACTIVATE', 'activate'); }
 export async function resetPassword(fd: FormData) { await setPasswordWithToken(fd, 'RESET', 'reset'); }
@@ -141,4 +148,26 @@ export async function verifyEmail(fd: FormData) {
   await q('UPDATE customers SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [t!.customer_id]);
   await claimPendingOrders(t!.customer_id);
   redirect('/account?msg=verified');
+}
+
+/** Regjistrim i hapur (p.sh. për programin e partnerëve): llogaria krijohet vetëm pasi klienti konfirmon email-in me linkun. */
+export async function register(fd: FormData) {
+  const email = String(fd.get('email') || '').trim().toLowerCase();
+  const name = String(fd.get('name') || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  const next = safeNext(fd.get('next'));
+  const lang = fd.get('lang') === 'sq' ? 'sq' : 'en';
+  const back = (err: string) => redirect(`/account/register?err=${err}&next=${enc(next)}&email=${enc(email)}`);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) back('email');
+  if (name.length < 2) back('name');
+  if (!emailEnabled()) back('mail');
+  const key = 'r:' + email;
+  if (await limited(key, 3, 10)) back('wait');
+  await attempt(key, false);
+  const ex = await findCustomerByEmail(email);
+  if (!ex) {
+    const c = await one<{ id: number }>(`INSERT INTO customers (email, name, status, delivery_method, lang) VALUES ($1,$2,'PENDING','EMAIL',$3) ON CONFLICT ((lower(email))) DO NOTHING RETURNING id`, [email, name, lang]);
+    if (c) await sendActivation(c.id, { next, signup: true }).catch((e) => console.error('[register]', (e as Error).message));
+  } else if (ex.status === 'PENDING') await sendActivation(ex.id, { next, signup: true }).catch(() => {});
+  // e njëjta përgjigje edhe kur llogaria ekziston (pa zbuluar cilat email-e janë të regjistruar)
+  redirect(`/account/register?sent=1&next=${enc(next)}`);
 }

@@ -1,5 +1,5 @@
 /** @type {import('next').NextConfig} */
-const pages = ['rezultatet', 'robot', 'pagesa', 'falas', 'terms-of-service'];
+const pages = ['rezultatet', 'robot', 'pagesa', 'falas', 'terms-of-service', 'affiliate'];
 const nextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'postgres'],
   poweredByHeader: false,
@@ -18,6 +18,7 @@ const nextConfig = {
       { source: '/account', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/admin/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/setup', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/affiliate/:path+', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];
   },
   // adresat e vjetra me .html → adresa të pastra (301/308, Google e transferon renditjen)

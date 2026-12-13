@@ -8,6 +8,8 @@ import { NETWORKS, NETWORK_INFO, getSettings, usdtAmount, type Network } from '@
 import { botStartUrl, supportChatUrl, supportUsername } from '@/lib/telegram';
 import { TERMS_VERSION, recordAcceptance } from '@/lib/terms';
 import { getCustomer } from '@/lib/customer-session';
+import { bindOrder } from '@/lib/aff/engine';
+import { cookies } from 'next/headers';
 import { ACCOUNT_EXISTS_MSG, findCustomerByEmail } from '@/lib/accounts';
 import { createCheckout, parsePlanId, whopCompanyId, whopEnabled, type WhopPlan } from '@/lib/whop';
 
@@ -96,6 +98,8 @@ export async function POST(req: Request) {
     }
 
     const o = await createOrder({ robotSlug: b.robot, name: b.name, email: b.email, telegram: b.telegram, mt5Id: b.mt5 ?? null, method: b.method, source: 'WEB', crypto, ip });
+    // atribuimi i partnerit lidhet në server para pagesës (nuk ndikohet nga parametrat e checkout-it)
+    await bindOrder(o.id, (await cookies()).get('gg_vid')?.value || null, me?.id ?? null).catch((e) => console.error('[aff bind]', e.message));
     await q('UPDATE orders SET customer_id = $2, delivery_method = $3, customer_lang = $4, account_status = $5 WHERE id = $1',
       [o.id, me ? me.id : null, me ? null : b.delivery || 'EMAIL', b.lang === 'sq' ? 'sq' : 'en', me ? 'LINKED' : 'GUEST']);
 

@@ -4,5 +4,6 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /setup
 Disallow: /account
+Disallow: /affiliate/
 
 Sitemap: https://www.oneggbot.com/sitemap.xml
