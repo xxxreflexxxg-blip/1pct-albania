@@ -27,5 +27,8 @@ export async function runCleanup(opts: { force?: boolean } = {}) {
   await q(`DELETE FROM login_attempts WHERE created_at < now() - interval '30 days'`);
   await q(`DELETE FROM customer_tokens WHERE (used_at IS NOT NULL OR expires_at < now()) AND created_at < now() - interval '30 days'`);
   await q(`DELETE FROM webhook_events WHERE created_at < now() - interval '30 days' AND type <> 'payment.unmatched'`);
+  // giveaways: sfidat e CAPTCHA-s dhe kufiri i kërkesave (vetëm për mbrojtje, jo të dhëna personale)
+  await q(`DELETE FROM giveaway_challenges WHERE used_at < now() - interval '2 days'`);
+  await q(`DELETE FROM giveaway_hits WHERE created_at < now() - interval '2 days'`);
   return { cancelled: cancelled.length };
 }

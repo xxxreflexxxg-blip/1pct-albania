@@ -535,3 +535,127 @@ CREATE TABLE IF NOT EXISTS aff_recon_runs (
 
 -- v12: gjendja e rimbursimit në Whop (në pritje / i kryer / dështoi), që komisionet të ngrihen dhe jo të kthehen para kohe
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS whop_refund_status TEXT;
+
+-- v13: Giveaways — dhuratat me short. Vetëm shtesa: asgjë ekzistuese nuk ndryshohet.
+CREATE TABLE IF NOT EXISTS giveaways (
+  id                 SERIAL PRIMARY KEY,
+  slug               TEXT NOT NULL UNIQUE,
+  title              TEXT NOT NULL,
+  prize_name         TEXT NOT NULL,
+  prize_description  TEXT NOT NULL DEFAULT '',
+  prize_value_cents  INT NOT NULL DEFAULT 0 CHECK (prize_value_cents >= 0),
+  currency           TEXT NOT NULL DEFAULT 'EUR',
+  rules              TEXT NOT NULL DEFAULT '',
+  privacy_notice     TEXT NOT NULL DEFAULT '',
+  status             TEXT NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','ACTIVE','PAUSED','CLOSED','COMPLETED','ARCHIVED')),
+  published          BOOLEAN NOT NULL DEFAULT FALSE,
+  starts_at          TIMESTAMPTZ,
+  ends_at            TIMESTAMPTZ,
+  show_countdown     BOOLEAN NOT NULL DEFAULT TRUE,
+  require_email_verification BOOLEAN NOT NULL DEFAULT FALSE,
+  claim_days         INT NOT NULL DEFAULT 7 CHECK (claim_days BETWEEN 1 AND 365),
+  next_ticket        INT NOT NULL DEFAULT 1,
+  banner             BYTEA,
+  banner_mime        TEXT,
+  banner_v           INT NOT NULL DEFAULT 0,
+  closed_at          TIMESTAMPTZ,
+  completed_at       TIMESTAMPTZ,
+  archived_at        TIMESTAMPTZ,
+  created_by         INT REFERENCES users(id),
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
+);
+CREATE TABLE IF NOT EXISTS giveaway_entries (
+  id                 SERIAL PRIMARY KEY,
+  giveaway_id        INT NOT NULL REFERENCES giveaways(id) ON DELETE RESTRICT,
+  ticket             INT NOT NULL,
+  full_name          TEXT NOT NULL,
+  email              TEXT NOT NULL,
+  email_norm         TEXT NOT NULL,
+  telegram           TEXT NOT NULL,
+  telegram_norm      TEXT NOT NULL,
+  status             TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('PENDING_VERIFICATION','ACTIVE','DISQUALIFIED')),
+  verify_token_hash  TEXT UNIQUE,
+  verified_at        TIMESTAMPTZ,
+  disqualified_at    TIMESTAMPTZ,
+  disqualified_by    INT REFERENCES users(id),
+  disqualify_reason  TEXT,
+  ip_hash            TEXT,
+  user_agent         TEXT,
+  risk_score         INT NOT NULL DEFAULT 0,
+  risk_flags         JSONB NOT NULL DEFAULT '[]'::jsonb,
+  consent_at         TIMESTAMPTZ NOT NULL,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- një pjesëmarrje për email / Telegram në çdo giveaway (pa dallim shkronjash të mëdha/vogla, pas normalizimit)
+  UNIQUE (giveaway_id, email_norm),
+  UNIQUE (giveaway_id, telegram_norm),
+  UNIQUE (giveaway_id, ticket),
+  CHECK (email_norm = lower(email_norm)),
+  CHECK (telegram_norm = lower(telegram_norm))
+);
+CREATE INDEX IF NOT EXISTS giveaway_entries_g_idx ON giveaway_entries(giveaway_id, status, ticket);
+CREATE INDEX IF NOT EXISTS giveaway_entries_ip_idx ON giveaway_entries(giveaway_id, ip_hash);
+CREATE TABLE IF NOT EXISTS giveaway_draws (
+  id                 SERIAL PRIMARY KEY,
+  giveaway_id        INT NOT NULL REFERENCES giveaways(id) ON DELETE RESTRICT,
+  round              INT NOT NULL,
+  entry_id           INT NOT NULL REFERENCES giveaway_entries(id),
+  ticket             INT NOT NULL,
+  eligible_count     INT NOT NULL CHECK (eligible_count > 0),
+  eligible_ids       JSONB NOT NULL,          -- lista e ngrirë e pjesëmarrësve (sipas biletës) në momentin e shortit
+  eligible_sha256    TEXT NOT NULL,
+  random_index       INT NOT NULL CHECK (random_index >= 0 AND random_index < eligible_count),
+  rng                TEXT NOT NULL,
+  status             TEXT NOT NULL DEFAULT 'WINNER' CHECK (status IN ('WINNER','VOID')),
+  void_cause         TEXT CHECK (void_cause IN ('DISQUALIFIED','UNCLAIMED')),
+  void_reason        TEXT,
+  voided_by          INT REFERENCES users(id),
+  voided_at          TIMESTAMPTZ,
+  claim_status       TEXT NOT NULL DEFAULT 'UNCLAIMED' CHECK (claim_status IN ('UNCLAIMED','CLAIMED','DELIVERED')),
+  claimed_at         TIMESTAMPTZ,
+  delivered_at       TIMESTAMPTZ,
+  drawn_by           INT REFERENCES users(id),
+  drawn_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (giveaway_id, round)
+);
+-- vetëm një fitues i vlefshëm për giveaway (mbron edhe nga dy klikime njëkohësisht)
+CREATE UNIQUE INDEX IF NOT EXISTS giveaway_one_winner_uq ON giveaway_draws(giveaway_id) WHERE status = 'WINNER';
+-- shorti nuk ndryshohet: vetëm statusi (anulim me arsye) dhe dorëzimi i çmimit
+CREATE OR REPLACE FUNCTION giveaway_draw_lock() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'giveaway draws cannot be deleted'; END IF;
+  IF NEW.giveaway_id <> OLD.giveaway_id OR NEW.round <> OLD.round OR NEW.entry_id <> OLD.entry_id OR NEW.ticket <> OLD.ticket
+     OR NEW.eligible_count <> OLD.eligible_count OR NEW.eligible_ids <> OLD.eligible_ids OR NEW.eligible_sha256 <> OLD.eligible_sha256
+     OR NEW.random_index <> OLD.random_index OR NEW.rng <> OLD.rng OR NEW.drawn_at <> OLD.drawn_at OR NEW.drawn_by IS DISTINCT FROM OLD.drawn_by
+     OR (OLD.status = 'VOID' AND NEW.status <> 'VOID') THEN
+    RAISE EXCEPTION 'giveaway draw is immutable';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS giveaway_draw_lock_trg ON giveaway_draws;
+CREATE TRIGGER giveaway_draw_lock_trg BEFORE UPDATE OR DELETE ON giveaway_draws FOR EACH ROW EXECUTE FUNCTION giveaway_draw_lock();
+CREATE TABLE IF NOT EXISTS giveaway_audit (
+  id           BIGSERIAL PRIMARY KEY,
+  giveaway_id  INT REFERENCES giveaways(id),
+  entry_id     INT REFERENCES giveaway_entries(id),
+  user_id      INT REFERENCES users(id),
+  action       TEXT NOT NULL,
+  detail       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS giveaway_audit_g_idx ON giveaway_audit(giveaway_id, created_at);
+DROP TRIGGER IF EXISTS giveaway_audit_immutable_trg ON giveaway_audit;
+CREATE TRIGGER giveaway_audit_immutable_trg BEFORE UPDATE OR DELETE ON giveaway_audit FOR EACH ROW EXECUTE FUNCTION aff_ledger_immutable();
+-- mbrojtja nga spam-i: sfidat e CAPTCHA-s (përdoren një herë) dhe kufiri i kërkesave
+CREATE TABLE IF NOT EXISTS giveaway_challenges (
+  nonce       TEXT PRIMARY KEY,
+  used_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS giveaway_hits (
+  id          BIGSERIAL PRIMARY KEY,
+  ip_hash     TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS giveaway_hits_idx ON giveaway_hits(ip_hash, kind, created_at);

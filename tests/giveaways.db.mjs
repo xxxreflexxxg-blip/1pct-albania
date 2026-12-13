@@ -1,0 +1,13 @@
+import { PGlite } from '/home/claude/work/panel/node_modules/@electric-sql/pglite/dist/index.js';
+const db = new PGlite('/home/claude/work/panel/.data/db');
+const t = async (label, sql, expectErr) => { try { await db.query(sql); console.log(expectErr ? '  ✗ ' : '  ✓ ', label); } catch (e) { console.log(expectErr ? '  ✓ ' : '  ✗ ', label, expectErr ? '(' + e.message.slice(0, 50) + ')' : e.message); } };
+const d = (await db.query(`SELECT id, giveaway_id, entry_id FROM giveaway_draws ORDER BY id LIMIT 1`)).rows[0];
+await t('change winner of a saved draw → blocked', `UPDATE giveaway_draws SET entry_id = entry_id + 1 WHERE id = ${d.id}`, true);
+await t('delete a draw → blocked', `DELETE FROM giveaway_draws WHERE id = ${d.id}`, true);
+await t('second WINNER for the same giveaway → blocked', `INSERT INTO giveaway_draws (giveaway_id, round, entry_id, ticket, eligible_count, eligible_ids, eligible_sha256, random_index, rng) SELECT giveaway_id, 99, entry_id, ticket, 1, '[]', 'x', 0, 'x' FROM giveaway_draws WHERE status='WINNER' LIMIT 1`, true);
+await t('edit audit log → blocked', `UPDATE giveaway_audit SET action = 'X' WHERE id = (SELECT min(id) FROM giveaway_audit)`, true);
+const e = (await db.query(`SELECT giveaway_id, email_norm, telegram_norm FROM giveaway_entries LIMIT 1`)).rows[0];
+await t('duplicate email_norm insert → blocked by DB', `INSERT INTO giveaway_entries (giveaway_id, ticket, full_name, email, email_norm, telegram, telegram_norm, consent_at) VALUES (${e.giveaway_id}, 999999, 'x', 'x', '${e.email_norm}', '@zzzzzz', 'zzzzzz', now())`, true);
+const r = (await db.query(`SELECT g.id, count(e.*)::int n, count(DISTINCT e.ticket)::int u, min(e.ticket) mn, max(e.ticket) mx FROM giveaways g JOIN giveaway_entries e ON e.giveaway_id = g.id GROUP BY g.id ORDER BY g.id DESC LIMIT 1`)).rows[0];
+console.log(r.n === r.u ? '  ✓ ' : '  ✗ ', `tickets unique (${r.n} entries, tickets ${r.mn}–${r.mx})`);
+await db.close();

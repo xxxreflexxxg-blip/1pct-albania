@@ -166,3 +166,13 @@ button[disabled]{opacity:.45;cursor:not-allowed}
   .aff-mobnav a{flex:0 0 auto;padding:8px 12px;border-radius:99px;border:1px solid var(--line2);color:#C6CBD2;font-size:13px;white-space:nowrap}
   .aff-mobnav a.on{border-color:var(--gold);color:#fff;background:#16120A}
 }
+
+/* giveaways (paneli) */
+.gw-draw-btn{position:relative;overflow:hidden;width:100%;min-height:92px;border:0;border-radius:24px;cursor:pointer;color:#1A1204;font:800 clamp(20px,3vw,28px) Sora,sans-serif;letter-spacing:.02em;
+  background:linear-gradient(135deg,#F6D77A,#E9B949 45%,#B98A1F);box-shadow:0 24px 60px -20px #E9B949AA,inset 0 1px 0 #FFF3C4;display:flex;align-items:center;justify-content:center;gap:14px;transition:transform .3s,box-shadow .3s}
+.gw-draw-btn:hover{transform:translateY(-3px);box-shadow:0 30px 70px -18px #E9B949CC,inset 0 1px 0 #FFF3C4}
+.gw-draw-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#FFFFFF88 50%,transparent 70%);transform:translateX(-120%);animation:gwShine 3.2s ease-in-out infinite}
+.gw-draw-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}.gw-draw-btn:disabled::after{display:none}
+@keyframes gwShine{60%,100%{transform:translateX(120%)}}
+.gw-adm-img{width:64px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--line2);background:#0A0D13}
+.gw-win-card{border-color:#5A4718;background:linear-gradient(135deg,#241C0B,#0C1017 60%)}
