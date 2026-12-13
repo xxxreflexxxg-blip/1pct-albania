@@ -38,6 +38,15 @@ if (phase === 'one') {
   ok((await mails()).some((m) => String(m.to).includes(email) && /Refund request received/.test(m.subject)), 'customer receives confirmation email');
   await ap.goto(B + '/admin/terms?q=' + encodeURIComponent(email)); ok(/REQUESTED|KËRKUAR|Kërkuar/i.test(await ap.textContent('body')), 'request recorded automatically in Terms Acceptance with exact time');
   await p.goto(B + `/account/transactions/${n1}`); ok(await p.locator('#refund button:has-text("Request a refund")').count() === 0, 'no second request possible');
+  // admini: pranon me një klik
+  await ap.goto(B + '/admin/terms?q=' + encodeURIComponent(email)); await ap.locator(`tbody tr:has-text("GG-${n1}") a`).first().click(); await waitUrl(ap, /\/admin\/terms\/\d+/);
+  ok(await ap.locator('text=Klienti kërkoi rimbursim').count() === 1, 'admin: simple box "Klienti kërkoi rimbursim" with amount');
+  await ap.screenshot({ path: '/tmp/admin-refund.png', fullPage: true });
+  await ap.click('button:has-text("Prano rimbursimin")'); await waitUrl(ap, /ok=decided/);
+  ok(await ap.locator('text=✓ RIMBURSUAR').count() === 1, 'admin: after one click shows RIMBURSUAR');
+  await ap.goto(B + '/admin/orders?q=' + encodeURIComponent(email)); ok(/Rimbursuar|REFUNDED/i.test(await ap.textContent(`tbody tr:has-text("GG-${n1}")`)), 'sales list shows the sale as Rimbursuar/REFUNDED');
+  await p.goto(B + `/account/transactions/${n1}`); ok(/Refunded/.test(await p.textContent('body')), 'customer sees Refunded');
+  ok((await mails()).some((m) => String(m.to).includes(email) && /refund was processed/.test(m.subject)), 'customer gets "refund processed" email');
   // dy porosi të tjera për testin e skadimit
   const o2 = await order(p, email); await pay(o2.key); const o3 = await order(p, email); await pay(o3.key);
   await notice(email, o2.order.replace('GG-', '')); await notice(email, o3.order.replace('GG-', ''));

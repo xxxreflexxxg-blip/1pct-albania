@@ -126,6 +126,21 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
 
             {owner ? (
               <>
+                {a.refund_type && !['REFUNDED', 'REJECTED'].includes(a.refund_status) && (
+                  <div className="card" style={{ marginTop: 16, border: '1px solid var(--gold, #d4a72c)', display: 'grid', gap: 10 }}>
+                    <strong style={{ fontSize: 16 }}>Klienti kërkoi rimbursim · {c.refund != null ? amt(c.refund, a.currency) : 'shuma me dorë'} për t’u kthyer</strong>
+                    {c.eligible === false ? <p className="alert" style={{ margin: 0 }}>{c.reason}</p> : (
+                      <p className="small" style={{ margin: 0 }}>1) Ktheji klientit <b>{c.refund != null ? amt(c.refund, a.currency) : 'shumën'}</b> {a.paid_by === 'WHOP' ? <>te <a href="https://whop.com/dashboard" target="_blank" rel="noreferrer">Whop → Payments → Refund</a></> : 'nga portofoli yt (USDT)'}. 2) Kliko “Prano rimbursimin”. Shitja shënohet REFUNDED, komisioni i partnerit anulohet dhe klienti njoftohet.</p>)}
+                    <div className="row" style={{ gap: 8 }}>
+                      <form action={decideRefund}>{H('id', a.id)}{H('decision', 'REFUNDED')}<button className="btn btn-red" data-decision="REFUNDED" disabled={c.eligible === false || (c.manual && a.refund_manual_cents == null)}>✓ Prano rimbursimin</button></form>
+                      <form action={decideRefund}>{H('id', a.id)}{H('decision', 'REJECTED')}<button className="btn" data-decision="REJECTED">✕ Refuzo</button></form>
+                    </div>
+                  </div>
+                )}
+                {a.refund_status === 'REFUNDED' && <p style={{ marginTop: 16 }}><span className="b b-green">✓ RIMBURSUAR</span> <span className="small">{a.refund_decided_at ? dtDubai(a.refund_decided_at) : ''}</span></p>}
+                {a.refund_status === 'REJECTED' && <div className="row" style={{ marginTop: 16, gap: 8 }}><span className="b b-red">Refuzuar</span><form action={decideRefund}>{H('id', a.id)}{H('decision', 'REFUNDED')}<button className="btn btn-sm" disabled={c.eligible === false}>Prano gjithsesi</button></form></div>}
+                <details style={{ marginTop: 16 }}>
+                  <summary className="small" style={{ cursor: 'pointer' }}>{a.refund_type ? 'Ndrysho detajet (taksa, defekt, shuma me dorë)' : 'Regjistro me dorë një kërkesë për rimbursim'}</summary>
                 <form action={saveRefund} className="form" style={{ marginTop: 16 }}>
                   {H('id', a.id)}
                   <div><label htmlFor="rt">Lloji i kërkesës</label>
@@ -140,14 +155,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
                   <div style={{ gridColumn: '1 / -1' }}><label htmlFor="rno">Shënime / provat</label><textarea id="rno" name="refund_notes" rows={2} defaultValue={a.refund_notes || ''} /></div>
                   <div style={{ gridColumn: '1 / -1' }} className="row"><button className="btn btn-red">Ruaj kërkesën dhe llogarit</button></div>
                 </form>
-                {a.refund_type && (
-                  <div className="row" style={{ marginTop: 12 }}>
-                    <span className="small">Vendimi:</span>
-                    {([['APPROVED', 'Aprovo', c.eligible === false], ['MANUAL_REVIEW', 'Shqyrtim manual', false], ['REJECTED', 'Refuzo', false], ['REFUNDED', 'Shëno të rimbursuar', c.eligible === false]] as [string, string, boolean][]).map(([d, label, off]) => (
-                      <form key={d} action={decideRefund}>{H('id', a.id)}{H('decision', d)}<button className="btn btn-sm" data-decision={d} disabled={off}>{label}</button></form>
-                    ))}
-                  </div>
-                )}
+                </details>
               </>
             ) : <p className="small" style={{ margin: '12px 0 0' }}>Rimbursimet i menaxhon owner-i.</p>}
           </div>

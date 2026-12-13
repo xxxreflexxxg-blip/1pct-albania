@@ -113,6 +113,14 @@ export async function decideRefund(fd: FormData) {
   if (decision === 'REFUNDED') await q(`UPDATE orders SET payment_status = 'REFUNDED', updated_at = now() WHERE id = $1`, [a!.order_id]);
   await syncOrder(a!.order_id, `Vendim rimbursimi: ${decision}`, s.uid).catch((e) => console.error('[aff sync]', e.message));
   await logEvent(a!.order_id, decision === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'NOTE', `Rimbursimi: ${decision}${calc.refund != null ? ' · shuma ' + (calc.refund / 100).toFixed(2) + ' ' + a!.currency : ''}`, s.uid);
+  if ((decision === 'REFUNDED' || decision === 'REJECTED') && a!.customer_email && emailEnabled()) {
+    const n = `GG-${a!.number}`, money = calc.refund != null ? `${(calc.refund / 100).toFixed(2)} ${a!.currency}` : '';
+    await sendEmail(a!.customer_email, decision === 'REFUNDED' ? `Your refund was processed — order ${n}` : `Update on your refund request — order ${n}`,
+      decision === 'REFUNDED'
+        ? `Hello ${a!.customer_name},\n\nYour refund for order ${n}${money ? ` (${money})` : ''} has been processed to your original payment method. Depending on your bank or wallet it can take a few days to appear.\n\nTheonepercent · 1% Albania`
+        : `Hello ${a!.customer_name},\n\nWe reviewed your refund request for order ${n} and it could not be approved under the Terms of Service. If you think this is a mistake or the robot has a defect, reply to our support on Telegram.\n\nTheonepercent · 1% Albania`).catch(() => {});
+  }
   revalidatePath('/admin', 'layout');
+  revalidatePath('/account', 'layout');
   back(id, 'ok=decided');
 }
