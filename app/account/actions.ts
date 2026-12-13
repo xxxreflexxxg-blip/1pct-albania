@@ -6,6 +6,11 @@ import { one, q } from '@/lib/db';
 import { clearCustomerSession, getCustomer, setCustomerSession } from '@/lib/customer-session';
 import { claimPendingOrders, consumeToken, createToken, findCustomerByEmail, sendActivation, sendReset, sendVerifyEmail, TGLINK_TTL_MIN } from '@/lib/accounts';
 import { emailEnabled, sendEmail } from '@/lib/terms-notify';
+import { refundState } from '@/lib/customer-refund';
+import { refundCalc } from '@/lib/terms';
+import { logEvent } from '@/lib/orders';
+import { notifyOrder } from '@/lib/telegram';
+import { syncOrder } from '@/lib/aff/engine';
 import { siteUrl } from '@/lib/accounts';
 import { botUsername, tgEnabled } from '@/lib/telegram';
 import { cookies } from 'next/headers';
@@ -179,4 +184,48 @@ export async function register(fd: FormData) {
   }
   // e njëjta përgjigje edhe kur llogaria ekziston (pa zbuluar cilat email-e janë të regjistruar)
   redirect(`/account/register?sent=1&next=${enc(next)}`);
+}
+
+/**
+ * Klienti kërkon rimbursim nga llogaria e vet. Afati kontrollohet në server: pas 72 orëve nga njoftimi i instalimit
+ * kërkesa për ndryshim mendjeje nuk pranohet më (edhe nëse dikush e dërgon formularin me dorë).
+ */
+export async function requestRefund(fd: FormData) {
+  const me = await getCustomer(); if (!me) redirect('/account/login');
+  const number = Number(fd.get('number'));
+  const page = `/account/transactions/${number}`;
+  const reason = String(fd.get('reason') || 'CHANGE_OF_MIND');
+  const message = String(fd.get('message') || '').trim().replace(/\s+/g, ' ').slice(0, 1000);
+  if (!fd.get('confirm')) redirect(`${page}?refund=confirm#refund`);
+  if (!['CHANGE_OF_MIND', 'DEFECT', 'NON_DELIVERY'].includes(reason)) redirect(`${page}?refund=invalid#refund`);
+  if (reason !== 'CHANGE_OF_MIND' && message.length < 10) redirect(`${page}?refund=describe#refund`);
+  const o = await one<{ id: number }>('SELECT id FROM orders WHERE number = $1 AND customer_id = $2', [number, me!.id]);
+  if (!o) redirect('/account');
+  const st = await refundState(o!.id, me!.id);
+  if (st.phase === 'REQUESTED' || st.phase === 'DONE') redirect(`${page}?refund=exists#refund`);
+  if (st.phase === 'CLOSED' || st.phase === 'NA' || !st.acc) redirect(`${page}?refund=closed#refund`);
+  const acc = st.acc!;
+  const type = reason !== 'CHANGE_OF_MIND' ? reason : st.phase === 'BEFORE_INSTALL' && !acc.installation_activated_at ? 'BEFORE_WORK' : 'CHANGE_OF_MIND';
+  const now = new Date();
+  const calc = refundCalc({ ...acc, refund_type: type as never, refund_requested_at: now.toISOString() });
+  const status = calc.manual ? 'MANUAL_REVIEW' : calc.eligible === false ? 'INELIGIBLE' : 'REQUESTED';
+  if (status === 'INELIGIBLE') redirect(`${page}?refund=closed#refund`);
+  const label: Record<string, string> = { CHANGE_OF_MIND: 'Ndryshim mendjeje', BEFORE_WORK: 'Anulim para instalimit', DEFECT: 'Defekt', NON_DELIVERY: 'Mosdorëzim' };
+  // vetëm një kërkesë: përditësimi bëhet vetëm nëse ende s'ka kërkesë (mbron nga klikimet e dyfishta)
+  const upd = await one<{ id: number }>(`UPDATE terms_acceptances SET refund_type = $2, refund_requested_at = $3, refund_status = $4,
+      refund_notes = concat_ws(E'\\n', refund_notes, $5::text), updated_at = now() WHERE id = $1 AND refund_status = 'NONE' RETURNING id`,
+    [acc.id, type, now.toISOString(), status, `Kërkesë nga klienti në llogari (${label[type]})${message ? ': ' + message : ''}`]);
+  if (!upd) redirect(`${page}?refund=exists#refund`);
+  await logEvent(o!.id, 'NOTE', `Klienti kërkoi rimbursim nga llogaria (${label[type]}) · statusi: ${status}`, null);
+  await syncOrder(o!.id, `Kërkesë rimbursimi nga klienti (${status})`).catch(() => {});
+  const eur = (c: number | null) => (c == null ? '—' : '€' + (c / 100).toFixed(2));
+  await notifyOrder(o!.id, null,
+    `💸 <b>Kërkesë rimbursimi</b> nga klienti · #GG-${number}\nLloji: ${label[type]}\nShuma për t'u kthyer: ${calc.manual ? 'shqyrtim manual' : eur(calc.refund)}\n${message ? 'Mesazhi: ' + message.replace(/[<>&]/g, '') + '\n' : ''}Shqyrtoje te Paneli → Terms Acceptance.`).catch(() => {});
+  if (emailEnabled()) {
+    const sq = me!.lang === 'sq';
+    await sendEmail(me!.email, sq ? `Kërkesa për rimbursim u mor — porosia GG-${number}` : `Refund request received — order GG-${number}`,
+      sq ? `Përshëndetje ${me!.name},\n\nE morëm kërkesën tënde për rimbursim për porosinë GG-${number} më ${now.toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} (Dubai). Kjo është ora që vlen për afatin.\n\n${calc.manual ? 'Ekipi ynë do ta shqyrtojë dhe do të të kontaktojë.' : `Shuma e parashikuar për t'u kthyer: ${eur(calc.refund)}.`} Pas aprovimit, paratë kthehen në mënyrën fillestare të pagesës.\n\nTheonepercent · 1% Albania`
+         : `Hello ${me!.name},\n\nWe received your refund request for order GG-${number} on ${now.toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} (Dubai time). This time is what counts for the refund period.\n\n${calc.manual ? 'Our team will review it and contact you.' : `Expected refund amount: ${eur(calc.refund)}.`} Once approved, the money is returned to your original payment method.\n\nTheonepercent · 1% Albania`).catch(() => {});
+  }
+  redirect(`${page}?refund=sent#refund`);
 }

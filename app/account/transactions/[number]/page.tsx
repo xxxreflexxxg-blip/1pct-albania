@@ -1,9 +1,13 @@
 import { notFound, redirect } from 'next/navigation';
 import { getCustomer } from '@/lib/customer-session';
+import { refundState } from '@/lib/customer-refund';
+import { requestRefund } from '../../actions';
+import { RefundCountdown, RefundForm } from '../../refund-box';
 import { customerOrder, INSTALL_UI, methodLabel, money, purchaseStatus, refundedAmount, STATUS_UI, when } from '@/lib/customer-data';
 
-export default async function TxDetail(props: { params: Promise<{ number: string }> }) {
+export default async function TxDetail(props: { params: Promise<{ number: string }>; searchParams: Promise<{ refund?: string }> }) {
   const { number } = await props.params;
+  const sp = await props.searchParams;
   const me = await getCustomer();
   if (!me) redirect(`/account/login?next=${encodeURIComponent('/account/transactions/' + number)}`);
   const n = Number(number);
@@ -51,7 +55,34 @@ export default async function TxDetail(props: { params: Promise<{ number: string
           {st === 'FAILED' && <p className="small">The last payment attempt failed and no money was taken. You can place the order again from <a href="/pagesa">checkout</a>.</p>}
         </section>
       </div>
+      <RefundSection orderId={o.id} number={o.number} customerId={me.id} flash={sp.refund} />
       <p className="small" style={{ marginTop: 24 }}>Questions about this order? Contact support and mention <b className="mono">#GG-{o.number}</b>. See the <a href="/terms-of-service">Terms of Service & Refund Policy</a>.</p>
     </main>
   );
+}
+
+const FLASH: Record<string, [string, 'ok' | 'alert']> = {
+  sent: ['Your refund request was received. We sent you a confirmation by email and our team will process it.', 'ok'],
+  closed: ['The 72-hour refund period has ended, so a change-of-mind refund is no longer possible. For defects, contact support.', 'alert'],
+  exists: ['A refund request for this order already exists.', 'alert'], confirm: ['Please tick the confirmation box.', 'alert'],
+  describe: ['Please describe the problem (at least 10 characters).', 'alert'], invalid: ['Invalid request.', 'alert'],
+};
+const STATUS_TXT: Record<string, string> = { REQUESTED: 'Received — being processed', MANUAL_REVIEW: 'Under review by our team', APPROVED: 'Approved — refund on its way', REJECTED: 'Not approved', INELIGIBLE: 'Not eligible (outside the refund period)', REFUNDED: 'Refunded' };
+
+async function RefundSection({ orderId, number, customerId, flash }: { orderId: number; number: number; customerId: number; flash?: string }) {
+  const st = await refundState(orderId, customerId);
+  if (st.phase === 'NA') return flash && FLASH[flash] ? <div className={FLASH[flash][1]} id="refund">{FLASH[flash][0]}</div> : null;
+  const f = flash && FLASH[flash];
+  const dubai = (v: string) => new Date(v).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' (Dubai)';
+  return (<section className="card acc-sec" id="refund" style={{ display: 'grid', gap: 12 }}>
+    <div className="acc-h" style={{ marginBottom: 0 }}><h2 style={{ fontSize: 18 }}>Refund</h2>{st.phase === 'OPEN' && st.deadline && <RefundCountdown deadline={st.deadline} />}</div>
+    {f && <div className={f[1]} style={{ margin: 0 }}>{f[0]}</div>}
+    {st.phase === 'BEFORE_INSTALL' && <p className="small" style={{ margin: 0 }}>Your 72-hour refund period starts when we confirm in writing that your robot is installed and activated. You can already request a refund now (before installation the full amount is refunded).</p>}
+    {st.phase === 'OPEN' && st.deadline && <p className="small" style={{ margin: 0 }}>You can request a change-of-mind refund until <b>{dubai(st.deadline)}</b>. After installation a 20% installation and service fee may be deducted (estimated refund: <b>€{((st.refundCents ?? 0) / 100).toFixed(2)}</b>).</p>}
+    {st.phase === 'CLOSED' && st.deadline && <p className="small" style={{ margin: 0 }}>The refund period ended on {dubai(st.deadline)}.</p>}
+    {(st.phase === 'BEFORE_INSTALL' || st.phase === 'OPEN' || st.phase === 'CLOSED') && <RefundForm number={number} deadline={st.phase === 'BEFORE_INSTALL' ? null : st.deadline} action={requestRefund} />}
+    {st.phase === 'REQUESTED' && <div><span className={`b ${st.status === 'REJECTED' || st.status === 'INELIGIBLE' ? 'b-red' : st.status === 'REFUNDED' ? 'b-green' : 'b-gold'}`}>{STATUS_TXT[st.status || ''] || st.status}</span>
+      {st.requestedAt && <p className="small" style={{ marginBottom: 0 }}>Requested on {dubai(st.requestedAt)}. The time of your request is what counts for the refund period.</p>}</div>}
+    {st.phase === 'DONE' && <div><span className="b b-green">Refunded</span></div>}
+  </section>);
 }

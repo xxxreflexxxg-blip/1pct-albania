@@ -6,6 +6,7 @@ import { emailEnabled } from '@/lib/terms-notify';
 import { customerOrders, INSTALL_UI, money, STATUS_UI, transactions, when } from '@/lib/customer-data';
 import { changePassword, connectTelegram, requestVerify, updateName } from './actions';
 import { PasswordFields, PW_ERR } from './ui';
+import { RefundCountdown } from './refund-box';
 
 const MSG: Record<string, [string, 'ok' | 'alert']> = {
   pw: ['Your password was updated. Other devices have been signed out.', 'ok'], name: ['Your name was updated.', 'ok'],
@@ -48,12 +49,14 @@ export default async function Dashboard(props: { searchParams: Promise<{ msg?: s
         <h2>My robots & access</h2>
         {owned.length === 0 && <div className="card small">No active robots yet. {pendingOrders.length ? 'Your access appears here as soon as your payment is confirmed.' : <a href="/robot">Explore the collection →</a>}</div>}
         {owned.map((o) => (
-          <a key={o.id} href={`/account/transactions/${o.number}`} className="acc-bot" style={{ color: 'inherit' }}>
+          <a key={o.id} href={`/account/transactions/${o.number}#refund`} className="acc-bot" style={{ color: 'inherit' }}>
             <span className="acc-ic">GG</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="nm">{o.robot}</div>
               <div className="small">Order #GG-{o.number} · purchased {when(o.paid_at)}{o.mt5_id ? ` · MT5 ${o.mt5_id}` : ''}</div>
               <span className={`b ${o.install_status === 'DONE' ? 'b-green' : 'b-blue'}`} style={{ marginTop: 8 }}>{o.activation_notified_at ? 'Active' : INSTALL_UI[o.install_status]}</span>
+              {o.activation_notified_at && (o.refund_status ?? 'NONE') === 'NONE' && Date.now() < new Date(o.activation_notified_at).getTime() + 72 * 3600_000 &&
+                <span className="small" style={{ marginLeft: 8 }}>Refund period: <RefundCountdown deadline={new Date(new Date(o.activation_notified_at).getTime() + 72 * 3600_000).toISOString()} compact /> · <u>Request a refund</u></span>}
             </div>
           </a>
         ))}
