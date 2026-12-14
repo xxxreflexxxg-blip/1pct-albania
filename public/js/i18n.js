@@ -422,6 +422,55 @@
     });
     if (host) host.appendChild(box);
     else { box.style.position = 'fixed'; box.style.top = '12px'; box.style.right = '12px'; box.style.zIndex = '50'; document.body.appendChild(box); }
+    if (host) addCompactSwitcher(host, box);
+  }
+
+  // --- në telefon: një zgjedhës kompakt (gjuha aktuale ▾) në vend të dy flamujve ---
+  function addCompactSwitcher(host, flags) {
+    if (document.getElementById('gg-lang-m')) return;
+    var opts = [['en', 'img/flag-us.svg', 'English', 'EN'], ['sq', 'img/flag-al.svg', 'Shqip', 'SQ']];
+    var cur = opts[lang === 'en' ? 0 : 1];
+    var st = document.createElement('style');
+    st.textContent = '#gg-lang-m{display:none;position:relative;flex-shrink:0}' +
+      '#gg-lang-m > button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border:0;background:transparent;color:#0A1F44;font:600 13px Inter,system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;border-radius:12px}' +
+      '#gg-lang-m > button:focus-visible{outline:2px solid #1E5EFF;outline-offset:2px}' +
+      '#gg-lang-m img{display:block;width:20px;height:14px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px #0A1F4422}' +
+      '#gg-lang-m .chev{width:7px;height:7px;border-right:1.6px solid #566684;border-bottom:1.6px solid #566684;transform:rotate(45deg) translate(-1px,-1px);transition:transform .2s}' +
+      '#gg-lang-m[data-open] .chev{transform:rotate(-135deg) translate(-1px,-1px)}' +
+      '#gg-lang-m ul{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:150px;margin:0;padding:6px;list-style:none;border-radius:16px;background:#FFFFFF;box-shadow:0 18px 50px -18px #0A1F4466,0 0 0 1px #0A1F440F;display:none}' +
+      '#gg-lang-m[data-open] ul{display:block}' +
+      '#gg-lang-m li button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:#0A1F44;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}' +
+      '#gg-lang-m li button[aria-current="true"]{background:#EEF3FC;font-weight:600}' +
+      '@media (max-width:640px){#gg-lang{display:none!important}#gg-lang-m{display:inline-flex}}';
+    document.head.appendChild(st);
+    var wrap = document.createElement('div');
+    wrap.id = 'gg-lang-m'; wrap.setAttribute('data-noi18n', '');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', (lang === 'en' ? 'Language: ' : 'Gjuha: ') + cur[2]);
+    btn.innerHTML = '<img src="/' + cur[1] + '" alt="" width="20" height="14"><span>' + cur[3] + '</span><span class="chev" aria-hidden="true"></span>';
+    var ul = document.createElement('ul');
+    opts.forEach(function (o) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-current', o[0] === lang ? 'true' : 'false');
+      b.innerHTML = '<img src="/' + o[1] + '" alt="" width="20" height="14"><span>' + o[2] + '</span>';
+      b.addEventListener('click', function () {
+        if (lang === o[0]) { close(); return; }
+        try { localStorage.setItem(KEY, o[0]); } catch (e) {}
+        location.reload();
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    function close() { wrap.removeAttribute('data-open'); btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (wrap.hasAttribute('data-open')) close(); else { wrap.setAttribute('data-open', ''); btn.setAttribute('aria-expanded', 'true'); }
+    });
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    wrap.appendChild(btn); wrap.appendChild(ul);
+    host.insertBefore(wrap, flags);
   }
 
   function start() {

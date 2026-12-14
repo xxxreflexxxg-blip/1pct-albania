@@ -1,6 +1,6 @@
 /* 1% Albania — header responsive: në ekrane të vogla menuja kthehet në buton (hamburger) me dropdown. */
 (function () {
-  var BP = 900; // nën këtë gjerësi shfaqet menuja me buton
+  var BP = 1240; // nën këtë gjerësi shfaqet menuja me buton (tabletët përfshirë)
   var row = document.querySelector('header > div');
   if (!row) return;
   var nav = row.querySelector(':scope > nav');
@@ -25,7 +25,7 @@
     '  header > div{flex-wrap:nowrap!important;position:relative;gap:10px!important}',
     '  header > div > nav{display:none!important}',
     '  #gg-menu-btn{display:inline-flex}',
-    '  header > div > #gg-lang{margin-left:auto}',
+    '  header > div > #gg-lang, header > div > #gg-lang-m{margin-left:auto}',
     '  header > div > a{min-width:0;flex-shrink:1}',
     '}',
     '@media (min-width:' + (BP + 1) + 'px){#gg-dd{display:none}}',
@@ -37,6 +37,71 @@
     '@media (max-width:600px){header > div > a > span:last-child > span.mono{display:none!important}header > div > a img{max-width:100%}}',
     // telefonat më të ngushtë (≈320px): logo më kompakte, pa nëntitull
     '@media (max-width:360px){header{padding-left:10px!important;padding-right:10px!important}header > div{gap:8px!important}header > div > a{gap:8px!important}header > div > a > span:first-child{width:38px!important;height:38px!important;font-size:14px!important;border-radius:12px!important}header > div > a > span:last-child > span:first-child{letter-spacing:2.5px!important;font-size:14px!important}header > div > a > span:last-child > span:last-child{display:none}#gg-menu-btn{width:38px;height:38px}}',
+    // rrjeta edhe në kompjuter pak më e lehtë
+    '[aria-hidden="true"][style*="linear-gradient(90deg"][style*="background-size"]{opacity:.6}',
+    // ───────── HERO: madhësitë për kompjuter / tablet / telefon (tipografi fluide) ─────────
+    'h1.disp[style*="clamp("], .af > section:first-child h1{font-weight:800!important;letter-spacing:-0.045em!important;text-wrap:balance;margin-bottom:24px!important;max-width:none}',
+    // vetëm titujt me 4 rreshta të detyruar (faqja kryesore) rrjedhin lirshëm → 3 rreshta në kompjuter
+    'h1.disp[style*="clamp("]:has(br ~ br) br{display:none}',
+    'h1.disp[style*="clamp("] + p, .af > section:first-child .lead{line-height:1.65!important;max-width:520px!important;margin-top:0!important}',
+    'p.mono:has(+ h1.disp), .af > section:first-child .kick{letter-spacing:1.5px!important}',
+    'h1.disp ~ div:has(> a.btn) > a.btn, .af > section:first-child .cta > .btn{justify-content:center}',
+    'section > .wrap:has(h1.disp[style*="clamp("]), .af > section:first-child > .wrap{max-width:1320px!important;margin-inline:auto!important}',
+    'section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)) > :nth-child(2){width:100%;max-width:520px;margin-inline:auto}',
+    '.af > section:first-child{padding-top:0!important}',
+    // kompjuter (>1024px): titulli 68–80px në 3 rreshta, dy kolona të balancuara
+    '@media (min-width:1025px){',
+    '  h1.disp[style*="clamp("], .af > section:first-child h1{font-size:clamp(68px,5.2vw,80px)!important;line-height:1.05!important}',
+    '  h1.disp[style*="clamp("] + p, .af > section:first-child .lead{font-size:18px!important}',
+    '  p.mono:has(+ h1.disp), .af > section:first-child .kick{font-size:12px!important}',
+    '  h1.disp ~ div:has(> a.btn) > a.btn, .af > section:first-child .cta > .btn{min-height:52px!important}',
+    '  section > .wrap:has(h1.disp[style*="clamp("]), .af > section:first-child > .wrap{padding:64px 32px!important}',
+    '  section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){display:grid!important;grid-template-columns:1.15fr 1fr;align-items:center;gap:48px!important}',
+    '  h1.disp ~ div[style*="repeat(3"]{margin-top:48px!important}',
+    '}',
+    // tablet (641–1024px)
+    '@media (min-width:641px) and (max-width:1024px){',
+    '  h1.disp[style*="clamp("], .af > section:first-child h1{font-size:clamp(52px,6.4vw,60px)!important;line-height:1.05!important}',
+    '  h1.disp[style*="clamp("] + p, .af > section:first-child .lead{font-size:17px!important}',
+    '  p.mono:has(+ h1.disp), .af > section:first-child .kick{font-size:11px!important}',
+    '  h1.disp ~ div:has(> a.btn) > a.btn, .af > section:first-child .cta > .btn{min-height:50px!important}',
+    '  section > .wrap:has(h1.disp[style*="clamp("]), .af > section:first-child > .wrap{padding:48px 32px!important}',
+    '  h1.disp ~ div[style*="repeat(3"]{margin-top:32px!important}',
+    '}',
+    '@media (min-width:901px) and (max-width:1024px){ section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){display:grid!important;grid-template-columns:1.15fr 1fr;align-items:center;gap:32px!important} }',
+    '@media (max-width:900px){ section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){display:grid!important;grid-template-columns:1fr;gap:32px!important} }',
+    // telefon (≤640px)
+    '@media (max-width:640px){',
+    '  h1.disp[style*="clamp("], .af > section:first-child h1{font-size:clamp(36px,10.5vw,44px)!important;line-height:1.1!important}',
+    '  h1.disp[style*="clamp("] + p, .af > section:first-child .lead{font-size:16px!important}',
+    '  p.mono:has(+ h1.disp), .af > section:first-child .kick{font-size:10px!important;letter-spacing:1.1px!important;padding:7px 12px 7px 10px!important}',
+    '  h1.disp ~ div:has(> a.btn), .af > section:first-child .cta{display:grid!important;grid-template-columns:1fr;gap:10px!important}',
+    '  h1.disp ~ div:has(> a.btn) > a.btn, .af > section:first-child .cta > .btn{width:100%;min-height:52px!important}',
+    '  section > .wrap:has(h1.disp[style*="clamp("]), .af > section:first-child > .wrap{padding:32px 24px!important}',
+    '  section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){gap:24px!important}',
+    '  h1.disp ~ div[style*="repeat(3"]{margin-top:24px!important}',
+    '}',
+    // ───────── versioni për telefon (≤640px): tipografia, hapësirat, CTA, navigimi ─────────
+    '@media (max-width:640px){',
+    // hapësira anësore 24px
+    '  .wrap{padding-left:24px!important;padding-right:24px!important}',
+    '  header{padding-left:12px!important;padding-right:12px!important}',
+    // navbar: sticky me blur të lehtë, logo ~15% më e vogël
+    '  header > div{-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);background:#FFFFFFD9!important}',
+    '  header > div > a img[src*="logo-mark"]{height:30px!important}',
+    '  header > div > a img[src*="logo-word"]{height:11px!important}',
+    '  header > div > a{gap:9px!important}',
+    // butoni i menusë: të paktën 44 × 44
+    '  #gg-menu-btn{width:44px!important;height:44px!important;min-width:44px}',
+    // statistikat poshtë butonave (faqja kryesore): numrat brenda kutive
+    '  h1.disp ~ div[style*="repeat(3"] > div{padding:14px 10px!important}',
+    '  h1.disp ~ div[style*="repeat(3"] p.disp{font-size:clamp(17px,5.4vw,21px)!important;white-space:nowrap}',
+    // zgjedhja e periudhës (Rezultatet): 3 butona të barabartë në një rresht
+    '  [role="group"]:has(> .tab:nth-of-type(3):last-of-type){display:grid!important;grid-template-columns:repeat(3,1fr);width:100%;border-radius:18px!important}',
+    '  [role="group"]:has(> .tab:nth-of-type(3):last-of-type) > .tab{padding:11px 4px!important;font-size:13px!important;text-align:center;white-space:nowrap;border-radius:14px!important}',
+    // rrjeta e sfondit më e zbehtë
+    '  [aria-hidden="true"][style*="linear-gradient(90deg"][style*="background-size"]{opacity:.3}',
+    '}',
   ].join('\n');
   document.head.appendChild(css);
 
