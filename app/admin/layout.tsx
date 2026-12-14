@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   icons: { icon: '/favicon.svg', apple: '/admin-apple-touch-icon.png' },
   formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: '#080B10', viewportFit: 'cover', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#F6F9FE', viewportFit: 'cover', width: 'device-width', initialScale: 1 };
 
 export default function AdminRoot({ children }: { children: React.ReactNode }) {
   return <>{children}<AdminPwa /></>;

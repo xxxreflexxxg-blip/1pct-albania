@@ -13,7 +13,7 @@ export default async function Reset(props: { searchParams: Promise<{ token?: str
      WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND u.active`, [createHash('sha256').update(sp.token).digest('hex')]));
   const bad = sp.err === 'invalid' || !valid;
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #D9262F22, transparent 60%), #05070A' }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #1E5EFF22, transparent 60%), #FFFFFF' }}>
       <form action={resetStaffPassword} className="card" style={{ width: '100%', maxWidth: 400, padding: 32, display: 'grid', gap: 16 }}>
         <div className="row" style={{ gap: 12, marginBottom: 6 }}><span className="logo">1%</span><div><h1 style={{ fontSize: 20 }}>Fjalëkalim i ri</h1><div className="small mono">1% ALBANIA · PANELI</div></div></div>
         {bad ? (<>

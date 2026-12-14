@@ -217,7 +217,7 @@ async function Ranks({ affId, t }: { affId: number; t: TDict }) {
       {ach.map((x) => <div key={x.key} className={`aff-ach ${x.done ? 'on' : ''}`}><span className="dot">{x.done ? '✓' : ''}</span>{x.label}</div>)}</div></section>
     {r.cfg.leaderboardEnabled && <section className="aff-sec"><h2>{t.leaderboard} · {new Date().toISOString().slice(0, 7)}</h2>
       {lb.length === 0 ? <div className="aff-empty">{t.none}</div> : <div className="tblwrap"><table className="tbl"><thead><tr><th>#</th><th>Partner</th><th>{t.rank}</th><th>{t.sales}</th><th>{t.revenue}</th></tr></thead>
-        <tbody>{lb.map((x, i) => <tr key={x.id} style={x.id === affId ? { background: '#16120A' } : undefined}><td>{i + 1}</td><td><b>{x.public_name}</b></td><td><RankBadge rank={x.rank} /></td><td>{x.sales}</td><td className="mono">{eur(x.revenue)}</td></tr>)}</tbody></table></div>}
+        <tbody>{lb.map((x, i) => <tr key={x.id} style={x.id === affId ? { background: '#E9F5FE' } : undefined}><td>{i + 1}</td><td><b>{x.public_name}</b></td><td><RankBadge rank={x.rank} /></td><td>{x.sales}</td><td className="mono">{eur(x.revenue)}</td></tr>)}</tbody></table></div>}
       <p className="small">Only partners who opted in are listed. Ranked by verified personal retail sales.</p></section>}
     <section className="aff-sec"><h2>{t.rank_history}</h2><div className="tblwrap"><table className="tbl"><tbody>{r.history.map((h, i) => <tr key={i}><td>{d(h.created_at)}</td><td>{h.from_rank || '—'} → <b>{h.to_rank}</b></td><td className="mono">{pct(h.rate_bps)}</td><td className="small">{h.basis}</td></tr>)}</tbody></table></div></section>
     <section className="aff-sec small">{RANKS.map((k) => { const x = r.cfg.ranks.find((y) => y.rank === k)!; return <span key={k} style={{ marginRight: 14 }}><RankBadge rank={k} /> {x.minQualified}+ / {x.minPersonalSales}+ · {pct(x.rateBps)}</span>; })}</section>
@@ -233,7 +233,7 @@ async function Analytics({ affId, sp, t }: { affId: number; sp: SP; t: TDict }) 
   return (<>
     <DateRange sp={sp} t={t} tab="analytics" />
     <div className="aff-kpis">{k(t.clicks, String(a.clicks.clicks))}{k(t.visitors, String(a.clicks.visitors))}{k(t.conversion, conv.toFixed(1) + '%')}{k(t.revenue, eur(a.orders.revenue))}{k(t.refund_rate, refund.toFixed(1) + '%')}</div>
-    <section className="aff-sec card"><h2 style={{ fontSize: 17 }}>{t.clicks}</h2><BarChart data={a.clicksDaily.map((x) => ({ label: x.bucket, value: x.n }))} fmt={(v) => String(v)} color="#8EC2FF" empty={t.none} /></section>
+    <section className="aff-sec card"><h2 style={{ fontSize: 17 }}>{t.clicks}</h2><BarChart data={a.clicksDaily.map((x) => ({ label: x.bucket, value: x.n }))} fmt={(v) => String(v)} color="#1E5EFF" empty={t.none} /></section>
     <div className="acc-grid aff-sec">
       <section className="card"><h2 style={{ fontSize: 17, marginBottom: 10 }}>{t.product_perf}</h2>{a.products.length === 0 ? <div className="aff-empty">{t.none}</div> :
         <table className="tbl"><tbody>{a.products.map((p) => <tr key={p.name}><td>{p.name}</td><td>{p.sales} {t.sales.toLowerCase()}</td><td className="mono">{eur(p.revenue)}</td><td className="mono" style={{ color: 'var(--gold)' }}>{eur(p.earned)}</td></tr>)}</tbody></table>}</section>
@@ -257,7 +257,7 @@ async function Wallet({ affId, sp, t }: { affId: number; sp: SP; t: TDict }) {
     <section className="aff-sec"><h2>{t.ledger}</h2>
       <DateRange sp={sp} t={t} tab="wallet" extra={<a className="btn" href={`/affiliate/export?type=ledger&from=${r.from}&to=${r.to}`}>{t.download_csv}</a>} />
       {rows.length === 0 ? <div className="aff-empty">{t.none}</div> : <div className="tblwrap"><table className="tbl"><thead><tr><th>Date</th><th>Balance</th><th>Amount</th><th>Description</th></tr></thead>
-        <tbody>{rows.map((x, i) => <tr key={i}><td className="mono" style={{ whiteSpace: 'nowrap' }}>{d(x.created_at)}</td><td>{x.account.split(':')[2]}</td><td className="mono" style={{ color: x.amount_cents < 0 ? '#FF8A90' : 'var(--green)' }}>{eur(x.amount_cents)}</td><td className="small">{x.memo}</td></tr>)}</tbody></table></div>}
+        <tbody>{rows.map((x, i) => <tr key={i}><td className="mono" style={{ whiteSpace: 'nowrap' }}>{d(x.created_at)}</td><td>{x.account.split(':')[2]}</td><td className="mono" style={{ color: x.amount_cents < 0 ? '#C62833' : 'var(--green)' }}>{eur(x.amount_cents)}</td><td className="small">{x.memo}</td></tr>)}</tbody></table></div>}
     </section>
   </>);
 }
@@ -304,8 +304,8 @@ async function Marketing({ lang, t, link }: { lang: string; t: TDict; link: stri
     <div className="aff-sec" style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
       {list.map((m, i) => (<section key={i} className="card" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
         <div className="small mono">{m.kind}</div><b>{m.title}</b>
-        {m.url && (/\.(png|jpe?g|svg|webp)$/i.test(m.url) ? <img src={m.url} alt={m.title} style={{ width: '100%', maxHeight: 200, objectFit: 'contain', background: '#06080C', borderRadius: 12 }} /> : null)}
-        {m.body && <pre style={{ whiteSpace: 'pre-wrap', margin: 0, font: '13px/1.55 Inter,sans-serif', color: '#C6CBD2' }}>{fill(m.body)}</pre>}
+        {m.url && (/\.(png|jpe?g|svg|webp)$/i.test(m.url) ? <img src={m.url} alt={m.title} style={{ width: '100%', maxHeight: 200, objectFit: 'contain', background: '#F6F9FE', borderRadius: 12 }} /> : null)}
+        {m.body && <pre style={{ whiteSpace: 'pre-wrap', margin: 0, font: '13px/1.55 Inter,sans-serif', color: '#2B3A57' }}>{fill(m.body)}</pre>}
         <div className="row" style={{ gap: 8 }}>{m.body && <CopyButton text={fill(m.body)} label={t.copy} done={t.copied} />}{m.url && <a className="btn btn-sm" href={m.url} download target="_blank" rel="noopener">Download</a>}</div>
       </section>))}
     </div>

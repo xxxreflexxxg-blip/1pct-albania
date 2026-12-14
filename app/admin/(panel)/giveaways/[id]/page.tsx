@@ -113,7 +113,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
         <p className="small" style={{ margin: '6px 0 0' }}>Shorti {dtDubai(winner.drawn_at)} nga {winner.eligible_count.toLocaleString('en')} pjesëmarrës · dhuratat merren deri më {dtDubai(claimDue)}</p>
         <div style={{ display: 'grid', gap: 10, marginTop: 14 }} data-winners>
           {winners.map((w) => (
-            <div key={w.id} style={{ padding: 14, borderRadius: 16, background: '#0B0F15', border: '1px solid var(--line2)' }} data-winner={w.slot}>
+            <div key={w.id} style={{ padding: 14, borderRadius: 16, background: '#FFFFFF', border: '1px solid var(--line2)' }} data-winner={w.slot}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <div><div className="small" style={{ color: 'var(--gold)', fontWeight: 600 }}>🎁 {w.prize}</div>
                   <div style={{ font: '700 19px Sora' }}>{w.full_name} <span className="mono small" style={{ color: 'var(--gold)' }}>{ticketStr(w.ticket)}</span></div>
@@ -150,7 +150,7 @@ export default async function GiveawayAdmin(props: { params: Promise<{ id: strin
         <td><div style={{ fontWeight: 600 }}>{e.full_name}{(e.risk_flags.length > 0 || e.same_net > 2) && e.status !== 'DISQUALIFIED' && <span title={[...e.risk_flags.map((x) => FLAG_UI[x] || x), e.same_net > 1 ? `${e.same_net} nga i njëjti rrjet` : ''].filter(Boolean).join(' · ')} style={{ marginLeft: 6, cursor: 'help' }}>⚠️</span>}</div>
           <div className="small mono">{e.email}</div>
           {e.status === 'PENDING_VERIFICATION' && <span className="b b-gold">pa konfirmuar email</span>}
-          {e.status === 'DISQUALIFIED' && <div className="small" style={{ color: '#FF8A90' }}>Skualifikuar: {e.disqualify_reason}</div>}
+          {e.status === 'DISQUALIFIED' && <div className="small" style={{ color: '#C62833' }}>Skualifikuar: {e.disqualify_reason}</div>}
           {(e.risk_flags.length > 0 || e.same_net > 2) && e.status !== 'DISQUALIFIED' && <div className="small">{[...e.risk_flags.map((x) => FLAG_UI[x] || x), e.same_net > 1 ? `${e.same_net} nga i njëjti rrjet` : ''].filter(Boolean).join(' · ')}</div>}</td>
         <td className="mono"><a href={`https://t.me/${e.telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-block', padding: '6px 0' }}>{e.telegram}</a></td>
         <td className="small">{dtDubai(e.created_at)}</td>

@@ -39,7 +39,7 @@ export default async function Results(props: { searchParams: Promise<{ ok?: stri
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>{r.robot}</td><td>{PERIOD_LABEL[r.period]}</td><td>{badge(r.source)}</td>
-                <td className="mono" style={{ color: Number(r.return_pct) >= 0 ? 'var(--green)' : '#FF8A90' }}>{Number(r.return_pct) >= 0 ? '+' : ''}{Number(r.return_pct).toFixed(1)}%</td>
+                <td className="mono" style={{ color: Number(r.return_pct) >= 0 ? 'var(--green)' : '#C62833' }}>{Number(r.return_pct) >= 0 ? '+' : ''}{Number(r.return_pct).toFixed(1)}%</td>
                 <td className="mono">{Number(r.max_dd_pct).toFixed(2)}%</td><td className="mono">{r.trades.toLocaleString('en-US')}</td>
                 <td className="mono">{r.win_pct ? Number(r.win_pct).toFixed(1) + '%' : '—'}</td><td className="mono">{r.lot || '—'}</td>
                 <td className="small">{day(r.from_date)} – {day(r.to_date)}</td>

@@ -27,7 +27,7 @@ export default async function Settings(props: { searchParams: Promise<{ ok?: str
   const site = canonicalSite();
   const whopRobots = await q<{ name: string; whop_plan_id: string | null; price_cents: number }>('SELECT name, whop_plan_id, price_cents FROM robots WHERE active AND price_cents > 0 ORDER BY sort_order');
   const ago = (ms: string | undefined) => { const n = Number(ms || 0); if (!n) return 'asnjëherë'; const m = Math.round((Date.now() - n) / 60000); return m < 1 ? 'tani' : m < 60 ? `${m} min më parë` : `${Math.round(m / 60)} orë më parë`; };
-  const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#7FE0A8' : '#5A6472', marginRight: 8 }} />;
+  const Dot = ({ on }: { on: boolean }) => <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 99, background: on ? '#0F8A5F' : '#9AA9C2', marginRight: 8 }} />;
   return (
     <>
       <div className="top"><div><h1>Cilësimet</h1><p className="sub">Në faqe shfaqen vetëm dy mënyra pagese, të dyja me konfirmim automatik: Whop (kartë) dhe USDT TRC20.</p></div></div>
@@ -77,7 +77,7 @@ export default async function Settings(props: { searchParams: Promise<{ ok?: str
             <div className="small" style={{ marginTop: 4, display: 'grid', gap: 4 }}>
               <span><Dot on={whopEnabled()} />Çelësi API në Vercel: <span className="mono">WHOP_API_KEY</span> {whopEnabled() ? '· u gjet' : '· mungon (Whop → Developer → API keys, me lejet për checkout)'}</span>
               <span><Dot on={whopWebhookEnabled()} />Webhook në Vercel: <span className="mono">WHOP_WEBHOOK_SECRET</span> {whopWebhookEnabled() ? '· u gjet' : '· mungon'}</span>
-              <span>Te Whop → Developer → <strong>Create webhook</strong>, vendos adresën <span className="mono" style={{ userSelect: 'all', color: '#F4F3F0' }}>{site}/api/whop/webhook</span> dhe zgjidh eventin <span className="mono">payment.succeeded</span>. Sekretin që të jep (ws_…) vendose në Vercel si <span className="mono">WHOP_WEBHOOK_SECRET</span>.</span>
+              <span>Te Whop → Developer → <strong>Create webhook</strong>, vendos adresën <span className="mono" style={{ userSelect: 'all', color: '#0A1F44' }}>{site}/api/whop/webhook</span> dhe zgjidh eventin <span className="mono">payment.succeeded</span>. Sekretin që të jep (ws_…) vendose në Vercel si <span className="mono">WHOP_WEBHOOK_SECRET</span>.</span>
               <span><Dot on={!!(process.env.WHOP_COMPANY_ID || st.whop_company_id)} />Company ID (biz_…): {process.env.WHOP_COMPANY_ID || st.whop_company_id ? <span className="mono">{process.env.WHOP_COMPANY_ID || st.whop_company_id}</span> : 'mungon (fusha "Whop" më sipër)'} · çmimet merren nga Robotët</span>
             </div>
           </li>
@@ -124,7 +124,7 @@ export default async function Settings(props: { searchParams: Promise<{ ok?: str
                 <span>a) Krijo një grup në Telegram (p.sh. "1% Support") dhe shto stafin.</span>
                 <span>b) Te grupi: Edit → <strong>Topics</strong> → aktivizo.</span>
                 <span>c) Shto botin{bot ? ` @${bot}` : ''} në grup dhe bëje <strong>Admin</strong> (me "Manage topics").</span>
-                <span>d) Dërgo në grup këtë mesazh: {code ? <span className="mono" style={{ userSelect: 'all', padding: '2px 8px', borderRadius: 8, background: '#06080C', border: '1px solid #232B37', color: '#F4F3F0' }}>/lidh {code}</span> : <em>(aktivizo botin fillimisht)</em>}</span>
+                <span>d) Dërgo në grup këtë mesazh: {code ? <span className="mono" style={{ userSelect: 'all', padding: '2px 8px', borderRadius: 8, background: '#F6F9FE', border: '1px solid #DCE5F3', color: '#0A1F44' }}>/lidh {code}</span> : <em>(aktivizo botin fillimisht)</em>}</span>
                 {code && <form action={newTgCode}><button className="btn btn-sm" style={{ marginTop: 6 }}>Kod i ri</button></form>}
               </div>
             )}

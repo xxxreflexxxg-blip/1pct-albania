@@ -56,7 +56,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
         </div>
       )}
       {o.payment_status === 'PENDING' && ['WHOP', 'CRYPTO'].includes(o.payment_method) && (
-        <div className="alert" style={{ background: '#241C0B', borderColor: '#5A4718', color: '#F2C766' }}>⏳ Ende pa pagesë. Kur klienti paguan, porosia bëhet "PAGUAR" vetë (Whop / blockchain). Mos e instaloni pa u bërë PAGUAR.</div>
+        <div className="alert" style={{ background: '#E9F5FE', borderColor: '#A9D8F5', color: '#0369A1' }}>⏳ Ende pa pagesë. Kur klienti paguan, porosia bëhet "PAGUAR" vetë (Whop / blockchain). Mos e instaloni pa u bërë PAGUAR.</div>
       )}
       {searchParams?.ok === 'kept' && <div className="alert">Kjo porosi është e paguar dhe ka pranimin e kushteve: ruhet si provë për mosmarrëveshje pagesash dhe nuk fshihet.</div>}
       {searchParams?.err === 'auto' && <div className="alert">Pagesat me Whop dhe USDT konfirmohen vetëm automatikisht. Me dorë mund t'i ndryshojë vetëm owner-i.</div>}
@@ -93,7 +93,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
               <div className="row" style={{ gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 {proofs.map((p) => (
                   <a key={p.id} href={`/admin/proof/${p.id}`} target="_blank" rel="noopener" style={{ display: 'block' }}>
-                    <img src={`/admin/proof/${p.id}`} alt={`Foto e pagesës, ${dt(p.created_at)}`} style={{ width: 180, height: 240, objectFit: 'contain', borderRadius: 14, border: '1px solid var(--line2)', background: '#06080C' }} />
+                    <img src={`/admin/proof/${p.id}`} alt={`Foto e pagesës, ${dt(p.created_at)}`} style={{ width: 180, height: 240, objectFit: 'contain', borderRadius: 14, border: '1px solid var(--line2)', background: '#F6F9FE' }} />
                     <div className="small" style={{ marginTop: 4 }}>{dt(p.created_at)} · {Math.round(p.size_bytes / 1024)} KB</div>
                   </a>
                 ))}
@@ -160,11 +160,11 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
         </div>
       </div>
       {me.role === 'OWNER' && (
-        <form action={deleteOrders} className="card row" style={{ marginTop: 18, gap: 12, alignItems: 'center', flexWrap: 'wrap', borderColor: '#3A1A1E' }}>
+        <form action={deleteOrders} className="card row" style={{ marginTop: 18, gap: 12, alignItems: 'center', flexWrap: 'wrap', borderColor: '#FADADD' }}>
           {H('ids', o.id)}{H('back', `/admin/orders/${o.id}`)}
           <span className="small">Fshi këtë porosi përgjithmonë, bashkë me historikun dhe fotot e pagesës.</span>
           <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshije</label>
-          <button className="btn btn-sm" style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi porosinë</button>
+          <button className="btn btn-sm" style={{ borderColor: '#F2B8BE', color: '#C62833' }}>Fshi porosinë</button>
         </form>
       )}
     </>

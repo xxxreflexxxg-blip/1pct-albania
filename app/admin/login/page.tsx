@@ -3,7 +3,7 @@ import { login } from './actions';
 export default async function Login(props: { searchParams: Promise<{ err?: string; ok?: string }> }) {
   const searchParams = await props.searchParams;
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #D9262F22, transparent 60%), #05070A' }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #1E5EFF22, transparent 60%), #FFFFFF' }}>
       <form action={login} className="card" style={{ width: '100%', maxWidth: 400, padding: 32, display: 'grid', gap: 16 }}>
         <div className="row" style={{ gap: 12, marginBottom: 6 }}>
           <span className="logo">1%</span>

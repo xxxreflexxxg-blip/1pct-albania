@@ -51,7 +51,7 @@ export default async function Dashboard(props: { searchParams: Promise<{ err?: s
       </div>
 
       <div className="grid kpis" style={{ marginTop: 14 }}>
-        <Link href="/admin/orders?pay=PENDING" className="card kpi" style={{ color: 'inherit' }}><div className="k">Pagesa në pritje</div><div className="v" style={{ color: pend?.pay ? '#F2C766' : undefined }}>{pend?.pay ?? 0}</div><div className="s">Kontrollo POK / kripto dhe shëno "Paguar"</div></Link>
+        <Link href="/admin/orders?pay=PENDING" className="card kpi" style={{ color: 'inherit' }}><div className="k">Pagesa në pritje</div><div className="v" style={{ color: pend?.pay ? '#0369A1' : undefined }}>{pend?.pay ?? 0}</div><div className="s">Kontrollo POK / kripto dhe shëno "Paguar"</div></Link>
         <Link href="/admin/orders?install=open" className="card kpi" style={{ color: 'inherit' }}><div className="k">Instalime të hapura</div><div className="v" style={{ color: pend?.inst ? 'var(--blue)' : undefined }}>{pend?.inst ?? 0}</div><div className="s">Klientë të paguar që presin supportin</div></Link>
       </div>
 
@@ -69,8 +69,8 @@ export default async function Dashboard(props: { searchParams: Promise<{ err?: s
             {byRobot.map((r) => (
               <div key={r.name}>
                 <div className="row" style={{ justifyContent: 'space-between' }}><span>{r.name}</span><span className="mono small">{r.n} · {eur(r.sum)}</span></div>
-                <div style={{ height: 6, borderRadius: 99, background: '#141A22', marginTop: 6, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(r.n / Math.max(1, ...byRobot.map((x) => x.n))) * 100}%`, background: 'linear-gradient(90deg,#D9262F,#E9B949)', borderRadius: 99 }} />
+                <div style={{ height: 6, borderRadius: 99, background: '#EEF3FC', marginTop: 6, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${(r.n / Math.max(1, ...byRobot.map((x) => x.n))) * 100}%`, background: 'linear-gradient(90deg,#1E5EFF,#0B8BD9)', borderRadius: 99 }} />
                 </div>
               </div>
             ))}

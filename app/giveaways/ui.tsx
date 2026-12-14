@@ -64,7 +64,7 @@ export function Countdown({ to, label }: { to: string; label?: string }) {
   const ms = Math.max(0, end - (now ?? end));
   const parts: [number, string][] = [[Math.floor(ms / 86400000), 'DAYS'], [Math.floor(ms / 3600000) % 24, 'HRS'], [Math.floor(ms / 60000) % 60, 'MIN'], [Math.floor(ms / 1000) % 60, 'SEC']];
   return (<div>
-    {label && <div className="mono" style={{ fontSize: 11, letterSpacing: 1.5, color: '#6F7883', marginBottom: 6 }}>{label}</div>}
+    {label && <div className="mono" style={{ fontSize: 11, letterSpacing: 1.5, color: '#7887A0', marginBottom: 6 }}>{label}</div>}
     <div className="gw-cd" role="timer">{parts.map(([v, k]) => <span key={k}><b>{now == null ? '--' : String(v).padStart(2, '0')}</b><small>{k}</small></span>)}</div>
   </div>);
 }
@@ -148,23 +148,23 @@ export function JoinGiveaway({ slug, title, prize, rulesAnchor = '#rules', disab
             <div className="gw-ok">
               <div className="big" aria-hidden="true">🎉</div>
               <h2 id="gw-mt">You&apos;re officially entered! 🎉</h2>
-              <p style={{ margin: 0, color: '#C6CBD2', fontSize: 18 }}>Good luck!</p>
+              <p style={{ margin: 0, color: '#2B3A57', fontSize: 18 }}>Good luck!</p>
               <div className="gw-ticket"><small>YOUR TICKET</small><b>{done.ticket}</b></div>
               {done.pending
-                ? <p className="gw-alert" style={{ background: '#2A1E05', borderColor: '#E9B94966', color: '#F2C766', marginTop: 16 }}>One last step: we sent you an email. <b>Confirm your email</b> to activate your ticket. Only confirmed entries take part in the draw.</p>
-                : <p style={{ color: '#9AA3AE', fontSize: 14, marginTop: 14 }}>Every participant has an equal chance. Keep your ticket number. The winner will be announced on this page.</p>}
+                ? <p className="gw-alert" style={{ background: '#E9F5FE', borderColor: '#0B8BD966', color: '#0369A1', marginTop: 16 }}>One last step: we sent you an email. <b>Confirm your email</b> to activate your ticket. Only confirmed entries take part in the draw.</p>
+                : <p style={{ color: '#566684', fontSize: 14, marginTop: 14 }}>Every participant has an equal chance. Keep your ticket number. The winner will be announced on this page.</p>}
               <button type="button" className="gw-btn ghost block" style={{ marginTop: 10 }} onClick={() => setOpen(false)}>Close</button>
             </div>
           ) : (<>
             <h2 id="gw-mt">Join the giveaway</h2>
-            <p style={{ margin: 0, color: '#9AA3AE', fontSize: 15 }}>{title} · Prize: <b style={{ color: '#E9B949' }}>{prize}</b></p>
+            <p style={{ margin: 0, color: '#566684', fontSize: 15 }}>{title} · Prize: <b style={{ color: '#0B8BD9' }}>{prize}</b></p>
             <form className="gw-f" onSubmit={submit} noValidate>
               <label>Full name<input ref={first} type="text" name="name" autoComplete="name" required maxLength={80} value={f.name} aria-invalid={inv('name')} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
               <label>Email address<input type="email" name="email" autoComplete="email" inputMode="email" required maxLength={254} value={f.email} aria-invalid={inv('email')} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
               <label>Telegram username<input type="text" name="telegram" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="@username" required maxLength={40} value={f.telegram} aria-invalid={inv('telegram')} onChange={(e) => setF({ ...f, telegram: e.target.value })} /></label>
               <div className="gw-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></label></div>
               <label className="chk"><input type="checkbox" checked={f.agree} aria-invalid={inv('agree')} onChange={(e) => setF({ ...f, agree: e.target.checked })} />
-                <span>I agree to the <a href={rulesAnchor} target="_blank" rel="noreferrer" style={{ color: '#FF6B72' }}>giveaway rules</a> and the <a href={rulesAnchor.replace('rules', 'privacy')} target="_blank" rel="noreferrer" style={{ color: '#FF6B72' }}>privacy notice</a>.</span></label>
+                <span>I agree to the <a href={rulesAnchor} target="_blank" rel="noreferrer" style={{ color: '#1E5EFF' }}>giveaway rules</a> and the <a href={rulesAnchor.replace('rules', 'privacy')} target="_blank" rel="noreferrer" style={{ color: '#1E5EFF' }}>privacy notice</a>.</span></label>
               <div ref={tsBox} />
               {err && <div className="gw-alert" role="alert">{err.message}</div>}
               <button className="gw-btn block" disabled={busy}>{busy ? <><span className="gw-spin" aria-hidden="true" /> Entering…</> : 'Enter giveaway'}</button>

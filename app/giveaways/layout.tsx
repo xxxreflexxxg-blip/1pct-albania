@@ -16,8 +16,8 @@ export default function GiveawaysLayout({ children }: { children: React.ReactNod
       <header className="gw-head">
         <div>
           <a href="/" className="gw-logo" aria-label="1% Albania, home">
-            <span className="m">1%</span>
-            <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span className="disp" style={{ fontWeight: 700, fontSize: 15, letterSpacing: 4, color: '#F4F3F0' }}>ALBANIA</span><span className="mono" style={{ fontSize: 9.5, color: '#8E97A3', letterSpacing: 2.5 }}>TRADING ROBOTS</span></span>
+            <img src="/img/logo-mark-blue.svg" alt="1%" width={56} height={35} style={{ display: 'block', height: 35, width: 'auto' }} />
+            <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}><img src="/img/logo-word-navy.svg" alt="ONEPERCENT" width={118} height={13} style={{ display: 'block', height: 13, width: 'auto' }} /><span className="mono" style={{ fontSize: 8.5, color: '#566684', letterSpacing: 2.4, marginTop: 4 }}>ALBANIA · TRADING ROBOTS</span></span>
           </a>
           <nav>
             <a href="/#koleksioni">Robots</a>
@@ -30,7 +30,7 @@ export default function GiveawaysLayout({ children }: { children: React.ReactNod
       <footer className="gw-foot">
         <div className="gw-wrap in">
           <nav><a href="/">Home</a><a href="/robot">Robots</a><a href="/rezultatet">Results</a><a href="/terms-of-service">Terms of Service</a></nav>
-          <p className="mono" style={{ margin: 0, fontSize: 12, color: '#6F7883' }}>© 2026 1% ALBANIA</p>
+          <p className="mono" style={{ margin: 0, fontSize: 12, color: '#7887A0' }}>© 2026 1% ALBANIA</p>
         </div>
       </footer>
       <Script src="/js/header.js" strategy="afterInteractive" />

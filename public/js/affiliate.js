@@ -50,13 +50,13 @@
   var terms = window.GG_AFF_TERMS || { en: [], sq: [], version: '' };
   document.getElementById('terms-ver').textContent = T.terms_ver + terms.version;
   document.getElementById('termsbox').innerHTML = (terms[lang] || terms.en).map(function (s) { return '<h4>' + esc(s[0]) + '</h4><p>' + esc(s[1]) + '</p>'; }).join('');
-  var COLORS = { BRONZE: '#C08457', SILVER: '#C9CED6', GOLD: '#E9B949', PLATINUM: '#9FD8E0', DIAMOND: '#8EC2FF', LEGEND: '#FF6B72' };
+  var COLORS = { BRONZE: '#C08457', SILVER: '#2B3A57', GOLD: '#0B8BD9', PLATINUM: '#0EA5E9', DIAMOND: '#1E5EFF', LEGEND: '#1E5EFF' };
   fetch('/api/aff/config').then(function (r) { return r.json(); }).then(function (c) {
     document.getElementById('stats').innerHTML = [[T.stat1, pct(c.ranks[0].rateBps)], [T.stat2, c.attributionDays + ' ' + T.days], [T.stat3, eur(c.minWithdrawalCents)], [T.stat4, T.free]]
       .map(function (s) { return '<div class="card"><p>' + esc(s[0]) + '</p><div class="num">' + esc(s[1]) + '</div></div>'; }).join('');
     var lv = [[T.l1, T.l1d, pct(c.ranks[0].rateBps) + '–' + pct(c.ranks[5].rateBps), true], [T.l2, T.l2d, pct(c.l2Planned), c.l2 > 0], [T.l3, T.l3d, pct(c.l3Planned), c.l3 > 0]];
     document.getElementById('levels').innerHTML = lv.map(function (l) {
-      return '<div class="lvl"><div class="num gold" style="min-width:120px;font-size:26px">' + l[2] + '</div><div style="flex:1"><b>' + esc(l[0]) + '</b><div style="color:#9AA3AE;font-size:14px">' + esc(l[3] ? l[1] : l[1] + ' — ' + T.notyet_d) + '</div></div><span class="tag' + (l[3] ? '' : ' off') + '">' + (l[3] ? T.active : T.notyet) + '</span></div>';
+      return '<div class="lvl"><div class="num gold" style="min-width:120px;font-size:26px">' + l[2] + '</div><div style="flex:1"><b>' + esc(l[0]) + '</b><div style="color:#566684;font-size:14px">' + esc(l[3] ? l[1] : l[1] + ' — ' + T.notyet_d) + '</div></div><span class="tag' + (l[3] ? '' : ' off') + '">' + (l[3] ? T.active : T.notyet) + '</span></div>';
     }).join('');
     document.querySelector('[data-t=com_rules]').textContent = T.com_rules + pct(c.maxTotalBps) + '.';
     document.getElementById('rankrows').innerHTML = c.ranks.map(function (r) {

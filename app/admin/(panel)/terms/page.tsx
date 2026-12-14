@@ -77,7 +77,7 @@ export default async function TermsAcceptance(props: { searchParams: Promise<SP>
                   </td>
                   <td>{c.deadline ? (c.msLeft! > 0 ? <Countdown deadline={c.deadline.toISOString()} compact /> : <span className="b b-red">Kaloi · pa të drejtë</span>) : <span className="small">Nuk ka nisur</span>}</td>
                   <td className="small">
-                    {a.payment_status === 'PAID' || a.payment_status === 'REFUNDED' ? <><strong className="mono" style={{ color: '#F4F3F0' }}>{c.refund != null ? amt(c.refund, a.currency) : 'Manual'}</strong><div>{c.eligible === false ? 'Ndryshim mendjeje: refuzohet' : c.stage === 'BEFORE_WORK' ? 'I plotë (para punës)' : '−20% tarifë'}</div></> : '—'}
+                    {a.payment_status === 'PAID' || a.payment_status === 'REFUNDED' ? <><strong className="mono" style={{ color: '#0A1F44' }}>{c.refund != null ? amt(c.refund, a.currency) : 'Manual'}</strong><div>{c.eligible === false ? 'Ndryshim mendjeje: refuzohet' : c.stage === 'BEFORE_WORK' ? 'I plotë (para punës)' : '−20% tarifë'}</div></> : '—'}
                     {a.refund_status !== 'NONE' && <div style={{ marginTop: 4 }}><span className={'b ' + rc}>{rl}</span></div>}
                   </td>
                   <td><Link className="btn btn-sm" href={`/admin/terms/${a.id}`}>Hap</Link></td>
@@ -94,12 +94,12 @@ export default async function TermsAcceptance(props: { searchParams: Promise<SP>
           <div className="card">
             <h2 style={{ fontSize: 16, marginBottom: 6 }}>Porosi të paguara pa pranim kushtesh ({noAcc.length})</h2>
             <p className="small" style={{ margin: '0 0 10px' }}>Zakonisht porosi të shtuara me dorë nga paneli. Për to nuk ka provë pranimi.</p>
-            {noAcc.length ? noAcc.map((o) => <div key={o.id} className="row small" style={{ justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #121821' }}><Link href={`/admin/orders/${o.id}`} className="mono">#GG-{o.number}</Link><span>{o.customer_email}</span><span>{o.source === 'MANUAL' ? 'manuale' : o.payment_method}</span></div>) : <p className="small">Asnjë.</p>}
+            {noAcc.length ? noAcc.map((o) => <div key={o.id} className="row small" style={{ justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #EEF3FC' }}><Link href={`/admin/orders/${o.id}`} className="mono">#GG-{o.number}</Link><span>{o.customer_email}</span><span>{o.source === 'MANUAL' ? 'manuale' : o.payment_method}</span></div>) : <p className="small">Asnjë.</p>}
           </div>
           <div className="card">
             <h2 style={{ fontSize: 16, marginBottom: 6 }}>Pagesa Whop pa porosi ({unmatched.length})</h2>
             <p className="small" style={{ margin: '0 0 10px' }}>Pagesa që nuk erdhën nga checkout-i i faqes (p.sh. blerje direkte te Whop). Fshihi produktet publike te Whop që të mos anashkalohen kushtet.</p>
-            {unmatched.length ? unmatched.map((u) => { let n: { payment?: string; total?: unknown; currency?: string } = {}; try { n = JSON.parse(u.note || '{}'); } catch {} return <div key={u.id} className="row small mono" style={{ justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #121821' }}><span>{n.payment || u.id}</span><span>{n.total != null ? `${n.total} ${n.currency || ''}` : ''}</span><span>{dtDubai(u.created_at)}</span></div>; }) : <p className="small">Asnjë.</p>}
+            {unmatched.length ? unmatched.map((u) => { let n: { payment?: string; total?: unknown; currency?: string } = {}; try { n = JSON.parse(u.note || '{}'); } catch {} return <div key={u.id} className="row small mono" style={{ justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #EEF3FC' }}><span>{n.payment || u.id}</span><span>{n.total != null ? `${n.total} ${n.currency || ''}` : ''}</span><span>{dtDubai(u.created_at)}</span></div>; }) : <p className="small">Asnjë.</p>}
           </div>
         </div>
       )}

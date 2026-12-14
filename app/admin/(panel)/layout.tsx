@@ -15,7 +15,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><span className="logo">1%</span><div><div style={{ fontFamily: 'Sora', fontWeight: 700, letterSpacing: 3 }}>ALBANIA</div><div className="small mono">PANELI</div></div></div>
+        <div className="brand"><span className="logo">1%</span><div><img src="/img/logo-word-navy.svg" alt="ONEPERCENT" width={110} height={12} style={{ display: 'block', height: 12, width: 'auto', marginBottom: 5 }} /><div className="small mono">PANELI</div></div></div>
         <Nav owner={s.role === 'OWNER'} />
         <InstallButton />
         <div className="who">

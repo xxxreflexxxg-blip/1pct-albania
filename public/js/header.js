@@ -7,19 +7,19 @@
 
   var css = document.createElement('style');
   css.textContent = [
-    '#gg-menu-btn{display:none;flex-shrink:0;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:999px;cursor:pointer;background:#06080C;border:1px solid #1E2631;color:#F4F3F0;transition:background .2s,border-color .2s}',
-    '#gg-menu-btn:hover{background:#0E131A;border-color:#2A3340}',
-    '#gg-menu-btn:focus-visible,#gg-dd a:focus-visible,#gg-lang button:focus-visible{outline:2px solid #FF4A53;outline-offset:2px}',
+    '#gg-menu-btn{display:none;flex-shrink:0;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:999px;cursor:pointer;background:#F6F9FE;border:1px solid #DCE5F3;color:#0A1F44;transition:background .2s,border-color .2s}',
+    '#gg-menu-btn:hover{background:#EEF3FC;border-color:#C5D3EA}',
+    '#gg-menu-btn:focus-visible,#gg-dd a:focus-visible,#gg-lang button:focus-visible{outline:2px solid #1E5EFF;outline-offset:2px}',
     '#gg-menu-btn .bar{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease}',
     '#gg-menu-btn .bars{display:grid;gap:4px}',
     '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(1){transform:translateY(6px) rotate(45deg)}',
     '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(2){opacity:0}',
     '#gg-menu-btn[aria-expanded="true"] .bar:nth-child(3){transform:translateY(-6px) rotate(-45deg)}',
-    '#gg-dd{position:absolute;left:0;right:0;top:calc(100% + 10px);z-index:40;display:grid;gap:4px;padding:10px;border-radius:24px;background:#0B0F15;border:1px solid #1E2631;box-shadow:0 30px 70px -30px #000;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top center;pointer-events:none;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}',
+    '#gg-dd{position:absolute;left:0;right:0;top:calc(100% + 10px);z-index:40;display:grid;gap:4px;padding:10px;border-radius:24px;background:#FFFFFF;border:1px solid #DCE5F3;box-shadow:0 30px 70px -30px #000;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top center;pointer-events:none;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}',
     '#gg-dd.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .2s ease,transform .2s ease,visibility 0s}',
-    '#gg-dd a.lnk{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;color:#C6CBD2;text-decoration:none;font:500 16px Inter,system-ui,sans-serif;transition:background .15s,color .15s}',
-    '#gg-dd a.lnk:hover,#gg-dd a.lnk[aria-current="page"]{background:#11161E;color:#F4F3F0}',
-    '#gg-dd a.lnk::after{content:"";width:7px;height:7px;border-right:1.6px solid #4A5361;border-top:1.6px solid #4A5361;transform:rotate(45deg);margin-right:4px}',
+    '#gg-dd a.lnk{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:16px;color:#2B3A57;text-decoration:none;font:500 16px Inter,system-ui,sans-serif;transition:background .15s,color .15s}',
+    '#gg-dd a.lnk:hover,#gg-dd a.lnk[aria-current="page"]{background:#EEF3FC;color:#0A1F44}',
+    '#gg-dd a.lnk::after{content:"";width:7px;height:7px;border-right:1.6px solid #9AA9C2;border-top:1.6px solid #9AA9C2;transform:rotate(45deg);margin-right:4px}',
     '#gg-dd a.cta{margin-top:6px;justify-content:center;text-align:center;width:100%}',
     '@media (max-width:' + BP + 'px){',
     '  header > div{flex-wrap:nowrap!important;position:relative;gap:10px!important}',
@@ -33,6 +33,8 @@
     '@media (max-width:560px){header > div > span{font-size:0!important;gap:0!important}}',
     // ekrane shumë të ngushta: flamujt pa tekst
     '@media (max-width:400px){#gg-lang .gg-lang-t{display:none}#gg-lang button{padding:5px 6px!important}}',
+    // logoja ONEPERCENT në telefon: pa nëntitullin, që të mos ngjeshet me flamujt
+    '@media (max-width:600px){header > div > a > span:last-child > span.mono{display:none!important}header > div > a img{max-width:100%}}',
     // telefonat më të ngushtë (≈320px): logo më kompakte, pa nëntitull
     '@media (max-width:360px){header{padding-left:10px!important;padding-right:10px!important}header > div{gap:8px!important}header > div > a{gap:8px!important}header > div > a > span:first-child{width:38px!important;height:38px!important;font-size:14px!important;border-radius:12px!important}header > div > a > span:last-child > span:first-child{letter-spacing:2.5px!important;font-size:14px!important}header > div > a > span:last-child > span:last-child{display:none}#gg-menu-btn{width:38px;height:38px}}',
   ].join('\n');
@@ -44,7 +46,7 @@
     acc.href = '/account';
     acc.setAttribute('data-noi18n', '');
     acc.textContent = (window.GG_LANG || 'en') === 'en' ? 'My account' : 'Llogaria';
-    acc.style.cssText = 'color: #C6CBD2; text-decoration: none; padding: 10px 14px; border-radius: 999px';
+    acc.style.cssText = 'color: #2B3A57; text-decoration: none; padding: 10px 14px; border-radius: 999px';
     var cta = nav.querySelector('a.btn');
     nav.insertBefore(acc, cta || null);
     if (!nav.querySelector('a[href="/giveaways"]')) {
@@ -67,14 +69,14 @@
     var fg = document.createElement('a');
     fg.href = '/giveaways'; fg.setAttribute('data-noi18n', '');
     fg.textContent = (window.GG_LANG || 'en') === 'en' ? 'Giveaways' : 'Dhurata';
-    fg.style.cssText = 'color: #9AA3AE; text-decoration: none';
+    fg.style.cssText = 'color: #566684; text-decoration: none';
     foot.appendChild(fg);
   }
   if (foot && !foot.querySelector('a[href="/affiliate"]')) {
     var fa = document.createElement('a');
     fa.href = '/affiliate'; fa.setAttribute('data-noi18n', '');
     fa.textContent = (window.GG_LANG || 'en') === 'en' ? 'Affiliate Program' : 'Programi i partnerëve';
-    fa.style.cssText = 'color: #9AA3AE; text-decoration: none';
+    fa.style.cssText = 'color: #566684; text-decoration: none';
     foot.appendChild(fa);
   }
 

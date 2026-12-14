@@ -77,7 +77,7 @@ export default async function Orders(props: { searchParams: Promise<SP> }) {
           <input type="hidden" name="all" value={rows.map((r) => r.id).join(',')} />
           <span className="small">Ose fshi të gjitha porositë që shfaqen me filtrat aktualë.</span>
           <label className="row small" style={{ margin: 0, gap: 6, fontWeight: 500 }}><input type="checkbox" name="confirm" style={{ width: 16, minHeight: 16 }} /> Po, fshiji të gjitha përgjithmonë</label>
-          <button className="btn btn-sm" style={{ borderColor: '#5A2228', color: '#FF8A90' }}>Fshi të gjitha që shfaqen ({rows.length})</button>
+          <button className="btn btn-sm" style={{ borderColor: '#F2B8BE', color: '#C62833' }}>Fshi të gjitha që shfaqen ({rows.length})</button>
         </form>
       )}
 

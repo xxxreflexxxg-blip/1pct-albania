@@ -39,7 +39,7 @@ export function DrawButton({ id, eligible, winners = 1, action }: { id: number; 
     </button>
     {open && (
       <div role="dialog" aria-modal="true" aria-labelledby="dm-t" style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'grid', placeItems: 'center', padding: 16, background: '#000B', backdropFilter: 'blur(6px)' }} onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-        <div className="card" style={{ maxWidth: 520, width: '100%', padding: 28, borderColor: '#5A4718', boxShadow: '0 40px 120px -40px #000, 0 0 60px -30px #E9B949' }}>
+        <div className="card" style={{ maxWidth: 520, width: '100%', padding: 28, borderColor: '#A9D8F5', boxShadow: '0 40px 120px -40px #000, 0 0 60px -30px #0B8BD9' }}>
           <div style={{ fontSize: 40 }} aria-hidden="true">🎲</div>
           <h2 id="dm-t" style={{ fontSize: 22, margin: '8px 0 10px' }}>Confirm the draw</h2>
           <p style={{ fontSize: 16, margin: 0 }}>Are you sure you want to close registrations and randomly select {winners > 1 ? <><b style={{ color: 'var(--gold)' }}>{Math.min(winners, eligible)}</b> winners</> : 'a winner'} from <b style={{ color: 'var(--gold)' }}>{eligible.toLocaleString('en')}</b> eligible participants?</p>

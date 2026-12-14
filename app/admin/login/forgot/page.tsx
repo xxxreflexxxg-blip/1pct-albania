@@ -4,7 +4,7 @@ import { requestStaffReset } from '../actions';
 export default async function Forgot(props: { searchParams: Promise<{ sent?: string; err?: string }> }) {
   const sp = await props.searchParams;
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #D9262F22, transparent 60%), #05070A' }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'radial-gradient(700px circle at 80% 0%, #1E5EFF22, transparent 60%), #FFFFFF' }}>
       <form action={requestStaffReset} className="card" style={{ width: '100%', maxWidth: 400, padding: 32, display: 'grid', gap: 16 }}>
         <div className="row" style={{ gap: 12, marginBottom: 6 }}><span className="logo">1%</span><div><h1 style={{ fontSize: 20 }}>Harrove fjalëkalimin?</h1><div className="small mono">1% ALBANIA · PANELI</div></div></div>
         {sp.sent ? (<>

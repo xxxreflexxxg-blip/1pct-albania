@@ -27,7 +27,7 @@ export default async function Live(props: { params: Promise<{ id: string }> }) {
   if (!d) {
     const n = await eligibleCount(id);
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'radial-gradient(800px 400px at 50% 30%, #D9262F22, transparent 70%), #04060A' }}>
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: 'radial-gradient(800px 400px at 50% 30%, #1E5EFF22, transparent 70%), #FFFFFF' }}>
         <div className="card" style={{ maxWidth: 560, width: '100%', display: 'grid', gap: 16, textAlign: 'center' }}>
           <div style={{ fontSize: 44 }}>🎲</div>
           <h1 style={{ fontSize: 26 }}>{g.title}</h1>

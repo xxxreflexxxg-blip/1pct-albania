@@ -396,7 +396,7 @@
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', lang === 'en' ? 'Language' : 'Gjuha');
     box.setAttribute('data-noi18n', '');
-    box.style.cssText = 'display:inline-flex;gap:4px;align-items:center;padding:3px;border-radius:999px;background:#06080C;border:1px solid #1E2631;flex-shrink:0';
+    box.style.cssText = 'display:inline-flex;gap:4px;align-items:center;padding:3px;border-radius:999px;background:#F6F9FE;border:1px solid #DCE5F3;flex-shrink:0';
     [['en', 'img/flag-us.svg', 'English'], ['sq', 'img/flag-al.svg', 'Shqip']].forEach(function (o) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -405,7 +405,7 @@
       b.setAttribute('aria-pressed', lang === o[0] ? 'true' : 'false');
       var on = lang === o[0];
       b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;cursor:pointer;font:600 11px Inter,system-ui,sans-serif;letter-spacing:.5px;transition:background .2s,border-color .2s;' +
-        (on ? 'background:#161C25;color:#F4F3F0;border:1px solid #3A4350' : 'background:transparent;color:#8E97A3;border:1px solid transparent');
+        (on ? 'background:#EEF3FC;color:#0A1F44;border:1px solid #C5D3EA' : 'background:transparent;color:#566684;border:1px solid transparent');
       var img = document.createElement('img');
       img.src = '/' + o[1];
       img.alt = '';

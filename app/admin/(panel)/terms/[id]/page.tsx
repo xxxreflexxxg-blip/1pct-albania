@@ -127,7 +127,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
             {owner ? (
               <>
                 {a.refund_type && !['REFUNDED', 'REJECTED'].includes(a.refund_status) && (
-                  <div className="card" style={{ marginTop: 16, border: '1px solid var(--gold, #d4a72c)', display: 'grid', gap: 10 }}>
+                  <div className="card" style={{ marginTop: 16, border: '1px solid var(--gold, #0B8BD9)', display: 'grid', gap: 10 }}>
                     <strong style={{ fontSize: 16 }}>Klienti kërkoi rimbursim · {c.refund != null ? amt(c.refund, a.currency) : 'shuma me dorë'} për t’u kthyer</strong>
                     {c.eligible === false ? <p className="alert" style={{ margin: 0 }}>{c.reason}</p> : (
                       <p className="small" style={{ margin: 0 }}>1) Ktheji klientit <b>{c.refund != null ? amt(c.refund, a.currency) : 'shumën'}</b> {a.paid_by === 'WHOP' ? <>te <a href="https://whop.com/dashboard" target="_blank" rel="noreferrer">Whop → Payments → Refund</a></> : 'nga portofoli yt (USDT)'}. 2) Kliko “Prano rimbursimin”. Shitja shënohet REFUNDED, komisioni i partnerit anulohet dhe klienti njoftohet.</p>)}
@@ -183,7 +183,7 @@ export default async function TermsDetail(props: { params: Promise<{ id: string 
           </div>
           <div className="card">
             <h2 style={{ fontSize: 15, marginBottom: 8 }}>Teksti që pa dhe pranoi klienti</h2>
-            <p className="small" style={{ margin: '0 0 8px', color: '#C6CBD2' }}>{a.notice_text}</p>
+            <p className="small" style={{ margin: '0 0 8px', color: '#2B3A57' }}>{a.notice_text}</p>
             <p style={{ margin: 0, fontSize: 13 }}>☑ {a.checkbox_text}</p>
           </div>
         </div>
