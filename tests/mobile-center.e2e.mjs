@@ -19,7 +19,7 @@ for (const w of [320, 375, 390, 430]) {
     await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
     const res = await p.evaluate(() => {
       const TOL = 4, out = [];
-      const skip = (el) => !el || el.matches('.gw-win > div, li[style*="display: flex"], .btn') || el.closest('header, [aria-hidden="true"], .marquee, .terms, svg, canvas, select, input, textarea, script, style, [style*="overflow-x: auto"], #gg-dd') ||
+      const skip = (el) => !el || el.matches('.gw-win > div, li[style*="display: flex"], .btn, .kol-card, .kol-card *, .kol-list li') || el.closest('header, [aria-hidden="true"], .marquee, .terms, svg, canvas, select, input, textarea, script, style, [style*="overflow-x: auto"], #gg-dd') ||
         [...(function* () { let n = el; while (n && n !== document.body) { yield n; n = n.parentElement; } })()].some((n) => { const s = getComputedStyle(n); return s.position === 'absolute' || s.position === 'fixed' || s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0; });
       const box = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { l: r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth), r: r.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) }; };
       const isInline = (el) => /^inline($|-block|-flex|-grid)?$/.test(getComputedStyle(el).display) && getComputedStyle(el).display === 'inline';

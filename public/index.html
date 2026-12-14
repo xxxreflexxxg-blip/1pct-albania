@@ -71,6 +71,83 @@ body{margin:0;background:#FFFFFF}a{color:#1E5EFF}a:hover{color:#1748D6}*{box-siz
 .robot-tabs .tab{min-height:52px;padding:6px 4px;border-radius:17px;font-size:13.5px;line-height:1.15;white-space:normal;text-align:center;overflow-wrap:normal;word-break:keep-all}
 }
 @media (max-width:380px){.robot-tabs .tab{font-size:11.5px;letter-spacing:-.01em;min-height:48px;border-radius:15px;padding:6px 2px}}
+/* ───────── KOLEKSIONI: kompakt; në desktop/laptop hyn në një ekran (100dvh) kur lartësia e lejon ───────── */
+.kol{padding-top:clamp(64px,9dvh,104px);padding-bottom:clamp(24px,4dvh,56px);--kh:clamp(400px,calc(100dvh - 384px),560px)}
+.kol-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 24px;margin-bottom:clamp(16px,2.8dvh,30px)}
+.kol-kick{margin:0 0 clamp(8px,1.4dvh,14px);color:#1E5EFF;font-size:12px;font-weight:600;letter-spacing:3px}
+.kol-h2{margin:0;font-size:clamp(34px,min(4.3vw,6.4dvh),60px);font-weight:800;letter-spacing:-.04em;line-height:.98}
+.kol-h2 span{color:#7D8FB0}
+.kol .robot-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:#FFFFFF;border:1px solid #DCE5F3}
+.kol .robot-tabs .tab{min-height:42px;padding:0 16px;font-size:13.5px}
+.kol-panel{display:grid;grid-template-columns:auto minmax(0,1fr);overflow:hidden;border-radius:clamp(26px,3.4dvh,34px)}
+.kol-media{position:relative;background:#FFFFFF;width:min(calc(var(--kh) * .8),44vw);min-height:var(--kh)}
+.kol-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.kol-badge{position:absolute;left:16px;top:16px;font-size:10.5px;font-weight:600;letter-spacing:1.5px;padding:6px 11px;border-radius:999px;background:#FFFFFFCC;backdrop-filter:blur(8px);border:1px solid #DCE5F3;color:#2B3A57}
+.kol-info{min-width:0;padding:clamp(20px,3.4dvh,40px) clamp(22px,3vw,44px);display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2dvh,20px)}
+.kol-tag{margin:0 0 6px;font-size:11.5px;letter-spacing:2px}
+.kol-name{margin:0 0 8px;font-size:clamp(28px,min(3.1vw,5dvh),42px);font-weight:800;letter-spacing:-.035em;line-height:1}
+.kol-desc{margin:0;color:#566684;font-size:clamp(15px,1.9dvh,16px);line-height:1.55;max-width:460px}
+.kol-spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#DCE5F3;border:1px solid #DCE5F3;border-radius:16px;overflow:hidden}
+.kol-spec>div{background:#F6F9FE;padding:clamp(8px,1.3dvh,12px) 14px;min-width:0}
+.kol-spec .k{margin:0;font-size:10px;letter-spacing:1.5px;color:#566684}
+.kol-spec .v{margin:0;font-size:clamp(18px,2.6dvh,21px);font-weight:700;line-height:1.25;white-space:nowrap}
+.kol-list{margin:0;padding:0;list-style:none;display:grid;gap:clamp(6px,1dvh,9px);font-size:14.5px;line-height:1.45;color:#2B3A57}
+.kol-list li{display:flex;gap:10px;align-items:center}
+.kol-list svg{flex:none}
+.kol-buy{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:clamp(14px,2dvh,20px);border-top:1px solid #DCE5F3}
+.kol-price{margin:0;font-size:clamp(30px,4.4dvh,38px);font-weight:800;letter-spacing:-.04em;line-height:1;flex-grow:1}
+.kol-buy .btn{min-height:46px;padding:0 20px;font-size:14.5px}
+.kol-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:clamp(10px,1.5dvh,14px)}
+.kol-card{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:8px 14px 8px 8px;border-radius:18px;cursor:pointer;text-align:left;font:inherit;color:#0A1F44;transition:all .35s}
+.kol-card:hover{transform:translateY(-2px)}
+.kol-card:focus-visible{outline:2px solid #1E5EFF;outline-offset:2px}
+.kol-card img{flex:none;width:40px;height:50px;object-fit:cover;border-radius:11px}
+.kol-card .t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.kol-card .nm{font-weight:700;font-size:14px;line-height:1.2}
+.kol-card .pr{font-size:11px;color:#566684;letter-spacing:.3px}
+.kol-card .dot{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid #C5D3EA;background:#FFFFFF;transition:all .35s}
+.kol-card.on .dot{border-color:var(--ac);background:var(--ac)}
+.kol-card.on .dot::after{content:'';width:6px;height:6px;border-radius:50%;background:#FFFFFF}
+/* tabletat: dy kolona, imazh më i ulët, kartat 2×2 */
+@media (max-width:900px){
+.kol{--kh:clamp(340px,50vw,420px)}
+.kol-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* telefoni: një kolonë, zgjedhësi menjëherë pas titullit, imazhi i vogël pa prerje */
+@media (max-width:700px){
+.kol{padding-top:32px!important;padding-bottom:32px!important}
+.kol-head{display:block;margin-bottom:16px;text-align:center}
+.kol-kick{margin-bottom:10px!important}
+#koleksioni .kol-h2{margin:0!important;font-size:clamp(32px,10vw,40px)}
+#koleksioni .robot-tabs{display:none!important}
+.kol-body{display:flex;flex-direction:column}
+.kol-cards{order:-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.kol-card.on{box-shadow:inset 0 0 0 1px var(--ac)}
+#koleksioni .kol-card{padding:8px 10px 8px 8px;gap:10px;border-radius:16px;justify-content:flex-start!important;min-height:58px}
+#koleksioni .kol-card,#koleksioni .kol-card *{text-align:left!important}
+.kol-card img{width:30px;height:38px;border-radius:9px}
+.kol-card .nm{font-size:13px}
+.kol-card .pr{font-size:10.5px;letter-spacing:0;white-space:nowrap}
+.kol-card .dot{position:absolute;right:6px;top:6px;width:14px;height:14px;border-width:1.5px}
+.kol-card .dot:not(.on .dot){display:none}
+.kol-card.on .dot::after{width:4px;height:4px}
+#koleksioni .kol-card .t{padding-right:8px}
+.kol-panel{grid-template-columns:minmax(0,1fr);border-radius:26px}
+.kol-media{width:auto;min-height:0;height:clamp(200px,58vw,260px);aspect-ratio:4/5;margin:16px auto 0;border-radius:20px;overflow:hidden;box-shadow:0 24px 50px -28px #1E5EFF88}
+.kol-badge{left:10px;top:10px;font-size:9.5px;padding:5px 9px}
+.kol-info{padding:18px 20px 20px;gap:14px}
+#koleksioni .kol-name{margin:0 0 6px!important;font-size:clamp(26px,8vw,32px)}
+.kol-desc{font-size:15px;margin-left:auto;margin-right:auto}
+.kol-spec>div{padding:9px 6px}
+.kol-spec .v{font-size:clamp(16px,5vw,19px)}
+.kol-list{width:fit-content;max-width:100%;margin:0 auto;justify-items:start;font-size:14px}
+#koleksioni .kol-list li{text-align:left!important}
+#koleksioni .kol-buy{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;width:auto!important;padding-top:16px}
+#koleksioni .kol-price{grid-column:1 / -1;text-align:center;font-size:34px}
+#koleksioni .kol-buy .btn{width:100%!important;min-height:48px!important;padding:0 10px!important;font-size:14px;line-height:1.2}
+}
+@media (max-width:360px){.kol-card img{display:none}.kol-card .nm{font-size:12.5px}#koleksioni .kol-card{padding:9px 10px}}
+@media (max-width:340px){#koleksioni .kol-buy{grid-template-columns:1fr!important}}
 .outline{color:transparent;-webkit-text-stroke:1px #DCE5F3}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.draw{stroke-dashoffset:0}.late{opacity:1}}
 </style>
@@ -166,58 +243,61 @@ EXPERT ADVISOR · METATRADER 5 · XAUUSD</p>
 </div>
 
 <!-- SHOWCASE / CONFIGURATOR -->
-<section id="koleksioni" class="wrap" style="padding-top: 140px; padding-bottom: 140px">
+<section id="koleksioni" class="wrap kol">
 <div data-dcref="refA" :class="`reveal ${V.vA}`">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 56px">
+<div class="kol-head">
 <div>
-<p class="mono" style="margin: 0 0 16px; color: #1E5EFF; font-size: 12px; font-weight: 600; letter-spacing: 3px">01 / KOLEKSIONI</p>
-<h2 class="disp" style="margin: 0; font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98">Një motor.<br><span style="color: #7D8FB0">Katër robotë.</span></h2>
+<p class="mono kol-kick">01 / KOLEKSIONI</p>
+<h2 class="disp kol-h2">Një motor.<br><span>Katër robotë.</span></h2>
 </div>
-<div role="tablist" class="robot-tabs" aria-label="Zgjidh robotin" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; background: #FFFFFF; border: 1px solid #DCE5F3">
+<div role="tablist" class="robot-tabs" aria-label="Zgjidh robotin">
 <template v-for="(t, $index) in V.tabs">
 <button type="button" role="tab" class="tab" :aria-selected="t.sel" @click="t.pick($event)" :style="`cursor: pointer; ${t.style}`">{{ t.label }}</button>
 </template>
 </div>
 </div>
 
-<div class="panel" style="display: flex; flex-wrap: wrap; overflow: hidden; border-radius: 40px">
-<div style="flex: 1 1 460px; min-width: 0; position: relative; background: #FFFFFF; aspect-ratio: 4 / 5; max-height: 720px">
+<div class="kol-body">
+<div class="panel kol-panel">
+<div class="kol-media">
 <template v-for="(p, $index) in V.gallery">
-<img :src="p.img" :alt="p.alt" :style="`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform 1.2s cubic-bezier(.2,.7,.2,1); ${p.style}`">
+<img :src="p.img" :alt="p.alt" :style="`transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform 1.2s cubic-bezier(.2,.7,.2,1); ${p.style}`">
 </template>
-<span class="mono" style="position: absolute; left: 22px; top: 22px; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; padding: 7px 12px; border-radius: 999px; background: #FFFFFFCC; backdrop-filter: blur(8px); border: 1px solid #DCE5F3; color: #2B3A57">{{ V.cur.entries }}</span>
+<span class="mono kol-badge">{{ V.cur.entries }}</span>
 </div>
-<div style="flex: 1 1 440px; min-width: 0; padding: 48px; display: flex; flex-direction: column; gap: 28px; justify-content: center">
+<div class="kol-info">
 <div>
-<p class="mono" :style="`margin: 0 0 10px; font-size: 12px; letter-spacing: 2px; color: ${V.cur.accent}`">{{ V.cur.tag }}</p>
-<h3 class="disp" style="margin: 0 0 14px; font-size: clamp(34px, 4vw, 52px); font-weight: 800; letter-spacing: -0.035em; line-height: 1">{{ V.cur.name }}</h3>
-<p style="margin: 0; color: #566684; font-size: 17px; max-width: 460px">{{ V.cur.desc }}</p>
+<p class="mono kol-tag" :style="`color: ${V.cur.accent}`">{{ V.cur.tag }}</p>
+<h3 class="disp kol-name">{{ V.cur.name }}</h3>
+<p class="kol-desc">{{ V.cur.desc }}</p>
 </div>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: #DCE5F3; border: 1px solid #DCE5F3; border-radius: 20px; overflow: hidden">
-<div style="background: #F6F9FE; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #566684">ENTRY</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">{{ V.cur.n }}</p></div>
-<div style="background: #F6F9FE; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #566684">ÇIFTI</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">XAUUSD</p></div>
-<div style="background: #F6F9FE; padding: 16px 18px"><p class="mono" style="margin: 0; font-size: 10.5px; letter-spacing: 1.5px; color: #566684">PLATFORMA</p><p class="disp" style="margin: 0; font-size: 24px; font-weight: 700">MT5</p></div>
+<div class="kol-spec">
+<div><p class="mono k">ENTRY</p><p class="disp v">{{ V.cur.n }}</p></div>
+<div><p class="mono k">ÇIFTI</p><p class="disp v">XAUUSD</p></div>
+<div><p class="mono k">PLATFORMA</p><p class="disp v">MT5</p></div>
 </div>
-<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #2B3A57">
-<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>SL dhe TP në çdo urdhër, hedge për rikuperim</li>
-<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lot fiks ose % e balancës</li>
-<li style="display: flex; gap: 12px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ndihmë për instalim në Telegram</li>
+<ul class="kol-list">
+<li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>SL dhe TP në çdo urdhër, hedge për rikuperim</li>
+<li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Lot fiks ose % e balancës</li>
+<li><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#1E5EFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ndihmë për instalim në Telegram</li>
 </ul>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding-top: 24px; border-top: 1px solid #DCE5F3">
-<p class="disp" style="margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; flex-grow: 1">{{ V.cur.price }}</p>
+<div class="kol-buy">
+<p class="disp kol-price">{{ V.cur.price }}</p>
 <a class="btn btn-ghost" href="/robot">Shiko rezultatet</a>
 <a class="btn btn-red" :href="V.cur.href">{{ V.cur.buy }}</a>
 </div>
 </div>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px">
+<div class="kol-cards" role="group" aria-label="Krahaso robotët">
 <template v-for="(t, $index) in V.thumbs">
-<button type="button" @click="t.pick($event)" :aria-label="t.name" :style="`display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; border-radius: 22px; cursor: pointer; text-align: left; font: inherit; color: #0A1F44; transition: all .35s; ${t.style}`">
-<img :src="t.img" alt="" style="width: 56px; height: 70px; object-fit: cover; border-radius: 14px">
-<span style="display: flex; flex-direction: column"><span class="disp" style="font-weight: 700; font-size: 15px">{{ t.name }}</span><span class="mono" style="font-size: 12px; color: #566684">{{ t.price }}</span></span>
+<button type="button" @click="t.pick($event)" :aria-label="t.name + ' · ' + t.price" :aria-pressed="t.on" :class="t.on === 'true' ? 'kol-card on' : 'kol-card'" :style="`--ac: ${t.accent}; ${t.style}`">
+<img :src="t.img" alt="">
+<span class="t"><span class="disp nm">{{ t.name }}</span><span class="mono pr">{{ t.price }} · {{ t.entries }}</span></span>
+<span class="dot" aria-hidden="true"></span>
 </button>
 </template>
+</div>
 </div>
 </div>
 </section>
@@ -398,7 +478,7 @@ renderVals() {
   const cur = P[st.sel];
   const tabs = P.map((p, i) => ({ label: p.name.replace('GG ', ''), sel: i === st.sel ? 'true' : 'false', pick: () => this.setState({ sel: i }),
     style: i === st.sel ? 'background: #0A1F44; color: #FFFFFF; border: 0' : 'background: transparent; color: #2B3A57; border: 0' }));
-  const thumbs = P.map((p, i) => ({ name: p.name, price: p.price, img: p.img, pick: () => this.setState({ sel: i }),
+  const thumbs = P.map((p, i) => ({ name: p.name, price: p.price, img: p.img, entries: p.entries, accent: p.accent, on: i === st.sel ? 'true' : 'false', pick: () => this.setState({ sel: i }),
     style: i === st.sel ? 'background: #EEF3FC; border: 1px solid ' + p.accent : 'background: #F6F9FE; border: 1px solid #DCE5F3' }));
   const on = 'background: #1E5EFF; color: #FFFFFF; border: 0', off = 'background: transparent; color: #2B3A57; border: 0';
   const v = (id) => (st.seen[id] ? 'in' : '');

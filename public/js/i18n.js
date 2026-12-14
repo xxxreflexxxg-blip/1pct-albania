@@ -39,6 +39,7 @@
     'Ari': 'Gold', 'tregton': 'trades', 'çdo': 'every', 'ditë.': 'day.', 'ynë': 'robot', 'gjithashtu.': 'does too.',
     'SL dhe TP në çdo urdhër, hedge për rikuperim. Ti zgjedh vetëm lot-in. Pjesën tjetër e bën roboti.': 'SL and TP on every order, hedge for recovery. You only choose the lot size. The robot does the rest.',
     'Zgjidh robotin': 'Choose your robot',
+    'Krahaso robotët': 'Compare robots',
     'Shiko rezultatet': 'See the results',
     'fitim neto': 'net profit',
     'tregtime fituese': 'winning trades',
