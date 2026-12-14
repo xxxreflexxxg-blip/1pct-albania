@@ -30,12 +30,17 @@ for (const [w, dev, hgt] of [[1600, 'desktop', 900], [1440, 'desktop', 900], [12
           over: document.documentElement.scrollWidth - innerWidth, heroH: Math.round(sec.getBoundingClientRect().height) };
       });
       const S = SPEC[dev], tag = `${w}px ${lang} ${path}`;
-      ok(m.fs >= S.h[0] - 0.5 && m.fs <= S.h[1] + 0.5, `${tag} headline ${m.fs}px (spec ${S.h})`);
+      const twoColH = (path === '/' || path === '/falas' || path === '/rezultatet') && w > 900;
+      const expH = twoColH ? Math.min(80, Math.max(40, Math.min(w * 0.052, hgt * 0.081))) : null;
+      ok(twoColH ? Math.abs(m.fs - expH) < 0.6 : (m.fs >= S.h[0] - 0.5 && m.fs <= S.h[1] + 0.5), `${tag} headline ${m.fs}px (spec ${twoColH ? expH.toFixed(1) : S.h})`);
       ok(Math.abs(m.lh - S.lh) <= 0.011 && m.fw === '800', `${tag} line-height ${m.lh}/weight ${m.fw}`);
       ok(Math.abs(m.d - S.d) < 0.5 && Math.abs(m.dlh - 1.65) < 0.02, `${tag} description ${m.d}px/${m.dlh}`);
       if (m.bd) ok(Math.abs(m.bd - S.bd) < 0.5, `${tag} badge ${m.bd}px`);
-      if (m.btn.length) ok(m.btn.every((x) => Math.abs(x - S.btn) <= 1), `${tag} buttons ${m.btn}px (spec ${S.btn})`);
-      ok(Math.abs(m.top - S.top) < 0.5, `${tag} hero top padding ${m.top}`);
+      if (m.btn.length) ok(m.btn.every((x) => (path === '/' || path === '/falas') && w > 900 ? x >= 44 && x <= 52.5 : Math.abs(x - S.btn) <= 1), `${tag} buttons ${m.btn}px (spec ${S.btn})`);
+      const twoCol = (path === '/' || path === '/falas') && w > 900;
+      // hero me dy kolona në kompjuter/tablet: hapësira e sipërme shkallëzohet me lartësinë e ekranit (që gjithçka të hyjë në një ekran)
+      const expTop = twoCol ? Math.min(64, Math.max(14, hgt * 0.036)) : S.top;
+      ok(Math.abs(m.top - expTop) < 0.6, `${tag} hero top padding ${m.top} (exp ${expTop.toFixed(1)})`);
       if (m.gap != null) ok(Math.abs((m.cols === 2 ? m.gap : m.rowGap) - S.gap) < 0.5, `${tag} content gap ${m.cols === 2 ? m.gap : m.rowGap}`);
       if (path === '/' || path === '/falas') ok(dev === 'desktop' || w > 900 ? m.cols === 2 : m.cols === 1, `${tag} columns ${m.cols}`);
       if (m.visW) ok(m.visW <= 520, `${tag} visual width ${m.visW}`);

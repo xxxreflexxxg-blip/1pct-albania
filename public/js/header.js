@@ -70,6 +70,23 @@
     '}',
     '@media (min-width:901px) and (max-width:1024px){ section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){display:grid!important;grid-template-columns:1.15fr 1fr;align-items:center;gap:32px!important} }',
     '@media (max-width:900px){ section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){display:grid!important;grid-template-columns:1fr;gap:32px!important} }',
+    // ───────── HERO në një ekran (kompjuter/laptop me dy kolona): navbar + gjithë hero-ja brenda 100dvh ─────────
+    // gjithçka shkallëzohet sipas lartësisë së dritares (dvh) dhe gjerësisë; në telefon scroll-i mbetet natyral
+    '@media (min-width:901px){',
+    '  section:has(> .wrap > div > h1.disp[style*="clamp("]):has(> .wrap > :nth-child(2)){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}',
+    '  section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)){width:100%;padding-top:clamp(14px,3.6dvh,64px)!important;padding-bottom:clamp(14px,3.6dvh,64px)!important}',
+    '  h1.disp[style*="clamp("]{font-size:clamp(40px,min(5.2vw,8.1dvh),80px)!important;margin-bottom:clamp(12px,2.5dvh,24px)!important}',
+    '  p.mono:has(+ h1.disp[style*="clamp("]){margin-bottom:clamp(10px,2.3dvh,30px)!important;padding-top:clamp(5px,.8dvh,8px)!important;padding-bottom:clamp(5px,.8dvh,8px)!important}',
+    '  h1.disp[style*="clamp("] + p{margin-bottom:clamp(16px,3.4dvh,40px)!important}',
+    '  h1.disp[style*="clamp("] ~ div:has(> a.btn) > a.btn{min-height:clamp(44px,5.8dvh,52px)!important}',
+    '  h1.disp ~ div[style*="repeat(3"]{margin-top:clamp(14px,3.6dvh,48px)!important}',
+    '  h1.disp ~ div[style*="repeat(3"] > div{padding:clamp(9px,1.7dvh,18px) clamp(14px,1.4vw,20px)!important}',
+    '  h1.disp ~ div[style*="repeat(3"] p.disp{font-size:clamp(19px,2.9dvh,26px)!important}',
+    '  h1.disp ~ div[style*="repeat(3"] + p{margin-top:clamp(6px,1.2dvh,12px)!important}',
+    // ilustrimi: lartësia e kartës (4:5) + kartat lundruese brenda ekranit
+    '  section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)) > :nth-child(2) > div{max-width:min(480px,calc((100dvh - 150px) * .74))!important}',
+    '  section > .wrap:has(> div > h1.disp[style*="clamp("]):has(> :nth-child(2)) > :nth-child(2) > div[style*="max-width: 380px"]{max-width:min(380px,calc((100dvh - 150px) * .74))!important}',
+    '}',
     // telefon (≤640px)
     '@media (max-width:640px){',
     '  h1.disp[style*="clamp("], .af > section:first-child h1{font-size:clamp(36px,10.5vw,44px)!important;line-height:1.1!important}',
